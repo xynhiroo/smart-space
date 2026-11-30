@@ -1,4 +1,4 @@
-﻿# Evaluasi Sistem Pakar terhadap Ground Truth (SS1-12)
+# Evaluasi Sistem Pakar terhadap Ground Truth (SS1-12)
 
 Dokumen ini melaporkan akurasi sistem pakar klasifikasi status ruangan (SS1-09) terhadap label kebenaran dari generator data dummy (SS1-08). Semua data adalah simulasi, jadi angka di sini mengukur kecocokan dengan simulator, bukan akurasi di ruang sungguhan.
 
@@ -75,15 +75,33 @@ Dugaan ini sejalan dengan dua hal yang teramati: seluruh galat berasal dari sesi
 
 ## 5. Hasil akhir
 
-- Keputusan ambang final: **TODO-ISI** (hasil sprint review dengan manpro).
-- Set test sudah dievaluasi satu kali dengan ambang awal 10 sebelum penyetelan. Setelah ambang final ditetapkan, set test dievaluasi satu kali lagi.
+- **Keputusan ambang final:** `empty_min_occupied_minutes` = **20** menit dan `outside_schedule_min_minutes` = **30** menit (disetujui Manajer Proyek pada 30 November 2026).
+- Ground truth set dev dan set test dibangkitkan ulang sesuai definisi baru `empty_min_occupied_minutes = 20`, lalu dievaluasi satu kali pada set test melalui `ai-service/notebooks/01_validasi_sistem_pakar.ipynb` (`JALANKAN_EVALUASI_TEST = True`, ditandai oleh `ai-service/data/ground_truth/.evaluasi_test_dijalankan`).
 
 | Set test | Accuracy | Macro F1 | Galat |
 |---|---|---|---|
-| Ambang 10 (sebelum penyetelan) | 0,9846 | 0,9771 | 31 |
-| Ambang final | TODO-ISI | TODO-ISI | TODO-ISI |
+| Ambang 10 (sebelum penyetelan, ground truth awal 10 menit) | 0,9846 | 0,9771 | 31 |
+| Ambang final (20 / 30 menit, ground truth selaras 20 menit) | 0,9980 | 0,9972 | 4 |
 
-Mengubah nilai bawaan ambang berarti mengubah seeder `threshold_settings` dan DATA_CONTRACT Bagian 7.3 dan 8. Perubahan itu dikerjakan di PR terpisah yang disepakati kedua anggota tim.
+Set test dengan ambang final (20 / 30 menit), per kelas (2.007 pasangan):
+
+| Kelas | Precision | Recall | F1 | Support |
+|---|---|---|---|---|
+| sesuai_jadwal | 0,9976 | 1,0000 | 0,9988 | 1681 |
+| kosong_meski_terjadwal | 1,0000 | 0,9856 | 0,9928 | 278 |
+| dipakai_di_luar_jadwal | 1,0000 | 1,0000 | 1,0000 | 48 |
+
+Matriks kebingungan set test dengan ambang final (baris = benar, kolom = prediksi):
+
+| | sesuai_jadwal | kosong_meski_terjadwal | dipakai_di_luar_jadwal |
+|---|---|---|---|
+| sesuai_jadwal | 1681 | 0 | 0 |
+| kosong_meski_terjadwal | 4 | 274 | 0 |
+| dipakai_di_luar_jadwal | 0 | 0 | 48 |
+
+Rincian galat set test: seluruh 4 galat berupa `kosong_meski_terjadwal` (`tidak_hadir`) yang terbaca `sesuai_jadwal` akibat dua slot noise positif acak dalam satu sesi. Catatan: pada `dev` setelah ground truth diselaraskan ke 20 menit (`01_validasi_sistem_pakar.ipynb` Bagian 5), ambang `20` mencapai Accuracy `0,9985`, Macro F1 `0,9978`, Galat `3`.
+
+Perubahan nilai bawaan `empty_min_occupied_minutes` ke `20` telah diterapkan pada `ThresholdSettingSeeder`, `GeneratorParams`, `DATA_CONTRACT.md`, `DATA_CARD.md`, dan `PRD_Smart_Space_Analytics_Platform.md` di branch `feat/ambang-sesi-kosong-20-menit`.
 
 ## 6. Keterbatasan
 
@@ -91,4 +109,4 @@ Mengubah nilai bawaan ambang berarti mengubah seeder `threshold_settings` dan DA
 2. Galat `selesai_awal` dan `terlambat` bergantung pada parameter skenario simulator. Ambang yang lebih tinggi tampak buruk di set ini karena simulator memang membuat sesi hadir singkat.
 3. Hanya satu seed per set dan hanya 10 ruang. Selisih satu atau dua galat tidak bermakna secara statistik.
 4. Sesi yang ruangannya dipakai kegiatan lain lewat peminjaman di TU tidak terbedakan dari sesi biasa tanpa data PENRU (DATA_CONTRACT Bagian 13 butir 2).
-5. Uji sensitivitas terhadap tingkat noise belum dikerjakan: **TODO-ISI** (dikerjakan, atau dicatat sebagai pekerjaan lanjutan bila generator tidak mengizinkan noise diatur tanpa mengubah kodenya).
+5. Uji sensitivitas terhadap tingkat noise (`prob_detection_error` = `0,000`, `0,005`, `0,010`, `0,020`, `0,050`) telah dijalankan pada `01_validasi_sistem_pakar.ipynb` Bagian 6 (simulasi dalam memori rata-rata atas seed dev `1001`, `1101`, `1201`). Pada tingkat noise default `0,010` (1%), ambang 10 menit turun ke Macro F1 `0,9691` (`kosong_recall` `0,8508`), sedangkan ambang 20 menit menjaga Macro F1 `0,9983` (`kosong_recall` `0,9910`, mode `selaras`) dan `0,9960` (`kosong_recall` `0,9909`, mode `asli` 10 menit).

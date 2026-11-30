@@ -28,7 +28,7 @@
                 <div class="space-y-2">
                     <p class="font-display text-4xl font-bold text-primary tabular-nums">@yield('code')</p>
                     <h1 class="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-                        @yield('message')
+                        @yield('heading')
                     </h1>
                 </div>
 

@@ -70,15 +70,13 @@
                                         <a href="{{ route('admin.rooms.edit', $room) }}" class="inline-flex items-center text-sm font-medium text-primary hover:text-ink focus:outline-none focus:underline p-1 min-h-[44px] min-w-[44px] justify-center">
                                             Ubah
                                         </a>
-                                        <form method="POST" action="{{ route('admin.rooms.destroy', $room) }}"
-                                              onsubmit="return confirm({{ Illuminate\Support\Js::from('Hapus ruangan '.$room->nama_ruangan.'?') }})"
-                                              class="inline-block">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="inline-flex items-center text-sm font-medium text-error hover:text-bad-text focus:outline-none focus:underline p-1 min-h-[44px] min-w-[44px] justify-center">
-                                                Hapus
-                                            </button>
-                                        </form>
+                                        <button
+                                            type="button"
+                                            onclick="document.getElementById('delete-room-{{ $room->id }}').showModal()"
+                                            class="inline-flex items-center text-sm font-medium text-error hover:text-bad-text focus:outline-none focus:underline p-1 min-h-[44px] min-w-[44px] justify-center"
+                                        >
+                                            Hapus
+                                        </button>
                                     </div>
                                 </td>
                             </tr>
@@ -105,5 +103,18 @@
                 {{ $rooms->links() }}
             </div>
         @endif
+
+        @foreach ($rooms as $room)
+            <x-confirm-dialog
+                :id="'delete-room-' . $room->id"
+                title="Hapus Ruangan"
+                :message="'Apakah Anda yakin ingin menghapus ruangan ' . $room->nama_ruangan . '? Tindakan ini tidak dapat dibatalkan.'"
+                type="danger"
+                confirmLabel="Hapus Ruangan"
+                cancelLabel="Batal"
+                :action="route('admin.rooms.destroy', $room)"
+                method="DELETE"
+            />
+        @endforeach
     </div>
 @endsection

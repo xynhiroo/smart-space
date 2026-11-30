@@ -23,28 +23,25 @@
             <x-stat-card
                 title="Sesuai Jadwal"
                 value="-"
-                description="Ruangan aktif terpakai perkuliahan"
-                trend="Normal"
-                trendType="up"
+                subtitle="Ruangan aktif terpakai perkuliahan"
+                :trend="['label' => 'Normal', 'positive' => true]"
             />
             <x-stat-card
                 title="Kosong Terjadwal"
                 value="-"
-                description="Potensi anomali ruang kosong"
-                trend="Perhatian"
-                trendType="down"
+                subtitle="Potensi anomali ruang kosong"
+                :trend="['label' => 'Perhatian', 'positive' => false]"
             />
             <x-stat-card
                 title="Pakai Luar Jadwal"
                 value="-"
-                description="Ruang dipakai tanpa jadwal aktif"
-                trend="Perlu cek"
-                trendType="down"
+                subtitle="Ruang dipakai tanpa jadwal aktif"
+                :trend="['label' => 'Perlu cek', 'positive' => false]"
             />
             <x-stat-card
                 title="Total Ruangan"
                 value="-"
-                description="Ruangan terdaftar di sistem"
+                subtitle="Ruangan terdaftar di sistem"
             />
         </div>
 

@@ -40,7 +40,7 @@
         </div>
         <button
             type="button"
-            class="rounded-[4px] p-1 text-primary/70 hover:bg-paper hover:text-ink focus:outline-none focus:ring-2 focus:ring-primary"
+            class="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[4px] p-1 text-primary/70 hover:bg-paper hover:text-ink focus:outline-none focus:ring-2 focus:ring-primary"
             @click="show = false"
             aria-label="Tutup notifikasi"
         >

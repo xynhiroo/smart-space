@@ -32,8 +32,8 @@
     <div class="space-y-1.5">
         <label for="status" class="block text-sm font-semibold text-ink">Kondisi ruangan</label>
         <select id="status" name="status" required class="w-full rounded-kontrol border border-line bg-surface px-3 py-2.5 text-ink text-sm min-h-[44px] focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary transition-colors">
-            @foreach (['tersedia', 'tidak tersedia'] as $option)
-                <option value="{{ $option }}" @selected(old('status', $room?->status ?? 'tersedia') === $option)>{{ $option }}</option>
+            @foreach (['tersedia' => 'Tersedia', 'tidak tersedia' => 'Tidak Tersedia'] as $value => $label)
+                <option value="{{ $value }}" @selected(old('status', $room?->status ?? 'tersedia') === $value)>{{ $label }}</option>
             @endforeach
         </select>
         <p class="text-xs text-ink/70">Kondisi master ruangan (mis. sedang diperbaiki). Bukan status pemakaian kosong/terisi, karena itu dihitung otomatis oleh sistem dari data okupansi dan jadwal.</p>

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\RoomController;
 use Illuminate\Support\Facades\Route;
 
@@ -11,9 +12,8 @@ Route::prefix('admin')->group(function (): void {
     });
 
     Route::middleware(['auth:admin', 'prevent-back-history'])->group(function (): void {
-        Route::get('/dashboard', function () {
-            return view('admin.dashboard');
-        })->name('admin.dashboard');
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('admin.dashboard');
+        Route::post('/dashboard/klasifikasi-ulang', [DashboardController::class, 'klasifikasiUlang'])->name('admin.dashboard.klasifikasi-ulang');
 
         Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('admin.logout');
 

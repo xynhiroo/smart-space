@@ -7,6 +7,7 @@
     'cancelLabel' => 'Batal',
     'action' => '#',
     'method' => 'POST',
+    'onConfirm' => null,
 ])
 
 {{-- Native modal dialog per Modern Web Guidance --}}
@@ -72,19 +73,30 @@
                     {{ $cancelLabel }}
                 </x-button>
 
-                <form method="POST" action="{{ $action }}" class="inline">
-                    @csrf
-                    @if (in_array(strtoupper($method), ['PUT', 'PATCH', 'DELETE']))
-                        @method($method)
-                    @endif
+                @if ($onConfirm)
                     <x-button
-                        type="submit"
+                        type="button"
                         :variant="$type === 'danger' ? 'danger' : 'primary'"
                         size="md"
+                        onclick="{{ $onConfirm }}; document.getElementById('{{ $id }}').close()"
                     >
                         {{ $confirmLabel }}
                     </x-button>
-                </form>
+                @else
+                    <form method="POST" action="{{ $action }}" class="inline">
+                        @csrf
+                        @if (in_array(strtoupper($method), ['PUT', 'PATCH', 'DELETE']))
+                            @method($method)
+                        @endif
+                        <x-button
+                            type="submit"
+                            :variant="$type === 'danger' ? 'danger' : 'primary'"
+                            size="md"
+                        >
+                            {{ $confirmLabel }}
+                        </x-button>
+                    </form>
+                @endif
             @endif
         </div>
     </div>

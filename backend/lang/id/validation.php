@@ -73,6 +73,7 @@ return [
         'numeric' => ':attribute minimal bernilai :min.',
         'string' => ':attribute minimal berisi :min karakter.',
     ],
+    'multiple_of' => ':attribute harus merupakan kelipatan :value.',
     'not_in' => ':attribute yang dipilih tidak valid.',
     'numeric' => ':attribute harus berupa angka.',
     'present' => ':attribute harus ada.',

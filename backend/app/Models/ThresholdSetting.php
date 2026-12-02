@@ -25,5 +25,6 @@ class ThresholdSetting extends Model
         'key',
         'value',
         'keterangan',
+        'updated_by',
     ];
 }

@@ -76,7 +76,7 @@ class GeneratorParams:
     prob_missing_slot: float = 0.02     # 2% per slot (baris ditiadakan)
 
     # Ambang batas evaluasi ground truth
-    empty_min_occupied_minutes: int = 10
+    empty_min_occupied_minutes: int = 20
     outside_schedule_min_minutes: int = 30
 
     # Jam operasional & grid

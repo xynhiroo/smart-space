@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Kartu** | SS1-07 (issue #40) |
-| **Versi** | 1.1, 18 Oktober 2026 |
+| **Versi** | 1.2, 30 November 2026 |
 | **Pemilik** | Rangga Surya Saputra (reviewer: Muradika Laksamana Putra) |
 | **Acuan** | PRD v1.2 Bagian 5 (FR-04, FR-05, FR-06, FR-10, FR-11), Bagian 10; docs/ROADMAP.md Bagian 3 |
 | **Pengguna dokumen** | SS1-08 generator, SS1-09 sistem pakar, SS1-10 utilisasi, SS1-11 FastAPI, SS1-12 validasi, SS1-14 model ML |
@@ -130,7 +130,7 @@ Untuk setiap jadwal yang berlaku pada tanggal itu:
  
 - Bila `menit_terpakai < empty_min_occupied_minutes` maka `kosong_meski_terjadwal`.
 - Selain itu `sesuai_jadwal`.
-Nilai batas: `menit_terpakai` yang tepat sama dengan ambang masuk `sesuai_jadwal` (pembanding `<`, bukan `<=`). Nilai awal ambang adalah 10 menit, asumsi tim yang divalidasi dengan manpro pada sprint review 29 Okt 2026.
+Nilai batas: `menit_terpakai` yang tepat sama dengan ambang masuk `sesuai_jadwal` (pembanding `<`, bukan `<=`). Nilai bawaan ambang adalah 20 menit, disetujui Manajer Proyek pada 30 November 2026 (diperbarui dari nilai awal asumsi tim 10 menit).
  
 ### 7.4 Episode di luar jadwal
 1. Kumpulkan slot pada ruang dan tanggal itu yang: berada dalam jam operasional, bukan slot jeda, dan **tidak** berada di dalam jendela jadwal mana pun milik ruang itu pada hari itu.
@@ -149,7 +149,7 @@ Dibaca dari `threshold_settings` (kolom `value` bertipe teks, di-parse oleh pemu
  
 | Key | Nilai awal | Keterangan | Status |
 |---|---|---|---|
-| `empty_min_occupied_minutes` | 10 | Menit terisi minimum agar sesi tidak dianggap kosong (FR-11c) | **Baru**, asumsi tim |
+| `empty_min_occupied_minutes` | 20 | Menit terisi minimum agar sesi tidak dianggap kosong (FR-11c) | **Disetujui Manajer Proyek** (30 Nov 2026; nilai awal 10) |
 | `outside_schedule_min_minutes` | 30 | Durasi minimum episode di luar jadwal agar ditandai (FR-11d) | **Baru**, asumsi tim |
 | `utilization_low_max` | 40 | Batas atas kategori rendah (%) | Sudah ada |
 | `utilization_medium_max` | 80 | Batas atas kategori sedang (%) | Sudah ada |
@@ -462,10 +462,10 @@ Catatan:
 1. Semua okupansi berasal dari simulasi buatan tim. Akurasi terhadap ground truth tidak menjamin akurasi di dunia nyata.
 2. Ruang terjadwal yang kosong lalu dipinjam kegiatan lain lewat TU tampak sebagai terisi dan tidak terbedakan tanpa data PENRU (FR-13, terblokir token).
 3. Rangkaian episode diputus oleh slot hilang, sehingga satu pemakaian panjang dapat terpecah dan tidak mencapai 30 menit bila noise slot hilang mengenai bagian tengah. Hasil pengukuran pada set dev rentang semester penuh (tanpa penyetelan): dari 59 episode prediksi, 8 (13,6%) adalah pecahan dari episode ground truth yang terputus slot hilang, dan semua 51 episode ground truth tertangkap (presisi episode 0,864, recall 1,000). Toleransi slot hilang diusulkan sebagai bahan penyetelan di SS1-12 (hanya di set dev), dan belum diterapkan.
-4. Dua ambang awal (10 dan 30 menit) adalah asumsi tim sampai divalidasi manpro pada 29 Okt 2026.
+4. Ambang awal 10 menit untuk `empty_min_occupied_minutes` telah diperbarui menjadi 20 menit dan disetujui Manajer Proyek pada 30 November 2026; sementara `outside_schedule_min_minutes` tetap 30 menit.
 5. Kalender akademik memengaruhi sesi hanya lewat tipe `libur`. Pola khusus masa ujian ditangani generator.
 6. Data satu semester penuh (7 Sep 2026 s.d. 22 Jan 2027) adalah simulasi sintetis karena sebagian tanggal belum terjadi pada saat implementasi.
-7. Ambang 10 menit untuk sesi kosong rapuh terhadap noise 1% per slot (hipotesis bahwa fluktuasi acak dapat mempengaruhi hasil klasifikasi sesi pendek, diuji pada SS1-12).
+7. Ambang awal 10 menit untuk sesi kosong terbukti rapuh terhadap noise 1% per slot pada evaluasi dev SS1-12 (41 sesi `tidak_hadir` terbaca `sesuai_jadwal`); menaikkan ambang menjadi 20 menit menurunkan galat noise tersebut, meski sesi singkat (< 20 menit) ikut terklasifikasi kosong.
 ## 14. Perubahan dari PRD v1.1 dan riwayat
  
 Butir yang menambah atau memperjelas PRD v1.1 (untuk disetujui reviewer):
@@ -480,9 +480,11 @@ Butir yang menambah atau memperjelas PRD v1.1 (untuk disetujui reviewer):
 - Nama hari di database: `Senin, Selasa, Rabu, Kamis, Jum'at` (dengan tanda petik) dan normalisasi lewat `app/calendar_utils.py` [DISETUJUI].
 - Seeder jadwal idempoten dengan unique index slot jadwal pada `schedules` (sudah di main lewat PR #57) [DISETUJUI].
 - Pengamanan data master ruangan: penghapusan ruangan ditolak bila memiliki jadwal atau riwayat (`occupancy_logs`, `classification_results`), dan kolom `rooms.status` bermakna kondisi ruangan (`tersedia`/`tidak tersedia`) [DISETUJUI].
+- Pembaruan nilai bawaan `empty_min_occupied_minutes` dari 10 menjadi 20 menit berdasarkan persetujuan Manajer Proyek (30 November 2026); `outside_schedule_min_minutes` tetap 30 menit [DISETUJUI].
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 1.0 | 16 Okt 2026 | Draf awal SS1-07 |
 | 1.1 | 18 Okt 2026 | Sinkronisasi keputusan pemisahan dev/test DB, rentang semester penuh, antarmuka nyata SS1-10 (utilization.py), normalisasi hari, perlindungan master ruangan, dan penyesuaian status implementasi |
+| 1.2 | 30 Nov 2026 | Pembaruan ambang `empty_min_occupied_minutes` menjadi 20 menit sesuai persetujuan Manajer Proyek; `outside_schedule_min_minutes` tetap 30 menit |
  

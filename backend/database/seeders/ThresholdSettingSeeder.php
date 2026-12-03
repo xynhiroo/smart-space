@@ -50,8 +50,8 @@ class ThresholdSettingSeeder extends Seeder
             ],
             [
                 'key' => 'empty_min_occupied_minutes',
-                'value' => '10',
-                'keterangan' => 'Durasi terisi minimum selama jam terjadwal agar sesi tidak dianggap kosong, menit, asumsi tim',
+                'value' => '20',
+                'keterangan' => 'Durasi terisi minimum selama jam terjadwal agar sesi tidak dianggap kosong, menit, disetujui Manajer Proyek (30 Nov 2026)',
             ],
             [
                 'key' => 'outside_schedule_min_minutes',

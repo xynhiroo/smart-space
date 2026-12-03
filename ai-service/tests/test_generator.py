@@ -471,3 +471,44 @@ def test_cli_defaults_to_full_semester_on_dry_run(capsys):
     assert f"Rentang Tanggal   : {SEMESTER_START_DATE} s.d. {SEMESTER_END_DATE}" in captured.out
     assert "Peringatan        : Data adalah simulasi untuk rentang yang sudah/belum berlalu." in captured.out
     assert "[DRY-RUN]" in captured.out
+
+
+def test_default_empty_min_occupied_minutes_is_20(sample_params):
+    """Memverifikasi nilai bawaan empty_min_occupied_minutes adalah 20 menit (disetujui Manpro)."""
+    from app.generator.ground_truth import evaluate_session_ground_truth
+
+    assert sample_params.empty_min_occupied_minutes == 20
+
+    gt_10 = evaluate_session_ground_truth(
+        tanggal=date(2026, 9, 7),
+        room_id=1,
+        schedule_id=101,
+        jam_mulai=time(8, 0),
+        jam_selesai=time(10, 0),
+        menit_terpakai=10,
+        penyebab="terlambat",
+    )
+    assert gt_10.status_benar == STATUS_KOSONG_TERJADWAL
+
+    gt_20 = evaluate_session_ground_truth(
+        tanggal=date(2026, 9, 7),
+        room_id=1,
+        schedule_id=101,
+        jam_mulai=time(8, 0),
+        jam_selesai=time(10, 0),
+        menit_terpakai=20,
+        penyebab="terlambat",
+    )
+    assert gt_20.status_benar == STATUS_SESUAI_JADWAL
+
+    gt_explicit_10 = evaluate_session_ground_truth(
+        tanggal=date(2026, 9, 7),
+        room_id=1,
+        schedule_id=101,
+        jam_mulai=time(8, 0),
+        jam_selesai=time(10, 0),
+        menit_terpakai=10,
+        penyebab="terlambat",
+        empty_threshold_minutes=10,
+    )
+    assert gt_explicit_10.status_benar == STATUS_SESUAI_JADWAL

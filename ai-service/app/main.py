@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from app.api.klasifikasi import router as router_klasifikasi
 
 from app.api.prediksi import router as prediksi_router
 from app.api.rute import router
@@ -11,6 +12,7 @@ app = FastAPI(
 
 app.include_router(router)
 app.include_router(prediksi_router)
+app.include_router(router_klasifikasi)
 
 
 @app.get("/")

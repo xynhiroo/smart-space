@@ -18,10 +18,10 @@ RENTANG = f"tanggal_mulai={SENIN}&tanggal_selesai={SELASA}"
 
 
 @pytest.fixture
-def klien(db_session):
+def klien(db_session, internal_token_headers):
     app.dependency_overrides[get_db] = lambda: db_session
     try:
-        yield TestClient(app)
+        yield TestClient(app, headers=internal_token_headers)
     finally:
         app.dependency_overrides.clear()
 

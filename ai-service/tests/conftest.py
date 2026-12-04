@@ -78,6 +78,16 @@ def check_db_connection():
         pytest.exit(msg, returncode=1)
 
 
+TEST_AI_SERVICE_TOKEN = "token-uji-palsu-smart-space-minimal-32-karakter"
+
+
+@pytest.fixture(scope="function")
+def internal_token_headers(monkeypatch) -> dict[str, str]:
+    """Mengatur AI_SERVICE_TOKEN uji dan mengembalikan header X-Internal-Token."""
+    monkeypatch.setenv("AI_SERVICE_TOKEN", TEST_AI_SERVICE_TOKEN)
+    return {"X-Internal-Token": TEST_AI_SERVICE_TOKEN}
+
+
 @pytest.fixture(scope="function")
 def db_session(check_db_connection):
     """Provide a scoped SQLAlchemy database session for tests."""

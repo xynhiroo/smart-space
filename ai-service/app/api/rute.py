@@ -17,6 +17,7 @@ from app.analytics.utilization import (
     hitung_statistik_ruang,
     korelasi_jadwal_vs_terpakai,
 )
+from app.api.keamanan import verifikasi_token_internal
 from app.api.skema import (
     DaftarHasilOut,
     HasilKlasifikasiOut,
@@ -29,7 +30,7 @@ from app.classification.pemuat import muat_ambang
 from app.database import get_db
 from app.models import ClassificationResult, Room
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(verifikasi_token_internal)])
 
 BATAS_LIMIT = 1000
 

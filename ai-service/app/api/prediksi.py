@@ -18,12 +18,13 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.api.keamanan import verifikasi_token_internal
 from app.database import get_db
 from app.ml.fitur import bangun_fitur, kolom_fitur
 from app.ml.konstanta import MODEL_DIR_NAME, STATUS_KOSONG
 from app.ml.model import muat_model
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(verifikasi_token_internal)])
 
 AI_SERVICE_DIR = Path(__file__).resolve().parent.parent.parent
 MODEL_PATH = AI_SERVICE_DIR / MODEL_DIR_NAME

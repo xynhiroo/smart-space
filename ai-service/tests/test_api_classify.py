@@ -178,7 +178,8 @@ def test_classify_500_bila_ambang_tidak_lengkap(klien, db_session):
     respons = klien.post("/classify", json=_badan(ruang.id))
 
     assert respons.status_code == 500
-    assert "threshold_settings" in respons.json()["detail"]
+    assert respons.json()["detail"] == "Klasifikasi gagal. Periksa log layanan."
+    assert "threshold_settings" not in respons.json()["detail"]
 
 
 @pytest.mark.parametrize(

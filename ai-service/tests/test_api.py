@@ -261,7 +261,8 @@ def test_utilization_500_bila_ambang_tidak_lengkap(klien, db_session):
     respons = klien.get(f"/utilization?{RENTANG}&room_id={ruang.id}")
 
     assert respons.status_code == 500
-    assert "threshold_settings" in respons.json()["detail"]
+    assert respons.json()["detail"] == "Konfigurasi ambang tidak valid. Periksa log layanan."
+    assert "threshold_settings" not in respons.json()["detail"]
 
 
 @pytest.mark.parametrize(

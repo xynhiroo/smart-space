@@ -7,6 +7,7 @@ classification_results (DATA_CONTRACT Bagian 3).
 
 from __future__ import annotations
 
+import logging
 from datetime import date, datetime, time, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -18,6 +19,7 @@ from app.classification.runner import jalankan_klasifikasi
 from app.database import get_db
 from app.models import OccupancyLog, Room
 
+logger = logging.getLogger(__name__)
 router = APIRouter(dependencies=[Depends(verifikasi_token_internal)])
 
 BATAS_HARI = 400
@@ -104,7 +106,11 @@ def klasifikasikan(
         session.commit()
     except ValueError as galat:
         session.rollback()
-        raise HTTPException(status_code=500, detail=f"Klasifikasi gagal: {galat}") from galat
+        logger.exception("Klasifikasi gagal.")
+        raise HTTPException(
+            status_code=500,
+            detail="Klasifikasi gagal. Periksa log layanan.",
+        ) from galat
     except Exception:
         session.rollback()
         raise

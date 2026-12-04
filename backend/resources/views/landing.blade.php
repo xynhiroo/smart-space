@@ -100,7 +100,7 @@
                             <div class="relative rounded-[16px] border border-line bg-surface p-6 shadow-[var(--shadow-modal)] space-y-4">
                                 <div class="flex items-center justify-between border-b border-line pb-3">
                                     <span class="font-display text-sm font-semibold text-ink">Status Ruangan Terkini</span>
-                                    <span class="rounded-[4px] bg-ok-bg px-2 py-0.5 text-xs font-medium text-ok-text">Live Monitoring</span>
+                                    <span class="rounded-[4px] bg-ok-bg px-2 py-0.5 text-xs font-medium text-ok-text">Pemantauan Terkini</span>
                                 </div>
 
                                 <div class="space-y-3">
@@ -145,7 +145,7 @@
                     <div class="text-center max-w-2xl mx-auto space-y-3">
                         <p class="text-xs font-semibold uppercase tracking-wider text-primary">Fitur Utama</p>
                         <h2 class="font-display text-3xl font-semibold text-ink sm:text-4xl">Solusi Terpadu Pengelolaan Ruang</h2>
-                        <p class="text-sm text-primary/80">Mendukung keputusan berbasis bukti (*evidence-based decision*) bagi pengelola fasilitas kampus dan kenyamanan mahasiswa.</p>
+                        <p class="text-sm text-primary/80">Mendukung keputusan <em>berbasis bukti</em> bagi pengelola fasilitas kampus dan kenyamanan mahasiswa.</p>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">

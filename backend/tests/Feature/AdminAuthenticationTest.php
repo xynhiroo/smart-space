@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AdminAccount;
 use App\Models\MahasiswaAccount;
 use Database\Seeders\AccountSeeder;
+use Database\Seeders\ThresholdSettingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -22,6 +23,7 @@ class AdminAuthenticationTest extends TestCase
 
         $this->withoutVite();
         $this->seed(AccountSeeder::class);
+        $this->seed(ThresholdSettingSeeder::class);
 
         RateLimiter::clear($this->rateLimitKey(self::EMAIL));
         RateLimiter::clear($this->rateLimitKey('tidak.ada@smartspace.polibatam.ac.id'));
@@ -173,12 +175,16 @@ class AdminAuthenticationTest extends TestCase
         $this->assertFalse(Auth::guard('mahasiswa')->check());
     }
 
-    public function test_mahasiswa_cannot_open_admin_dashboard(): void
+    public function test_mahasiswa_cannot_open_admin_dashboard_or_thresholds(): void
     {
         $mahasiswa = MahasiswaAccount::where('nim', '3312501036')->firstOrFail();
 
         $this->actingAs($mahasiswa, 'mahasiswa')
             ->get(route('admin.dashboard'))
+            ->assertRedirect(route('admin.login'));
+
+        $this->actingAs($mahasiswa, 'mahasiswa')
+            ->get(route('admin.thresholds.index'))
             ->assertRedirect(route('admin.login'));
     }
 

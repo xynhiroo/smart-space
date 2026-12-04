@@ -7,9 +7,11 @@ classification_results (DATA_CONTRACT Bagian 3).
 
 from __future__ import annotations
 
+import hmac
+import os
 from datetime import date, datetime, time, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -20,6 +22,37 @@ from app.models import OccupancyLog, Room
 router = APIRouter()
 
 BATAS_HARI = 400
+
+
+def verifikasi_token_internal(
+    x_internal_token: str | None = Header(default=None, alias="X-Internal-Token"),
+    authorization: str | None = Header(default=None, alias="Authorization"),
+) -> None:
+    """Memastikan request berasal dari layanan internal yang memiliki AI_SERVICE_TOKEN valid."""
+    expected = os.getenv("AI_SERVICE_TOKEN", "").strip()
+    if not expected:
+        raise HTTPException(
+            status_code=500,
+            detail="Konfigurasi server tidak lengkap: AI_SERVICE_TOKEN belum diset.",
+        )
+
+    token = (x_internal_token or "").strip()
+    if not token and authorization:
+        skema, _, nilai = authorization.strip().partition(" ")
+        if skema.lower() == "bearer":
+            token = nilai.strip()
+
+    if not token:
+        raise HTTPException(
+            status_code=401,
+            detail="Token internal diperlukan untuk mengakses endpoint ini.",
+        )
+
+    if not hmac.compare_digest(token, expected):
+        raise HTTPException(
+            status_code=403,
+            detail="Token internal tidak valid.",
+        )
 
 
 class PermintaanKlasifikasi(BaseModel):
@@ -56,6 +89,7 @@ def _ada_data_okupansi(
 @router.post(
     "/classify",
     response_model=KlasifikasiOut,
+    dependencies=[Depends(verifikasi_token_internal)],
     summary="Jalankan klasifikasi dan simpan hasilnya",
     description=(
         "Mengganti hasil klasifikasi pada ruang dan rentang tanggal itu (idempoten). "

@@ -162,6 +162,15 @@ class MahasiswaAuthenticationTest extends TestCase
         );
     }
 
+    public function test_admin_cannot_open_mahasiswa_ruangan_page(): void
+    {
+        $admin = AdminAccount::where('email', 'admin@smartspace.polibatam.ac.id')->firstOrFail();
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('mahasiswa.home'))
+            ->assertRedirect(route('mahasiswa.login'));
+    }
+
     public function test_protected_mahasiswa_home_has_prevent_back_cache_headers(): void
     {
         $mahasiswa = MahasiswaAccount::where('nim', '3312501036')->firstOrFail();

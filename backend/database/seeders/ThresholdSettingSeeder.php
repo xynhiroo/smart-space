@@ -61,7 +61,7 @@ class ThresholdSettingSeeder extends Seeder
         ];
 
         foreach ($settings as $setting) {
-            ThresholdSetting::updateOrCreate(
+            ThresholdSetting::firstOrCreate(
                 ['key' => $setting['key']],
                 [
                     'value' => $setting['value'],

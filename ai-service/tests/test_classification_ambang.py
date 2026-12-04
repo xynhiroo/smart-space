@@ -1,4 +1,4 @@
-﻿import pytest
+import pytest
 
 from app.classification.ambang import bentuk_ambang
 from app.expert_system.tipe import Ambang
@@ -61,4 +61,18 @@ def test_batas_tidak_berurutan_ditolak():
     nilai = {**NILAI_AWAL, "utilization_low_max": "90"}
 
     with pytest.raises(ValueError, match="lebih kecil"):
+        bentuk_ambang(nilai)
+
+
+@pytest.mark.parametrize(
+    "kunci,nilai_salah",
+    [
+        ("utilization_low_max", "-1"),
+        ("utilization_medium_max", "101"),
+    ],
+)
+def test_batas_persentase_di_luar_rentang_0_100_ditolak(kunci, nilai_salah):
+    nilai = {**NILAI_AWAL, kunci: nilai_salah}
+
+    with pytest.raises(ValueError, match="0 sampai 100"):
         bentuk_ambang(nilai)

@@ -9,10 +9,10 @@
 
 ## Smart Space Backend Setup
 
-1. Salin `.env.example` menjadi `.env` (atau gunakan `.env.production.example` untuk server production).
+1. Untuk pengembangan lokal, salin `.env.example` menjadi `.env`. Untuk deployment production, salin `.env.production.example` menjadi `.env` (file `.env.production` asli tetap di-ignore oleh Git).
 2. Jalankan `composer install`, `npm install`, dan `php artisan key:generate`.
 3. Buat token internal dengan `openssl rand -hex 32` dan isi `AI_SERVICE_TOKEN` dengan nilai yang **sama persis** di `backend/.env` dan `ai-service/.env`.
-4. Di environment production, wajib atur `APP_ENV=production`, `APP_DEBUG=false`, serta isi `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD`, dan `MAHASISWA_SEED_PASSWORD` (minimal 12 karakter) sebelum menjalankan `php artisan db:seed`.
+4. Di environment production, pastikan memakai konfigurasi dari `.env.production.example` (`APP_ENV=production`, `APP_DEBUG=false`, `LOG_LEVEL=warning`, `SESSION_SECURE_COOKIE=true`, `SESSION_ENCRYPT=true`, `SESSION_SAME_SITE=lax`, serta isi `TRUSTED_PROXIES` dengan IP/CIDR reverse proxy). Isi juga `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD`, dan `MAHASISWA_SEED_PASSWORD` (minimal 12 karakter) sebelum menjalankan `php artisan db:seed`.
 
 ---
 

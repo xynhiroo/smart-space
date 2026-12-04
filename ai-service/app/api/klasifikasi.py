@@ -48,7 +48,7 @@ def verifikasi_token_internal(
             detail="Token internal diperlukan untuk mengakses endpoint ini.",
         )
 
-    if not hmac.compare_digest(token, expected):
+    if not hmac.compare_digest(token.encode("utf-8"), expected.encode("utf-8")):
         raise HTTPException(
             status_code=403,
             detail="Token internal tidak valid.",

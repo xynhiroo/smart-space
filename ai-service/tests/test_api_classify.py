@@ -82,6 +82,14 @@ def test_classify_menolak_tanpa_token_atau_token_salah(klien, db_session, monkey
     assert respons_salah.status_code == 403
     assert "tidak valid" in respons_salah.json()["detail"]
 
+    respons_non_ascii = klien.post(
+        "/classify",
+        json=_badan(ruang.id),
+        headers=[(b"x-internal-token", "café".encode("utf-8"))],
+    )
+    assert respons_non_ascii.status_code == 403
+    assert "tidak valid" in respons_non_ascii.json()["detail"]
+
     monkeypatch.delenv("AI_SERVICE_TOKEN", raising=False)
     respons_env_kosong = klien.post("/classify", json=_badan(ruang.id), headers=HEADER_TOKEN)
     assert respons_env_kosong.status_code == 500

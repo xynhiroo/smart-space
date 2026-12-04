@@ -52,6 +52,11 @@ CREATE DATABASE smart_space_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_c
    npm install
    php artisan key:generate
    ```
+   Lalu buat token autentikasi internal untuk komunikasi Laravel <-> FastAPI:
+   ```bash
+   openssl rand -hex 32
+   ```
+   Isi nilai token yang sama ke `AI_SERVICE_TOKEN` pada `backend/.env` dan `ai-service/.env`. Untuk deployment production, wajib atur `APP_ENV=production` di kedua service.
 4. Jalankan migrasi dan seeder:
    ```bash
    php artisan migrate:fresh --seed
@@ -105,7 +110,7 @@ CREATE DATABASE smart_space_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_c
    ```bash
    pip install -r requirements.txt
    ```
-4. Pastikan file `.env` sudah sesuai:
+4. Pastikan file `.env` sudah sesuai (termasuk `AI_SERVICE_TOKEN` yang sama persis dengan `backend/.env` dan `APP_ENV=production` saat deploy ke server production):
    ```env
    DB_HOST=127.0.0.1
    DB_PORT=3306
@@ -113,6 +118,8 @@ CREATE DATABASE smart_space_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_c
    DB_USERNAME=root
    DB_PASSWORD=
    DATABASE_URL=mysql+pymysql://root:@127.0.0.1:3306/smart_space
+   APP_ENV=local
+   AI_SERVICE_TOKEN=
    ```
 5. Uji koneksi shared database & query tabel `rooms`:
    ```bash

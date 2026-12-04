@@ -7,6 +7,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 class AiServiceClientTest extends TestCase
@@ -134,6 +135,27 @@ class AiServiceClientTest extends TestCase
         $this->assertNull($hasil['status_code']);
         $this->assertEquals(AiServiceClient::PESAN_LAYANAN_TIDAK_TERSEDIA, $hasil['pesan']);
         $this->assertNull($hasil['data']);
+    }
+
+    public function test_classify_token_kosong_di_production_mencatat_log_error_dan_tidak_crash(): void
+    {
+        Http::fake();
+        Log::shouldReceive('error')->once();
+
+        $originalEnv = $this->app['env'];
+        $this->app['env'] = 'production';
+
+        try {
+            $client = new AiServiceClient('http://127.0.0.1:8001', '', 30);
+            $hasil = $client->classify('2026-10-05', '2026-10-09');
+
+            $this->assertFalse($hasil['sukses']);
+            $this->assertNull($hasil['status_code']);
+            $this->assertEquals(AiServiceClient::PESAN_LAYANAN_TIDAK_TERSEDIA, $hasil['pesan']);
+            Http::assertNothingSent();
+        } finally {
+            $this->app['env'] = $originalEnv;
+        }
     }
 
     public function test_perintah_artisan_analitik_klasifikasi(): void

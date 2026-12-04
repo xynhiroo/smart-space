@@ -7,6 +7,15 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Smart Space Backend Setup
+
+1. Salin `.env.example` menjadi `.env` (atau gunakan `.env.production.example` untuk server production).
+2. Jalankan `composer install`, `npm install`, dan `php artisan key:generate`.
+3. Buat token internal dengan `openssl rand -hex 32` dan isi `AI_SERVICE_TOKEN` dengan nilai yang **sama persis** di `backend/.env` dan `ai-service/.env`.
+4. Di environment production, wajib atur `APP_ENV=production`, `APP_DEBUG=false`, serta isi `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD`, dan `MAHASISWA_SEED_PASSWORD` (minimal 12 karakter) sebelum menjalankan `php artisan db:seed`.
+
+---
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

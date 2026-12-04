@@ -18,7 +18,7 @@ pip install -r requirements.txt
 ```
 
 ## Konfigurasi Lingkungan (.env)
-Pastikan berkas `.env` ada di direktori `ai-service/` dengan konfigurasi kredensial basis data bersama:
+Salin `.env.example` menjadi `.env` di direktori `ai-service/`, lalu lengkapi kredensial basis data dan token internal:
 ```env
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
@@ -27,7 +27,11 @@ DB_DATABASE=smart_space
 DB_USERNAME=root
 DB_PASSWORD=
 DATABASE_URL=mysql+pymysql://root:@127.0.0.1:3306/smart_space
+APP_ENV=local
+AI_SERVICE_TOKEN=
 ```
+
+Buat token internal acak menggunakan `openssl rand -hex 32` dan pastikan nilai `AI_SERVICE_TOKEN` **sama persis** antara `ai-service/.env` dan `backend/.env`. Saat deploy ke server production, **wajib** atur `APP_ENV=production` (Swagger `/docs`, `/redoc`, `/openapi.json` otomatis dinonaktifkan dan startup akan menolak token kosong, di bawah 32 karakter, atau nilai contoh).
 
 ## Menjalankan Pengujian (pytest)
 

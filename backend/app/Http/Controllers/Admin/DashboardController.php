@@ -5,22 +5,20 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Services\AiServiceClient;
 use App\Services\AnalitikService;
-use Carbon\Carbon;
+use App\Services\PeriodeService;
+use App\Support\StatusRuangan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Validator as ValidationValidator;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public const DEFAULT_SEMESTER_START = '2026-09-07';
-    public const DEFAULT_SEMESTER_END = '2027-01-22';
-
     public function __construct(
         private readonly AnalitikService $analitikService,
         private readonly AiServiceClient $aiServiceClient,
+        private readonly PeriodeService $periodeService,
     ) {
     }
 
@@ -29,7 +27,7 @@ class DashboardController extends Controller
      */
     public function index(Request $request): View|RedirectResponse
     {
-        $periodeParam = $this->normalizePeriode((string) $request->query('periode', 'semester'));
+        $periodeParam = $this->periodeService->normalize((string) $request->query('periode', 'semester'));
 
         if ($periodeParam === 'kustom') {
             $validator = $this->validasiPeriodeKustom($request->query());
@@ -42,7 +40,7 @@ class DashboardController extends Controller
             }
         }
 
-        [$tanggalMulai, $tanggalSelesai, $labelPeriode] = $this->resolvePeriode(
+        [$tanggalMulai, $tanggalSelesai, $labelPeriode] = $this->periodeService->resolve(
             $periodeParam,
             $request->query('tanggal_mulai'),
             $request->query('tanggal_selesai')
@@ -52,10 +50,10 @@ class DashboardController extends Controller
         $ringkasan = $data['ringkasan'];
 
         $persenSesuaiJadwal = $ringkasan['total_sesi'] > 0
-            ? round(($ringkasan['sesuai_jadwal'] * 100) / $ringkasan['total_sesi'], 1)
+            ? round(($ringkasan[StatusRuangan::SESUAI_JADWAL] * 100) / $ringkasan['total_sesi'], 1)
             : 0.0;
         $persenKosongTerjadwal = $ringkasan['total_sesi'] > 0
-            ? round(($ringkasan['kosong_meski_terjadwal'] * 100) / $ringkasan['total_sesi'], 1)
+            ? round(($ringkasan[StatusRuangan::KOSONG_MESKI_TERJADWAL] * 100) / $ringkasan['total_sesi'], 1)
             : 0.0;
 
         return view('admin.dashboard', [
@@ -82,13 +80,13 @@ class DashboardController extends Controller
      */
     public function klasifikasiUlang(Request $request): RedirectResponse
     {
-        $periodeParam = $this->normalizePeriode((string) $request->input('periode', 'semester'));
+        $periodeParam = $this->periodeService->normalize((string) $request->input('periode', 'semester'));
 
         if ($periodeParam === 'kustom') {
             $this->validasiPeriodeKustom($request->all())->validate();
         }
 
-        [$tanggalMulai, $tanggalSelesai] = $this->resolvePeriode(
+        [$tanggalMulai, $tanggalSelesai] = $this->periodeService->resolve(
             $periodeParam,
             $request->input('tanggal_mulai'),
             $request->input('tanggal_selesai')
@@ -103,11 +101,7 @@ class DashboardController extends Controller
         $hasil = $this->aiServiceClient->classify($tanggalMulai, $tanggalSelesai);
 
         if ($hasil['sukses']) {
-            $jumlah = $hasil['data']['jumlah_baris']
-                ?? $hasil['data']['total_terklasifikasi']
-                ?? $hasil['data']['jumlah_hasil']
-                ?? $hasil['data']['total_results']
-                ?? null;
+            $jumlah = $hasil['data']['jumlah_baris'] ?? null;
 
             $pesanSukses = $jumlah !== null
                 ? "Klasifikasi ulang berhasil untuk {$tanggalMulai} s.d. {$tanggalSelesai} ({$jumlah} hasil diproses)."
@@ -122,13 +116,6 @@ class DashboardController extends Controller
             ->route('admin.dashboard', $redirectParams)
             ->with('ai_warning', $hasil['pesan'])
             ->with('status_type', 'error');
-    }
-
-    private function normalizePeriode(string $periode): string
-    {
-        return in_array($periode, ['hari_ini', '7_hari', 'semester', 'kustom'], true)
-            ? $periode
-            : 'semester';
     }
 
     /**
@@ -150,70 +137,5 @@ class DashboardController extends Controller
                 'tanggal_selesai.after_or_equal' => 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.',
             ]
         );
-    }
-
-    /**
-     * Menentukan rentang tanggal efektif dan label periode berdasarkan pilihan filter.
-     *
-     * @return array{0: string, 1: string, 2: string}
-     */
-    private function resolvePeriode(string $periode, ?string $customStart, ?string $customEnd): array
-    {
-        $today = Carbon::today();
-
-        if ($periode === 'hari_ini') {
-            $date = $today->toDateString();
-
-            return [$date, $date, 'Hari Ini (' . $today->translatedFormat('d M Y') . ')'];
-        }
-
-        if ($periode === '7_hari') {
-            $start = $today->copy()->subDays(6);
-
-            return [
-                $start->toDateString(),
-                $today->toDateString(),
-                '7 Hari Terakhir (' . $start->translatedFormat('d M') . ' – ' . $today->translatedFormat('d M Y') . ')',
-            ];
-        }
-
-        if ($periode === 'kustom' && $customStart && $customEnd) {
-            $start = Carbon::parse($customStart);
-            $end = Carbon::parse($customEnd);
-
-            return [
-                $start->toDateString(),
-                $end->toDateString(),
-                'Rentang Kustom (' . $start->translatedFormat('d M Y') . ' – ' . $end->translatedFormat('d M Y') . ')',
-            ];
-        }
-
-        // Default: semester berjalan, atau otomatis mengikuti rentang data DB jika berada di luar semester default.
-        $hasDefaultSemesterData = DB::table('classification_results')
-            ->whereBetween('tanggal', [self::DEFAULT_SEMESTER_START, self::DEFAULT_SEMESTER_END])
-            ->exists();
-
-        if (! $hasDefaultSemesterData) {
-            $range = DB::table('classification_results')
-                ->selectRaw('MIN(tanggal) as min_tgl, MAX(tanggal) as max_tgl')
-                ->first();
-
-            if ($range && $range->min_tgl && $range->max_tgl) {
-                $start = Carbon::parse($range->min_tgl);
-                $end = Carbon::parse($range->max_tgl);
-
-                return [
-                    $start->toDateString(),
-                    $end->toDateString(),
-                    'Periode Data Aktif (' . $start->translatedFormat('d M Y') . ' – ' . $end->translatedFormat('d M Y') . ')',
-                ];
-            }
-        }
-
-        return [
-            self::DEFAULT_SEMESTER_START,
-            self::DEFAULT_SEMESTER_END,
-            'Semester Berjalan (07 Sep 2026 – 22 Jan 2027)',
-        ];
     }
 }

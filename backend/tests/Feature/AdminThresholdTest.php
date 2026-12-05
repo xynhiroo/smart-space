@@ -214,4 +214,23 @@ class AdminThresholdTest extends TestCase
         $this->assertStringContainsString('maksimal 98%', session('errors')->first('utilization_low_max'));
         $this->assertStringContainsString('maksimal 99%', session('errors')->first('utilization_medium_max'));
     }
+
+    public function test_default_ambang_di_config_selaras_dengan_generator_params_python(): void
+    {
+        $paramsPath = base_path('../ai-service/app/generator/params.py');
+        $this->assertFileExists($paramsPath);
+
+        $isiParams = file_get_contents($paramsPath);
+        $this->assertIsString($isiParams);
+
+        preg_match('/empty_min_occupied_minutes:\s*int\s*=\s*(\d+)/', $isiParams, $emptyMatch);
+        preg_match('/outside_schedule_min_minutes:\s*int\s*=\s*(\d+)/', $isiParams, $outsideMatch);
+        preg_match('/DEFAULT_START_DATE:\s*str\s*=\s*"([^"]+)"/', $isiParams, $startMatch);
+        preg_match('/DEFAULT_END_DATE:\s*str\s*=\s*"([^"]+)"/', $isiParams, $endMatch);
+
+        $this->assertSame((int) $emptyMatch[1], config('smartspace.ambang_default.empty_min_occupied_minutes'));
+        $this->assertSame((int) $outsideMatch[1], config('smartspace.ambang_default.outside_schedule_min_minutes'));
+        $this->assertSame($startMatch[1], config('smartspace.semester.mulai'));
+        $this->assertSame($endMatch[1], config('smartspace.semester.selesai'));
+    }
 }

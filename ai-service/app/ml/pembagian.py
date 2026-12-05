@@ -75,7 +75,7 @@ def bagi_kronologis(
             print(f"  [{nama}] {len(blok)} baris (tanpa kolom label)")
 
     # Cetak rentang tanggal
-    print(f"\n  Rentang tanggal:")
+    print("\n  Rentang tanggal:")
     print(f"    Latih:    {TANGGAL_LATIH_MULAI} s.d. {TANGGAL_LATIH_SELESAI}")
     print(f"    Validasi: {TANGGAL_VALIDASI_MULAI} s.d. {TANGGAL_VALIDASI_SELESAI}")
     print(f"    Uji:      {TANGGAL_UJI_MULAI} s.d. {TANGGAL_UJI_SELESAI}")

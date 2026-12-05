@@ -121,9 +121,9 @@ CREATE DATABASE smart_space_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_c
    APP_ENV=local
    AI_SERVICE_TOKEN=
    ```
-5. Uji koneksi shared database & query tabel `rooms`:
+5. Uji koneksi & skema bersama dengan `pytest` (pastikan database `smart_space_test` sudah dimigrasi):
    ```bash
-   python test_db_connection.py
+   pytest -q
    ```
 6. Jalankan API server FastAPI:
    ```bash

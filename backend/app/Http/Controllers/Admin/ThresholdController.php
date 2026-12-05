@@ -6,33 +6,19 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ThresholdUpdateRequest;
 use App\Models\ThresholdSetting;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class ThresholdController extends Controller
 {
     /**
-     * Nilai acuan awal sistem untuk pengaturan ambang batas.
-     *
-     * @var array{
-     *     empty_min_occupied_minutes: int,
-     *     outside_schedule_min_minutes: int,
-     *     utilization_low_max: int,
-     *     utilization_medium_max: int
-     * }
-     */
-    public const DEFAULT_VALUES = [
-        'empty_min_occupied_minutes' => 20,
-        'outside_schedule_min_minutes' => 30,
-        'utilization_low_max' => 40,
-        'utilization_medium_max' => 80,
-    ];
-
-    /**
      * Menampilkan form pengaturan ambang batas klasifikasi dan utilisasi.
      */
     public function index(): View
     {
+        $defaults = $this->defaultValues();
+
         $settings = ThresholdSetting::whereIn('key', [
             'empty_min_occupied_minutes',
             'outside_schedule_min_minutes',
@@ -43,16 +29,16 @@ class ThresholdController extends Controller
         $values = [
             'empty_min_occupied_minutes' => isset($settings['empty_min_occupied_minutes'])
                 ? (int) $settings['empty_min_occupied_minutes']->value
-                : self::DEFAULT_VALUES['empty_min_occupied_minutes'],
+                : $defaults['empty_min_occupied_minutes'],
             'outside_schedule_min_minutes' => isset($settings['outside_schedule_min_minutes'])
                 ? (int) $settings['outside_schedule_min_minutes']->value
-                : self::DEFAULT_VALUES['outside_schedule_min_minutes'],
+                : $defaults['outside_schedule_min_minutes'],
             'utilization_low_max' => isset($settings['utilization_low_max'])
                 ? (int) $settings['utilization_low_max']->value
-                : self::DEFAULT_VALUES['utilization_low_max'],
+                : $defaults['utilization_low_max'],
             'utilization_medium_max' => isset($settings['utilization_medium_max'])
                 ? (int) $settings['utilization_medium_max']->value
-                : self::DEFAULT_VALUES['utilization_medium_max'],
+                : $defaults['utilization_medium_max'],
         ];
 
         $latestSetting = $settings->sortByDesc('updated_at')->first();
@@ -61,10 +47,23 @@ class ThresholdController extends Controller
 
         return view('admin.thresholds.index', [
             'values' => $values,
-            'defaults' => self::DEFAULT_VALUES,
+            'defaults' => $defaults,
             'lastUpdated' => $lastUpdated,
             'lastUpdatedBy' => $lastUpdatedBy,
         ]);
+    }
+
+    /**
+     * @return array{
+     *     empty_min_occupied_minutes: int,
+     *     outside_schedule_min_minutes: int,
+     *     utilization_low_max: int,
+     *     utilization_medium_max: int
+     * }
+     */
+    private function defaultValues(): array
+    {
+        return Config::get('smartspace.ambang_default');
     }
 
     /**

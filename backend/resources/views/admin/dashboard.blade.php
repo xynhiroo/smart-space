@@ -218,20 +218,20 @@
                     <x-stat-card
                         title="Sesuai Jadwal"
                         :value="number_format($persenSesuaiJadwal, 1, ',', '.') . '%'"
-                        :subtitle="number_format($ringkasan['sesuai_jadwal'], 0, ',', '.') . ' sesi berjalan normal'"
-                        :trend="$hasData ? ['label' => $ringkasan['sesuai_jadwal'] . ' sesi', 'positive' => true] : null"
+                        :subtitle="number_format($ringkasan[\App\Support\StatusRuangan::SESUAI_JADWAL], 0, ',', '.') . ' sesi berjalan normal'"
+                        :trend="$hasData ? ['label' => $ringkasan[\App\Support\StatusRuangan::SESUAI_JADWAL] . ' sesi', 'positive' => true] : null"
                     />
                     <x-stat-card
                         title="Kosong Meski Terjadwal"
-                        :value="number_format($ringkasan['kosong_meski_terjadwal'], 0, ',', '.')"
+                        :value="number_format($ringkasan[\App\Support\StatusRuangan::KOSONG_MESKI_TERJADWAL], 0, ',', '.')"
                         :subtitle="number_format($persenKosongTerjadwal, 1, ',', '.') . '% dari total sesi tercatat'"
-                        :trend="$ringkasan['kosong_meski_terjadwal'] > 0 ? ['label' => number_format($persenKosongTerjadwal, 1, ',', '.') . '%', 'positive' => false] : null"
+                        :trend="$ringkasan[\App\Support\StatusRuangan::KOSONG_MESKI_TERJADWAL] > 0 ? ['label' => number_format($persenKosongTerjadwal, 1, ',', '.') . '%', 'positive' => false] : null"
                     />
                     <x-stat-card
                         title="Dipakai di Luar Jadwal"
-                        :value="number_format($ringkasan['dipakai_di_luar_jadwal'], 0, ',', '.')"
+                        :value="number_format($ringkasan[\App\Support\StatusRuangan::DIPAKAI_DI_LUAR_JADWAL], 0, ',', '.')"
                         subtitle="Episode perlu ditinjau admin"
-                        :trend="$ringkasan['dipakai_di_luar_jadwal'] > 0 ? ['label' => 'Perlu ditinjau', 'positive' => false] : ['label' => 'Bersih', 'positive' => true]"
+                        :trend="$ringkasan[\App\Support\StatusRuangan::DIPAKAI_DI_LUAR_JADWAL] > 0 ? ['label' => 'Perlu ditinjau', 'positive' => false] : ['label' => 'Bersih', 'positive' => true]"
                     />
                 </div>
             </section>
@@ -258,9 +258,9 @@
                         </div>
 
                         <div class="flex flex-wrap items-center gap-2 text-xs">
-                            <x-status-badge status="sesuai_jadwal" size="sm" />
-                            <x-status-badge status="kosong_meski_terjadwal" size="sm" />
-                            <x-status-badge status="dipakai_di_luar_jadwal" size="sm" />
+                            <x-status-badge :status="\App\Support\StatusRuangan::SESUAI_JADWAL" size="sm" />
+                            <x-status-badge :status="\App\Support\StatusRuangan::KOSONG_MESKI_TERJADWAL" size="sm" />
+                            <x-status-badge :status="\App\Support\StatusRuangan::DIPAKAI_DI_LUAR_JADWAL" size="sm" />
                         </div>
                     </div>
 
@@ -305,7 +305,7 @@
                                             class="flex items-center justify-center border-r border-line/60 last:border-r-0 px-2 py-2.5 bg-surface"
                                             title="{{ $sel['detail'] }}"
                                         >
-                                            @if (in_array($sel['status'], ['sesuai_jadwal', 'kosong_meski_terjadwal', 'dipakai_di_luar_jadwal'], true))
+                                            @if (in_array($sel['status'], \App\Support\StatusRuangan::semua(), true))
                                                 <x-status-badge :status="$sel['status']" size="sm" />
                                             @else
                                                 <span class="inline-flex items-center gap-1 rounded-[4px] border border-line bg-paper px-2 py-1 text-[11px] text-primary/65">

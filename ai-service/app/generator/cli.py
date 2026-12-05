@@ -6,9 +6,9 @@ import argparse
 import sys
 import time
 from collections import Counter
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 from pathlib import Path
-from typing import Sequence
+from typing import Any, Sequence
 
 from app.generator.calendar_kind import resolve_day_kind
 from app.generator.ground_truth import GroundTruthRow, write_ground_truth_csv
@@ -25,7 +25,7 @@ from app.generator.repository import (
     resolve_database_url,
     save_occupancy_logs_idempotent,
 )
-from app.generator.simulator import DayResult, ObservedSlot, simulate_room_day
+from app.generator.simulator import ObservedSlot, simulate_room_day
 
 
 def parse_args(args: Sequence[str] | None = None) -> argparse.Namespace:

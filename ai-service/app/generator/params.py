@@ -6,7 +6,7 @@ penentuan is_open_space tidak menduplikasi daftar nama.
 
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Mapping, Sequence
+from typing import Mapping
 
 from app.waktu_operasional import (
     JAM_BUKA_OPERASIONAL,

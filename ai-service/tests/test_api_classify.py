@@ -8,11 +8,14 @@ from app.main import app
 from app.models import ClassificationResult, OccupancyLog, Room, Schedule, ThresholdSetting
 
 SENIN = date(2026, 10, 5)
+TOKEN_UJI = "token-rahasia-uji"
+HEADER_TOKEN = {"X-Internal-Token": TOKEN_UJI}
 
 
 @pytest.fixture
 def klien(db_session, monkeypatch):
     # Endpoint memanggil commit. Dalam test cukup flush supaya rollback akhir menghapus semuanya.
+    monkeypatch.setenv("AI_SERVICE_TOKEN", TOKEN_UJI)
     monkeypatch.setattr(db_session, "commit", db_session.flush)
     app.dependency_overrides[get_db] = lambda: db_session
     try:
@@ -63,11 +66,47 @@ def _badan(ruang_id=None):
     return isi
 
 
+def test_classify_menolak_tanpa_token_atau_token_salah(klien, db_session, monkeypatch):
+    _isi_threshold(db_session)
+    ruang = _siapkan_ruang(db_session)
+
+    respons_kosong = klien.post("/classify", json=_badan(ruang.id))
+    assert respons_kosong.status_code == 401
+    assert "Token internal diperlukan" in respons_kosong.json()["detail"]
+
+    respons_salah = klien.post(
+        "/classify",
+        json=_badan(ruang.id),
+        headers={"X-Internal-Token": "token-salah"},
+    )
+    assert respons_salah.status_code == 403
+    assert "tidak valid" in respons_salah.json()["detail"]
+
+    monkeypatch.delenv("AI_SERVICE_TOKEN", raising=False)
+    respons_env_kosong = klien.post("/classify", json=_badan(ruang.id), headers=HEADER_TOKEN)
+    assert respons_env_kosong.status_code == 500
+    assert "AI_SERVICE_TOKEN" in respons_env_kosong.json()["detail"]
+
+
+def test_classify_menerima_bearer_token_valid(klien, db_session):
+    _isi_threshold(db_session)
+    ruang = _siapkan_ruang(db_session)
+
+    respons = klien.post(
+        "/classify",
+        json=_badan(ruang.id),
+        headers={"Authorization": f"Bearer {TOKEN_UJI}"},
+    )
+
+    assert respons.status_code == 200
+    assert respons.json()["jumlah_baris"] == 1
+
+
 def test_classify_menyimpan_hasil_yang_terbaca_di_results(klien, db_session):
     _isi_threshold(db_session)
     ruang = _siapkan_ruang(db_session)
 
-    respons = klien.post("/classify", json=_badan(ruang.id))
+    respons = klien.post("/classify", json=_badan(ruang.id), headers=HEADER_TOKEN)
 
     assert respons.status_code == 200
     assert respons.json() == {
@@ -91,7 +130,7 @@ def test_classify_dua_kali_tidak_menggandakan_baris(klien, db_session):
     ruang = _siapkan_ruang(db_session)
 
     for _ in range(2):
-        assert klien.post("/classify", json=_badan(ruang.id)).json()["jumlah_baris"] == 1
+        assert klien.post("/classify", json=_badan(ruang.id), headers=HEADER_TOKEN).json()["jumlah_baris"] == 1
 
     assert db_session.query(ClassificationResult).filter_by(room_id=ruang.id).count() == 1
 
@@ -99,7 +138,7 @@ def test_classify_dua_kali_tidak_menggandakan_baris(klien, db_session):
 def test_classify_ruang_tidak_ditemukan(klien, db_session):
     _isi_threshold(db_session)
 
-    respons = klien.post("/classify", json=_badan(999999999))
+    respons = klien.post("/classify", json=_badan(999999999), headers=HEADER_TOKEN)
 
     assert respons.status_code == 404
     assert "999999999" in respons.json()["detail"]
@@ -109,7 +148,7 @@ def test_classify_tanpa_data_okupansi_menjawab_409(klien, db_session):
     _isi_threshold(db_session)
     ruang = _siapkan_ruang(db_session, dengan_okupansi=False)
 
-    respons = klien.post("/classify", json=_badan(ruang.id))
+    respons = klien.post("/classify", json=_badan(ruang.id), headers=HEADER_TOKEN)
 
     assert respons.status_code == 409
     assert "okupansi" in respons.json()["detail"]
@@ -120,7 +159,7 @@ def test_classify_500_bila_ambang_tidak_lengkap(klien, db_session):
     db_session.flush()
     ruang = _siapkan_ruang(db_session)
 
-    respons = klien.post("/classify", json=_badan(ruang.id))
+    respons = klien.post("/classify", json=_badan(ruang.id), headers=HEADER_TOKEN)
 
     assert respons.status_code == 500
     assert "threshold_settings" in respons.json()["detail"]
@@ -137,5 +176,5 @@ def test_classify_500_bila_ambang_tidak_lengkap(klien, db_session):
     ],
 )
 def test_classify_menolak_permintaan_tidak_valid(klien, badan):
-    assert klien.post("/classify", json=badan).status_code == 422
+    assert klien.post("/classify", json=badan, headers=HEADER_TOKEN).status_code == 422
 

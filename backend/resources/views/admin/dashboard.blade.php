@@ -305,27 +305,8 @@
                                             class="flex items-center justify-center border-r border-line/60 last:border-r-0 px-2 py-2.5 bg-surface"
                                             title="{{ $sel['detail'] }}"
                                         >
-                                            @if ($sel['status'] === 'sesuai_jadwal')
-                                                <span class="inline-flex items-center gap-1 rounded-[4px] border border-ok-text/20 bg-ok-bg px-2 py-1 text-[11px] font-medium text-ok-text">
-                                                    <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd" />
-                                                    </svg>
-                                                    <span>Sesuai</span>
-                                                </span>
-                                            @elseif ($sel['status'] === 'kosong_meski_terjadwal')
-                                                <span class="inline-flex items-center gap-1 rounded-[4px] border border-warn-text/20 bg-warn-bg px-2 py-1 text-[11px] font-medium text-warn-text">
-                                                    <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                                        <path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd" />
-                                                    </svg>
-                                                    <span>Kosong</span>
-                                                </span>
-                                            @elseif ($sel['status'] === 'dipakai_di_luar_jadwal')
-                                                <span class="inline-flex items-center gap-1 rounded-[4px] border border-bad-text/20 bg-bad-bg px-2 py-1 text-[11px] font-medium text-bad-text">
-                                                    <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm.75-13a.75.75 0 00-1.5 0v5c0 .414.336.75.75.75h4a.75.75 0 000-1.5h-3.25V5z" clip-rule="evenodd" />
-                                                    </svg>
-                                                    <span>Luar Jadwal</span>
-                                                </span>
+                                            @if (in_array($sel['status'], ['sesuai_jadwal', 'kosong_meski_terjadwal', 'dipakai_di_luar_jadwal'], true))
+                                                <x-status-badge :status="$sel['status']" size="sm" />
                                             @else
                                                 <span class="inline-flex items-center gap-1 rounded-[4px] border border-line bg-paper px-2 py-1 text-[11px] text-primary/65">
                                                     <span aria-hidden="true">&ndash;</span>
@@ -348,8 +329,8 @@
                             <h2 id="heading-utilisasi" class="font-display text-lg font-semibold text-ink">
                                 Utilisasi per Ruang
                             </h2>
-                            <p class="text-xs text-primary/80">
-                                Perbandingan jam terjadwal dengan jam terpakai pada sesi resmi (Rendah 0–40%, Sedang 41–80%, Tinggi 81–100%).
+                            <p class="text-xs text-primary/80 tabular-nums">
+                                Perbandingan jam terjadwal dengan jam terpakai pada sesi resmi (Rendah {{ $ambang['utilization_low_min'] }}–{{ $ambang['utilization_low_max'] }}%, Sedang {{ $ambang['utilization_medium_min'] }}–{{ $ambang['utilization_medium_max'] }}%, Tinggi {{ $ambang['utilization_high_min'] }}–{{ $ambang['utilization_high_max'] }}%).
                             </p>
                         </div>
 
@@ -497,19 +478,19 @@
                     <div class="space-y-2.5 text-xs text-ink/85">
                         <div>
                             <p class="font-semibold text-ink mb-1">Tiga Status Klasifikasi</p>
-                            <ul class="space-y-1">
-                                <li><strong class="text-ok-text">Sesuai Jadwal:</strong> Ruang terjadwal dan tercatat terisi memenuhi ambang minimal.</li>
-                                <li><strong class="text-warn-text">Kosong Meski Terjadwal:</strong> Ruang terjadwal tetapi terisi kurang dari ambang minimal (20 menit).</li>
-                                <li><strong class="text-bad-text">Dipakai di Luar Jadwal:</strong> Ruang terisi minimal 30 menit tanpa jadwal akademik aktif.</li>
+                            <ul class="space-y-1 tabular-nums">
+                                <li><strong class="text-ok-text">Sesuai Jadwal:</strong> Ruang terjadwal dan tercatat terisi memenuhi ambang minimal ({{ $ambang['empty_min_occupied_minutes'] }} menit).</li>
+                                <li><strong class="text-warn-text">Kosong Meski Terjadwal:</strong> Ruang terjadwal tetapi terisi kurang dari ambang minimal ({{ $ambang['empty_min_occupied_minutes'] }} menit).</li>
+                                <li><strong class="text-bad-text">Dipakai di Luar Jadwal:</strong> Ruang terisi minimal {{ $ambang['outside_schedule_min_minutes'] }} menit tanpa jadwal akademik aktif.</li>
                             </ul>
                         </div>
 
                         <div class="border-t border-line pt-2.5">
                             <p class="font-semibold text-ink mb-1">Tiga Kategori Utilisasi</p>
                             <p class="tabular-nums">
-                                <strong class="text-bad-text">Rendah (0–40%)</strong>,
-                                <strong class="text-warn-text">Sedang (41–80%)</strong>,
-                                <strong class="text-ok-text">Tinggi (81–100%)</strong> — dihitung dari total menit terpakai dibagi total menit terjadwal resmi.
+                                <strong class="text-bad-text">Rendah ({{ $ambang['utilization_low_min'] }}–{{ $ambang['utilization_low_max'] }}%)</strong>,
+                                <strong class="text-warn-text">Sedang ({{ $ambang['utilization_medium_min'] }}–{{ $ambang['utilization_medium_max'] }}%)</strong>,
+                                <strong class="text-ok-text">Tinggi ({{ $ambang['utilization_high_min'] }}–{{ $ambang['utilization_high_max'] }}%)</strong> — dihitung dari total menit terpakai dibagi total menit terjadwal resmi.
                             </p>
                         </div>
 

@@ -41,6 +41,13 @@ class AnalitikServiceTest extends TestCase
         $this->assertEquals(75.0, $ambang['batas_sedang']);
     }
 
+    public function test_ambil_ambang_batas_melempar_exception_bila_pengaturan_kosong(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->service->ambilAmbangBatas();
+    }
+
     public function test_tentukan_kategori_sesuai_aturan_inklusif(): void
     {
         $this->assertNull($this->service->tentukanKategori(null, 40.0, 80.0));

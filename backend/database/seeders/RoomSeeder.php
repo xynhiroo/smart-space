@@ -32,7 +32,7 @@ class RoomSeeder extends Seeder
             $catatan = isset($row[1]) && trim($row[1]) !== '' ? trim($row[1]) : null;
 
             // Hindari data karangan: kapasitas & lokasi diisi NULL bila tidak disediakan di sumber CSV
-            Room::updateOrCreate(
+            Room::firstOrCreate(
                 ['nama_ruangan' => $namaRuangan],
                 [
                     'kapasitas' => null,

@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.mahasiswa')
 
 @section('content')
     <div class="space-y-6">
@@ -32,7 +32,7 @@
                     Status ketersediaan ruangan akan tampil di sini secara real-time saat modul jadwal dan estimasi okupansi terhubung.
                 </p>
                 <div class="mt-6 flex items-center justify-center gap-3">
-                    <x-status-badge status="kosong" />
+                    <x-status-badge status="kosong" role="mahasiswa" />
                     <x-status-badge status="terisi" />
                     <x-status-badge status="tidak_tersedia" />
                 </div>

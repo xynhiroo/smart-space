@@ -6,6 +6,7 @@ use App\Models\AdminAccount;
 use App\Models\MahasiswaAccount;
 use App\Models\Room;
 use Database\Seeders\AccountSeeder;
+use Database\Seeders\ThresholdSettingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
@@ -20,6 +21,7 @@ class UiFoundationAndRoutesTest extends TestCase
 
         $this->withoutVite();
         $this->seed(AccountSeeder::class);
+        $this->seed(ThresholdSettingSeeder::class);
     }
 
     public function test_landing_page_renders_with_indonesian_locale(): void

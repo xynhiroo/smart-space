@@ -114,9 +114,9 @@ CREATE DATABASE smart_space_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_c
    DB_PASSWORD=
    DATABASE_URL=mysql+pymysql://root:@127.0.0.1:3306/smart_space
    ```
-5. Uji koneksi shared database & query tabel `rooms`:
+5. Uji koneksi & skema bersama dengan `pytest` (pastikan database `smart_space_test` sudah dimigrasi):
    ```bash
-   python test_db_connection.py
+   pytest -q
    ```
 6. Jalankan API server FastAPI:
    ```bash

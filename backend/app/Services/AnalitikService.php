@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\Room;
 use App\Models\ThresholdSetting;
 use Carbon\Carbon;
-use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -68,33 +67,25 @@ class AnalitikService
      */
     public function ambilSemuaAmbangAktif(): array
     {
+        $batas = $this->ambilAmbangBatas();
+
         $settings = ThresholdSetting::whereIn('key', [
             'empty_min_occupied_minutes',
             'outside_schedule_min_minutes',
-            'utilization_low_max',
-            'utilization_medium_max',
         ])->pluck('value', 'key');
 
-        $required = [
-            'empty_min_occupied_minutes',
-            'outside_schedule_min_minutes',
-            'utilization_low_max',
-            'utilization_medium_max',
-        ];
-
-        $missing = array_values(array_filter($required, fn (string $k): bool => ! isset($settings[$k])));
+        $missing = array_values(array_filter(
+            ['empty_min_occupied_minutes', 'outside_schedule_min_minutes'],
+            fn (string $k): bool => ! isset($settings[$k])
+        ));
         if ($missing !== []) {
             throw new InvalidArgumentException(
                 'Pengaturan ambang batas wajib belum tersedia di threshold_settings: ' . implode(', ', $missing) . '.'
             );
         }
 
-        $lowMax = (int) $settings['utilization_low_max'];
-        $mediumMax = (int) $settings['utilization_medium_max'];
-
-        if ($lowMax < 0 || $mediumMax > 100 || $lowMax >= $mediumMax) {
-            throw new InvalidArgumentException('Ambang batas utilisasi harus memenuhi 0 <= low_max < medium_max <= 100.');
-        }
+        $lowMax = (int) $batas['batas_rendah'];
+        $mediumMax = (int) $batas['batas_sedang'];
 
         return [
             'empty_min_occupied_minutes' => (int) $settings['empty_min_occupied_minutes'],
@@ -130,11 +121,9 @@ class AnalitikService
     }
 
     /**
-     * Menghitung ringkasan jumlah sesi per status dalam rentang tanggal (inklusif).
+     * Menghitung ringkasan jumlah sesi per status dari koleksi hasil periode.
      *
-     * @param string|CarbonInterface $tanggalMulai Format Y-m-d atau Carbon instance
-     * @param string|CarbonInterface $tanggalSelesai Format Y-m-d atau Carbon instance
-     * @param int|null $roomId Filter opsional ID ruang
+     * @param Collection<int, object> $hasilPeriode
      * @return array{
      *     sesuai_jadwal: int,
      *     kosong_meski_terjadwal: int,
@@ -142,29 +131,12 @@ class AnalitikService
      *     total_sesi: int
      * }
      */
-    public function ringkasanStatus(
-        string|CarbonInterface $tanggalMulai,
-        string|CarbonInterface $tanggalSelesai,
-        ?int $roomId = null
-    ): array {
-        $mulai = is_string($tanggalMulai) ? $tanggalMulai : $tanggalMulai->format('Y-m-d');
-        $selesai = is_string($tanggalSelesai) ? $tanggalSelesai : $tanggalSelesai->format('Y-m-d');
-
-        $query = DB::table('classification_results')
-            ->whereBetween('tanggal', [$mulai, $selesai]);
-
-        if ($roomId !== null) {
-            $query->where('room_id', $roomId);
-        }
-
-        $counts = $query->select('status', DB::raw('count(*) as total'))
-            ->groupBy('status')
-            ->pluck('total', 'status')
-            ->all();
-
-        $sesuaiJadwal = (int) ($counts['sesuai_jadwal'] ?? 0);
-        $kosongMeskiTerjadwal = (int) ($counts['kosong_meski_terjadwal'] ?? 0);
-        $dipakaiDiLuarJadwal = (int) ($counts['dipakai_di_luar_jadwal'] ?? 0);
+    private function hitungRingkasanStatus(Collection $hasilPeriode): array
+    {
+        $counts = $hasilPeriode->countBy('status');
+        $sesuaiJadwal = (int) ($counts->get('sesuai_jadwal', 0));
+        $kosongMeskiTerjadwal = (int) ($counts->get('kosong_meski_terjadwal', 0));
+        $dipakaiDiLuarJadwal = (int) ($counts->get('dipakai_di_luar_jadwal', 0));
 
         return [
             'sesuai_jadwal' => $sesuaiJadwal,
@@ -172,71 +144,6 @@ class AnalitikService
             'dipakai_di_luar_jadwal' => $dipakaiDiLuarJadwal,
             'total_sesi' => $sesuaiJadwal + $kosongMeskiTerjadwal + $dipakaiDiLuarJadwal,
         ];
-    }
-
-    /**
-     * Menghitung utilisasi terbobot per ruang dalam rentang tanggal (inklusif).
-     *
-     * Rumus (DATA_CONTRACT Bagian 10):
-     * sum(menit_terpakai) / sum(menit_terjadwal) x 100
-     * Hanya baris sesi yang memiliki schedule_id IS NOT NULL.
-     * Bila sum(menit_terjadwal) == 0: hasil null, kategori null.
-     *
-     * @param string|CarbonInterface $tanggalMulai
-     * @param string|CarbonInterface $tanggalSelesai
-     * @param int|null $roomId
-     * @return Collection<int, array{
-     *     room_id: int,
-     *     nama_ruangan: string,
-     *     menit_terjadwal: int,
-     *     menit_terpakai: int,
-     *     selisih_menit: int,
-     *     utilisasi_pct: float|null,
-     *     kategori: string|null,
-     *     rata_rata_harian_pct: float|null,
-     *     min_harian_pct: float|null,
-     *     max_harian_pct: float|null
-     * }>
-     */
-    public function utilisasiPerRuang(
-        string|CarbonInterface $tanggalMulai,
-        string|CarbonInterface $tanggalSelesai,
-        ?int $roomId = null
-    ): Collection {
-        $mulai = is_string($tanggalMulai) ? $tanggalMulai : $tanggalMulai->format('Y-m-d');
-        $selesai = is_string($tanggalSelesai) ? $tanggalSelesai : $tanggalSelesai->format('Y-m-d');
-
-        $ambang = $this->ambilAmbangBatas();
-        $batasRendah = $ambang['batas_rendah'];
-        $batasSedang = $ambang['batas_sedang'];
-
-        // Ambil daftar ruang target
-        $roomQuery = Room::orderBy('id');
-        if ($roomId !== null) {
-            $roomQuery->where('id', $roomId);
-        }
-        $rooms = $roomQuery->get();
-
-        if ($rooms->isEmpty()) {
-            return collect();
-        }
-
-        // Ambil baris sesi resmi (schedule_id IS NOT NULL)
-        $sessionQuery = DB::table('classification_results')
-            ->select('room_id', 'tanggal', 'menit_terjadwal', 'menit_terpakai')
-            ->whereNotNull('schedule_id')
-            ->whereBetween('tanggal', [$mulai, $selesai]);
-
-        if ($roomId !== null) {
-            $sessionQuery->where('room_id', $roomId);
-        }
-
-        $sessions = $sessionQuery->get();
-
-        // Kelompokkan sesi berdasarkan room_id
-        $sessionsByRoom = $sessions->groupBy('room_id');
-
-        return $this->hitungUtilisasiDariKoleksi($rooms, $sessionsByRoom, $batasRendah, $batasSedang);
     }
 
     /**
@@ -333,17 +240,7 @@ class AnalitikService
             ->orderBy('waktu_mulai')
             ->get();
 
-        $counts = $hasilPeriode->countBy('status');
-        $sesuaiJadwal = (int) ($counts->get('sesuai_jadwal', 0));
-        $kosongMeskiTerjadwal = (int) ($counts->get('kosong_meski_terjadwal', 0));
-        $dipakaiDiLuarJadwal = (int) ($counts->get('dipakai_di_luar_jadwal', 0));
-
-        $ringkasan = [
-            'sesuai_jadwal' => $sesuaiJadwal,
-            'kosong_meski_terjadwal' => $kosongMeskiTerjadwal,
-            'dipakai_di_luar_jadwal' => $dipakaiDiLuarJadwal,
-            'total_sesi' => $sesuaiJadwal + $kosongMeskiTerjadwal + $dipakaiDiLuarJadwal,
-        ];
+        $ringkasan = $this->hitungRingkasanStatus($hasilPeriode);
 
         $sessionsByRoom = $hasilPeriode->whereNotNull('schedule_id')->groupBy('room_id');
         $utilisasiRuangan = $this->hitungUtilisasiDariKoleksi(

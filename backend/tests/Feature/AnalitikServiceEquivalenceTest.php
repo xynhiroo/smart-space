@@ -24,6 +24,16 @@ class AnalitikServiceEquivalenceTest extends TestCase
     {
         // 1. Setup threshold settings (sama seperti default ai-service)
         ThresholdSetting::create([
+            'key' => 'empty_min_occupied_minutes',
+            'value' => '20',
+            'keterangan' => 'Batas kosong',
+        ]);
+        ThresholdSetting::create([
+            'key' => 'outside_schedule_min_minutes',
+            'value' => '30',
+            'keterangan' => 'Batas luar jadwal',
+        ]);
+        ThresholdSetting::create([
             'key' => 'utilization_low_max',
             'value' => '40',
             'keterangan' => 'Batas bawah',
@@ -124,7 +134,7 @@ class AnalitikServiceEquivalenceTest extends TestCase
         ]);
 
         $service = new AnalitikService();
-        $hasil = $service->utilisasiPerRuang('2026-10-05', '2026-10-06');
+        $hasil = $service->siapkanDataDashboard('2026-10-05', '2026-10-06')['utilisasiRuangan'];
 
         // Verifikasi Ruang 1 (GU 701)
         $r1 = $hasil->get($room701->id);

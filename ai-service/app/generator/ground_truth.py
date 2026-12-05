@@ -11,7 +11,7 @@ import csv
 from dataclasses import dataclass
 from datetime import date, time
 from pathlib import Path
-from typing import Iterable, Sequence
+from typing import Iterable
 
 from app.generator.params import (
     STATUS_KOSONG_TERJADWAL,

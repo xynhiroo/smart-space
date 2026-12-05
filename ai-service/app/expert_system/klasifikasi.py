@@ -9,8 +9,7 @@ Sistem pakar Tier 1 untuk Smart Space:
 
 from __future__ import annotations
 
-from datetime import date, datetime, time
-from typing import Sequence
+from datetime import date, datetime
 
 from app.analytics.utilization import hitung_utilisasi_pct
 from app.calendar_utils import matches_day_of_week

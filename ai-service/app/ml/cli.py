@@ -17,11 +17,9 @@ import sys
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
 
 from app.ml.konstanta import (
     MODEL_DIR_NAME,
-    RANDOM_STATE,
     TANGGAL_LATIH_MULAI,
     TANGGAL_LATIH_SELESAI,
     TANGGAL_UJI_MULAI,
@@ -226,7 +224,7 @@ def cmd_evaluasi_akhir(args: argparse.Namespace) -> None:
     print()
 
     if nama_set != "test":
-        print(f"  [X] Evaluasi akhir hanya untuk set test.")
+        print("  [X] Evaluasi akhir hanya untuk set test.")
         sys.exit(1)
 
     # Periksa model tersimpan
@@ -270,7 +268,7 @@ def cmd_evaluasi_akhir(args: argparse.Namespace) -> None:
             positif = distribusi.get(1, 0)
             print(f"  Positif={positif}, Negatif={distribusi.get(0, 0)}")
             if positif < 20:
-                print(f"  [!] Kurang dari 20 sampel positif di blok uji!")
+                print("  [!] Kurang dari 20 sampel positif di blok uji!")
 
         if df_uji.empty:
             print("  [X] Blok uji kosong.")

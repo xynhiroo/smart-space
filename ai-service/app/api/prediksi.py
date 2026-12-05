@@ -8,7 +8,7 @@ POST /predict/risk
 from __future__ import annotations
 
 import json
-from datetime import date, time, timedelta
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -170,12 +170,6 @@ def prediksi_risiko(
     df_cal = pd.DataFrame(cal_data) if cal_data else pd.DataFrame(
         columns=["tanggal_mulai", "tanggal_selesai", "tipe"]
     )
-
-    # Untuk fitur riwayat, kita perlu DataFrame yang juga berisi riwayat
-    # agar hitung_kosong_rate_ruang_sebelumnya bisa dihitung
-    from app.ml.fitur import hitung_pekan_ke
-
-    pekan_sesi = hitung_pekan_ke(req.tanggal)
 
     # Hitung kosong_rate dari riwayat
     if rows:

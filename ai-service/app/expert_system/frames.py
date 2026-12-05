@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date, time
-from typing import Iterable, Sequence
+from typing import Iterable
 
 from app.calendar_utils import matches_day_of_week
 from app.expert_system.tipe import FaktaJadwal, FaktaRuang

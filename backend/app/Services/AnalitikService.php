@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Room;
 use App\Models\ThresholdSetting;
+use App\Support\StatusRuangan;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -134,14 +135,14 @@ class AnalitikService
     private function hitungRingkasanStatus(Collection $hasilPeriode): array
     {
         $counts = $hasilPeriode->countBy('status');
-        $sesuaiJadwal = (int) ($counts->get('sesuai_jadwal', 0));
-        $kosongMeskiTerjadwal = (int) ($counts->get('kosong_meski_terjadwal', 0));
-        $dipakaiDiLuarJadwal = (int) ($counts->get('dipakai_di_luar_jadwal', 0));
+        $sesuaiJadwal = (int) ($counts->get(StatusRuangan::SESUAI_JADWAL, 0));
+        $kosongMeskiTerjadwal = (int) ($counts->get(StatusRuangan::KOSONG_MESKI_TERJADWAL, 0));
+        $dipakaiDiLuarJadwal = (int) ($counts->get(StatusRuangan::DIPAKAI_DI_LUAR_JADWAL, 0));
 
         return [
-            'sesuai_jadwal' => $sesuaiJadwal,
-            'kosong_meski_terjadwal' => $kosongMeskiTerjadwal,
-            'dipakai_di_luar_jadwal' => $dipakaiDiLuarJadwal,
+            StatusRuangan::SESUAI_JADWAL => $sesuaiJadwal,
+            StatusRuangan::KOSONG_MESKI_TERJADWAL => $kosongMeskiTerjadwal,
+            StatusRuangan::DIPAKAI_DI_LUAR_JADWAL => $dipakaiDiLuarJadwal,
             'total_sesi' => $sesuaiJadwal + $kosongMeskiTerjadwal + $dipakaiDiLuarJadwal,
         ];
     }
@@ -315,9 +316,9 @@ class AnalitikService
                 }
 
                 $counts = [
-                    'sesuai_jadwal' => 0,
-                    'kosong_meski_terjadwal' => 0,
-                    'dipakai_di_luar_jadwal' => 0,
+                    StatusRuangan::SESUAI_JADWAL => 0,
+                    StatusRuangan::KOSONG_MESKI_TERJADWAL => 0,
+                    StatusRuangan::DIPAKAI_DI_LUAR_JADWAL => 0,
                 ];
                 foreach ($items as $row) {
                     if (isset($counts[$row->status])) {
@@ -325,12 +326,12 @@ class AnalitikService
                     }
                 }
 
-                if ($counts['dipakai_di_luar_jadwal'] > 0) {
-                    $dominantStatus = 'dipakai_di_luar_jadwal';
-                } elseif ($counts['kosong_meski_terjadwal'] > 0) {
-                    $dominantStatus = 'kosong_meski_terjadwal';
+                if ($counts[StatusRuangan::DIPAKAI_DI_LUAR_JADWAL] > 0) {
+                    $dominantStatus = StatusRuangan::DIPAKAI_DI_LUAR_JADWAL;
+                } elseif ($counts[StatusRuangan::KOSONG_MESKI_TERJADWAL] > 0) {
+                    $dominantStatus = StatusRuangan::KOSONG_MESKI_TERJADWAL;
                 } else {
-                    $dominantStatus = 'sesuai_jadwal';
+                    $dominantStatus = StatusRuangan::SESUAI_JADWAL;
                 }
 
                 $cells[$dateStr] = [
@@ -340,9 +341,9 @@ class AnalitikService
                         '%s (%d sesi: %d sesuai, %d kosong, %d luar jadwal)',
                         $room->nama_ruangan,
                         count($items),
-                        $counts['sesuai_jadwal'],
-                        $counts['kosong_meski_terjadwal'],
-                        $counts['dipakai_di_luar_jadwal']
+                        $counts[StatusRuangan::SESUAI_JADWAL],
+                        $counts[StatusRuangan::KOSONG_MESKI_TERJADWAL],
+                        $counts[StatusRuangan::DIPAKAI_DI_LUAR_JADWAL]
                     ),
                 ];
             }
@@ -368,7 +369,7 @@ class AnalitikService
     public function susunEpisodeLuarJadwal(Collection $hasilPeriode, Collection $roomsById): array
     {
         return $hasilPeriode
-            ->where('status', 'dipakai_di_luar_jadwal')
+            ->where('status', StatusRuangan::DIPAKAI_DI_LUAR_JADWAL)
             ->sortByDesc(fn (object $row): string => $row->tanggal . ' ' . $row->waktu_mulai)
             ->values()
             ->map(function (object $row) use ($roomsById): array {
@@ -416,15 +417,15 @@ class AnalitikService
             ];
         }
 
-        $persenSesuai = round(($ringkasan['sesuai_jadwal'] * 100) / $ringkasan['total_sesi'], 1);
+        $persenSesuai = round(($ringkasan[StatusRuangan::SESUAI_JADWAL] * 100) / $ringkasan['total_sesi'], 1);
         $ringkasanUtama = sprintf(
             'Pada periode %s s.d. %s tercatat %d sesi: %d sesi sesuai jadwal (%.1f%%), %d sesi kosong meski terjadwal, dan %d episode dipakai di luar jadwal.',
             $tanggalMulai,
             $tanggalSelesai,
             $ringkasan['total_sesi'],
-            $ringkasan['sesuai_jadwal'],
+            $ringkasan[StatusRuangan::SESUAI_JADWAL],
             $persenSesuai,
-            $ringkasan['kosong_meski_terjadwal'],
+            $ringkasan[StatusRuangan::KOSONG_MESKI_TERJADWAL],
             count($episodeLuarJadwal)
         );
 

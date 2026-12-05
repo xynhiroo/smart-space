@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Services\AiServiceClient;
 use App\Services\AnalitikService;
+use App\Support\StatusRuangan;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,10 +53,10 @@ class DashboardController extends Controller
         $ringkasan = $data['ringkasan'];
 
         $persenSesuaiJadwal = $ringkasan['total_sesi'] > 0
-            ? round(($ringkasan['sesuai_jadwal'] * 100) / $ringkasan['total_sesi'], 1)
+            ? round(($ringkasan[StatusRuangan::SESUAI_JADWAL] * 100) / $ringkasan['total_sesi'], 1)
             : 0.0;
         $persenKosongTerjadwal = $ringkasan['total_sesi'] > 0
-            ? round(($ringkasan['kosong_meski_terjadwal'] * 100) / $ringkasan['total_sesi'], 1)
+            ? round(($ringkasan[StatusRuangan::KOSONG_MESKI_TERJADWAL] * 100) / $ringkasan['total_sesi'], 1)
             : 0.0;
 
         return view('admin.dashboard', [

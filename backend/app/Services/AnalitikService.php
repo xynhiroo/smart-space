@@ -250,9 +250,9 @@ class AnalitikService
             (float) $ambang['utilization_medium_max']
         );
 
-        $matriksJalurWaktu = $this->buildTimelineMatrix($rooms, $hasilPeriode);
-        $episodeLuarJadwal = $this->buildOutOfScheduleEpisodes($hasilPeriode, $roomsById);
-        $insight = $this->buildDeterministicInsight(
+        $matriksJalurWaktu = $this->susunMatriksJalurWaktu($rooms, $hasilPeriode);
+        $episodeLuarJadwal = $this->susunEpisodeLuarJadwal($hasilPeriode, $roomsById);
+        $insight = $this->susunInsightDeterministik(
             $ringkasan,
             $utilisasiRuangan,
             $episodeLuarJadwal,
@@ -278,7 +278,7 @@ class AnalitikService
      * @param Collection<int, object> $hasilPeriode
      * @return array{dates: array<int, array{date: string, label: string, day: string}>, rows: array<int, array<string, mixed>>}
      */
-    public function buildTimelineMatrix(Collection $rooms, Collection $hasilPeriode): array
+    public function susunMatriksJalurWaktu(Collection $rooms, Collection $hasilPeriode): array
     {
         if ($hasilPeriode->isEmpty() || $rooms->isEmpty()) {
             return ['dates' => [], 'rows' => []];
@@ -365,7 +365,7 @@ class AnalitikService
      * @param Collection<int, Room> $roomsById
      * @return array<int, array<string, mixed>>
      */
-    public function buildOutOfScheduleEpisodes(Collection $hasilPeriode, Collection $roomsById): array
+    public function susunEpisodeLuarJadwal(Collection $hasilPeriode, Collection $roomsById): array
     {
         return $hasilPeriode
             ->where('status', 'dipakai_di_luar_jadwal')
@@ -399,7 +399,7 @@ class AnalitikService
      * @param array<int, array<string, mixed>> $episodeLuarJadwal
      * @return array{ringkasan_utama: string, sorotan_utilisasi: string|null, catatan_keterbatasan: string}
      */
-    public function buildDeterministicInsight(
+    public function susunInsightDeterministik(
         array $ringkasan,
         Collection $utilisasiRuangan,
         array $episodeLuarJadwal,

@@ -204,12 +204,13 @@ class AiTablesSchemaTest extends TestCase
     }
 
     /**
-     * Test foreign key cascade on delete when a room is deleted.
+     * Test foreign key restrict on delete: parent tidak bisa dihapus selama data anak ada,
+     * dan bisa dihapus setelah data anak dihapus lebih dulu.
      */
-    public function test_foreign_key_cascade_on_delete(): void
+    public function test_foreign_key_restrict_on_delete_requires_deleting_children_first(): void
     {
         $testRoom = Room::create([
-            'nama_ruangan' => 'TEST_CASCADE_ROOM',
+            'nama_ruangan' => 'TEST_RESTRICT_ROOM',
             'kapasitas' => 20,
             'lokasi' => 'Test Floor',
         ]);
@@ -232,17 +233,44 @@ class AiTablesSchemaTest extends TestCase
             'menit_terpakai' => 100,
             'utilisasi_pct' => null,
             'rule_id' => 'R03',
-            'penjelasan' => 'Uji cascade',
+            'penjelasan' => 'Uji restrict on delete',
             'computed_at' => '2026-10-16 10:00:00',
         ]);
 
-        $this->assertEquals(1, DB::table('occupancy_logs')->where('room_id', $testRoom->id)->count());
-        $this->assertEquals(1, DB::table('classification_results')->where('room_id', $testRoom->id)->count());
+        try {
+            DB::table('rooms')->where('id', $testRoom->id)->delete();
+            $this->fail('Seharusnya QueryException dilemparkan ketika room masih memiliki data anak.');
+        } catch (QueryException $e) {
+            $this->assertTrue(true);
+        }
 
-        $testRoom->delete();
+        // Hapus data anak lebih dulu sebelum menghapus induk
+        DB::table('classification_results')->where('room_id', $testRoom->id)->delete();
+        DB::table('occupancy_logs')->where('room_id', $testRoom->id)->delete();
 
-        $this->assertEquals(0, DB::table('occupancy_logs')->where('room_id', $testRoom->id)->count());
-        $this->assertEquals(0, DB::table('classification_results')->where('room_id', $testRoom->id)->count());
+        $deleted = DB::table('rooms')->where('id', $testRoom->id)->delete();
+        $this->assertSame(1, $deleted);
+    }
+
+    public function test_deleting_room_with_schedule_directly_throws_query_exception(): void
+    {
+        $testRoom = Room::create([
+            'nama_ruangan' => 'TEST_RESTRICT_SCHEDULE_ROOM',
+            'kapasitas' => 30,
+            'lokasi' => 'Test Floor',
+        ]);
+
+        Schedule::create([
+            'room_id' => $testRoom->id,
+            'hari' => 'Senin',
+            'jam_mulai' => '08:00:00',
+            'jam_selesai' => '10:00:00',
+            'mata_kuliah' => 'Mata Kuliah Uji Restrict',
+        ]);
+
+        $this->expectException(QueryException::class);
+
+        DB::table('rooms')->where('id', $testRoom->id)->delete();
     }
 
     /**

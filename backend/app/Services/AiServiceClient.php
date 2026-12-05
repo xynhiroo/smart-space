@@ -47,6 +47,17 @@ class AiServiceClient
      */
     public function classify(string $tanggalMulai, string $tanggalSelesai, ?int $roomId = null): array
     {
+        if (trim($this->token) === '' && app()->isProduction()) {
+            Log::error('Konfigurasi AI_SERVICE_TOKEN kosong pada environment production.');
+
+            return [
+                'sukses' => false,
+                'pesan' => self::PESAN_LAYANAN_TIDAK_TERSEDIA,
+                'data' => null,
+                'status_code' => null,
+            ];
+        }
+
         $url = "{$this->baseUrl}/classify";
         $payload = [
             'tanggal_mulai' => $tanggalMulai,

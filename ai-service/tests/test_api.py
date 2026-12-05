@@ -18,10 +18,10 @@ RENTANG = f"tanggal_mulai={SENIN}&tanggal_selesai={SELASA}"
 
 
 @pytest.fixture
-def klien(db_session):
+def klien(db_session, internal_token_headers):
     app.dependency_overrides[get_db] = lambda: db_session
     try:
-        yield TestClient(app)
+        yield TestClient(app, headers=internal_token_headers)
     finally:
         app.dependency_overrides.clear()
 
@@ -261,7 +261,8 @@ def test_utilization_500_bila_ambang_tidak_lengkap(klien, db_session):
     respons = klien.get(f"/utilization?{RENTANG}&room_id={ruang.id}")
 
     assert respons.status_code == 500
-    assert "threshold_settings" in respons.json()["detail"]
+    assert respons.json()["detail"] == "Konfigurasi ambang tidak valid. Periksa log layanan."
+    assert "threshold_settings" not in respons.json()["detail"]
 
 
 @pytest.mark.parametrize(

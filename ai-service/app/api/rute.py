@@ -6,6 +6,7 @@ occupancy_logs dan classification_results (DATA_CONTRACT Bagian 3).
 
 from __future__ import annotations
 
+import logging
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -17,6 +18,7 @@ from app.analytics.utilization import (
     hitung_statistik_ruang,
     korelasi_jadwal_vs_terpakai,
 )
+from app.api.keamanan import verifikasi_token_internal
 from app.api.skema import (
     DaftarHasilOut,
     HasilKlasifikasiOut,
@@ -29,7 +31,8 @@ from app.classification.pemuat import muat_ambang
 from app.database import get_db
 from app.models import ClassificationResult, Room
 
-router = APIRouter()
+logger = logging.getLogger(__name__)
+router = APIRouter(dependencies=[Depends(verifikasi_token_internal)])
 
 BATAS_LIMIT = 1000
 
@@ -141,9 +144,10 @@ def utilisasi(
     try:
         ambang = muat_ambang(session)
     except ValueError as galat:
+        logger.exception("Pengaturan ambang tidak dapat dipakai.")
         raise HTTPException(
             status_code=500,
-            detail=f"Pengaturan ambang tidak dapat dipakai: {galat}",
+            detail="Konfigurasi ambang tidak valid. Periksa log layanan.",
         ) from galat
 
     kueri_sesi = session.query(
@@ -177,9 +181,10 @@ def utilisasi(
             daftar_room_id=nama_ruang.keys(),
         )
     except ValueError as galat:
+        logger.exception("Data classification_results tidak konsisten.")
         raise HTTPException(
             status_code=500,
-            detail=f"Data classification_results tidak konsisten: {galat}",
+            detail="Terjadi kesalahan internal saat menghitung utilisasi. Periksa log layanan.",
         ) from galat
 
     korelasi = korelasi_jadwal_vs_terpakai(statistik.values())

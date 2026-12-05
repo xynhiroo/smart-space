@@ -202,6 +202,24 @@ class AdminAuthenticationTest extends TestCase
         $this->assertSame('0', $response->headers->get('Expires'));
     }
 
+    public function test_per_ip_rate_limit_returns_429_on_21st_login_attempt(): void
+    {
+        for ($i = 1; $i <= 20; $i++) {
+            $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.10'])
+                ->post(route('admin.login.store'), [
+                    'email' => "percobaan{$i}@smartspace.polibatam.ac.id",
+                    'password' => 'password-salah',
+                ]);
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.10'])
+            ->post(route('admin.login.store'), [
+                'email' => 'percobaan21@smartspace.polibatam.ac.id',
+                'password' => 'password-salah',
+            ])
+            ->assertStatus(429);
+    }
+
     private function rateLimitKey(string $email): string
     {
         return 'admin-login:'.strtolower(trim($email)).'|127.0.0.1';

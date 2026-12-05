@@ -185,6 +185,25 @@ class MahasiswaAuthenticationTest extends TestCase
         $this->assertSame('0', $response->headers->get('Expires'));
     }
 
+    public function test_per_ip_rate_limit_returns_429_on_21st_login_attempt(): void
+    {
+        for ($i = 1; $i <= 20; $i++) {
+            $nim = str_pad((string) (3312502000 + $i), 10, '0', STR_PAD_LEFT);
+            $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.20'])
+                ->post(route('mahasiswa.login.store'), [
+                    'nim' => $nim,
+                    'password' => 'password-salah',
+                ]);
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.20'])
+            ->post(route('mahasiswa.login.store'), [
+                'nim' => '3312502021',
+                'password' => 'password-salah',
+            ])
+            ->assertStatus(429);
+    }
+
     private function rateLimitKey(string $nim): string
     {
         return 'mahasiswa-login:'.$nim.'|127.0.0.1';

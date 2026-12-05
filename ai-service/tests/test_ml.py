@@ -443,7 +443,7 @@ class TestEndpoint:
         return tmp_path / "models"
 
     @pytest.fixture()
-    def _client_tanpa_model(self):
+    def _client_tanpa_model(self, internal_token_headers):
         """TestClient tanpa model tersimpan."""
         import app.api.prediksi as pred_mod
 
@@ -452,12 +452,12 @@ class TestEndpoint:
         try:
             from fastapi.testclient import TestClient
             from app.main import app
-            yield TestClient(app)
+            yield TestClient(app, headers=internal_token_headers)
         finally:
             pred_mod.MODEL_PATH = original
 
     @pytest.fixture()
-    def _client_dengan_model(self, _model_kecil):
+    def _client_dengan_model(self, _model_kecil, internal_token_headers):
         """TestClient dengan model tersimpan di fixture tmp."""
         import app.api.prediksi as pred_mod
         from fastapi.testclient import TestClient
@@ -466,7 +466,7 @@ class TestEndpoint:
         original = pred_mod.MODEL_PATH
         pred_mod.MODEL_PATH = _model_kecil
         try:
-            yield TestClient(app)
+            yield TestClient(app, headers=internal_token_headers)
         finally:
             pred_mod.MODEL_PATH = original
 

@@ -1,4 +1,4 @@
-﻿"""Pembentuk Ambang dari pasangan key-value tabel threshold_settings.
+"""Pembentuk Ambang dari pasangan key-value tabel threshold_settings.
 
 Kolom value di database bertipe teks, jadi nilainya diubah menjadi angka di sini.
 Tidak ada angka ambang yang ditulis langsung di kode (DATA_CONTRACT Bagian 8).
@@ -41,6 +41,8 @@ def bentuk_ambang(nilai: Mapping[str, str]) -> Ambang:
 
     if menit_kosong < 0 or menit_luar < 0:
         raise ValueError("Ambang menit tidak boleh negatif.")
+    if batas_rendah < 0 or batas_sedang > 100:
+        raise ValueError("Ambang persentase utilisasi harus berada pada rentang 0 sampai 100.")
     if batas_rendah >= batas_sedang:
         raise ValueError("utilization_low_max harus lebih kecil dari utilization_medium_max.")
 

@@ -158,6 +158,8 @@ Dibaca dari `threshold_settings` (kolom `value` bertipe teks, di-parse oleh pemu
 Kunci `utilization_low_min`, `utilization_medium_min`, `utilization_high_min`, dan `utilization_high_max` tetap ada di seeder untuk tampilan UI, tetapi penghitung kategori hanya memakai dua batas atas di atas (Bagian 10).
  
 Tidak ada angka ambang yang boleh ditulis langsung di kode. Seluruh ambang masuk ke fungsi lewat objek `Thresholds`.
+
+> **Catatan keselarasan lintas layanan:** Nilai acuan awal di sisi Laravel terpusat pada `backend/config/smartspace.php` dan harus dijaga agar tetap selaras dengan `ai-service/app/generator/params.py` (`empty_min_occupied_minutes`, `outside_schedule_min_minutes`, serta tanggal semester default).
  
 ## 9. Idempotensi
  

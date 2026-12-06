@@ -162,6 +162,15 @@ class MahasiswaAuthenticationTest extends TestCase
         );
     }
 
+    public function test_admin_cannot_open_mahasiswa_ruangan_page(): void
+    {
+        $admin = AdminAccount::where('email', 'admin@smartspace.polibatam.ac.id')->firstOrFail();
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('mahasiswa.home'))
+            ->assertRedirect(route('mahasiswa.login'));
+    }
+
     public function test_protected_mahasiswa_home_has_prevent_back_cache_headers(): void
     {
         $mahasiswa = MahasiswaAccount::where('nim', '3312501036')->firstOrFail();
@@ -174,6 +183,25 @@ class MahasiswaAuthenticationTest extends TestCase
         $this->assertTrue(str_contains($cacheControl, 'no-store'));
         $this->assertSame('no-cache', $response->headers->get('Pragma'));
         $this->assertSame('0', $response->headers->get('Expires'));
+    }
+
+    public function test_per_ip_rate_limit_returns_429_on_21st_login_attempt(): void
+    {
+        for ($i = 1; $i <= 20; $i++) {
+            $nim = str_pad((string) (3312502000 + $i), 10, '0', STR_PAD_LEFT);
+            $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.20'])
+                ->post(route('mahasiswa.login.store'), [
+                    'nim' => $nim,
+                    'password' => 'password-salah',
+                ]);
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.20'])
+            ->post(route('mahasiswa.login.store'), [
+                'nim' => '3312502021',
+                'password' => 'password-salah',
+            ])
+            ->assertStatus(429);
     }
 
     private function rateLimitKey(string $nim): string

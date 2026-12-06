@@ -295,11 +295,18 @@ class AdminDashboardTest extends TestCase
             'penjelasan' => 'Data klasifikasi terakhir.',
         ]);
 
-        // 1. Skenario sukses
+        // 1. Skenario sukses (mengikuti skema respons nyata FastAPI)
         Http::fake([
             'http://127.0.0.1:8001/classify' => Http::response([
-                'status' => 'success',
-                'total_terklasifikasi' => 32,
+                'tanggal_mulai' => '2026-09-07',
+                'tanggal_selesai' => '2027-01-22',
+                'jumlah_ruang' => 2,
+                'jumlah_baris' => 32,
+                'per_status' => [
+                    'sesuai_jadwal' => 28,
+                    'kosong_meski_terjadwal' => 2,
+                    'dipakai_di_luar_jadwal' => 2,
+                ],
             ], 200),
         ]);
 
@@ -331,6 +338,40 @@ class AdminDashboardTest extends TestCase
             ->assertSee(AiServiceClient::PESAN_LAYANAN_TIDAK_TERSEDIA)
             ->assertSee('GU 702')
             ->assertSee('1 sesi berjalan normal');
+    }
+
+    public function test_dashboard_reflects_updated_threshold_settings_in_guidance_text(): void
+    {
+        DB::table('threshold_settings')->where('key', 'empty_min_occupied_minutes')->update(['value' => '30']);
+        DB::table('threshold_settings')->where('key', 'outside_schedule_min_minutes')->update(['value' => '50']);
+        DB::table('threshold_settings')->where('key', 'utilization_low_max')->update(['value' => '35']);
+        DB::table('threshold_settings')->where('key', 'utilization_medium_max')->update(['value' => '75']);
+
+        $this->insertClassificationRow([
+            'room_id' => $this->roomA->id,
+            'schedule_id' => $this->scheduleA->id,
+            'tanggal' => '2026-10-05',
+            'waktu_mulai' => '08:00:00',
+            'waktu_selesai' => '10:00:00',
+            'status' => 'sesuai_jadwal',
+            'menit_terjadwal' => 120,
+            'menit_terpakai' => 100,
+            'utilisasi_pct' => 83.33,
+            'rule_id' => 'R1',
+            'penjelasan' => 'Sesi berjalan sesuai jadwal.',
+        ]);
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('30 menit')
+            ->assertSee('50 menit')
+            ->assertSee('Rendah 0–35%')
+            ->assertSee('Sedang 36–75%')
+            ->assertSee('Tinggi 76–100%')
+            ->assertSee('Rendah (0–35%)')
+            ->assertSee('Sedang (36–75%)')
+            ->assertSee('Tinggi (76–100%)');
     }
 
     /**

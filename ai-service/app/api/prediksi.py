@@ -8,7 +8,7 @@ POST /predict/risk
 from __future__ import annotations
 
 import json
-from datetime import date, time, timedelta
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -18,12 +18,13 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from app.api.keamanan import verifikasi_token_internal
 from app.database import get_db
 from app.ml.fitur import bangun_fitur, kolom_fitur
 from app.ml.konstanta import MODEL_DIR_NAME, STATUS_KOSONG
 from app.ml.model import muat_model
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(verifikasi_token_internal)])
 
 AI_SERVICE_DIR = Path(__file__).resolve().parent.parent.parent
 MODEL_PATH = AI_SERVICE_DIR / MODEL_DIR_NAME
@@ -170,12 +171,6 @@ def prediksi_risiko(
     df_cal = pd.DataFrame(cal_data) if cal_data else pd.DataFrame(
         columns=["tanggal_mulai", "tanggal_selesai", "tipe"]
     )
-
-    # Untuk fitur riwayat, kita perlu DataFrame yang juga berisi riwayat
-    # agar hitung_kosong_rate_ruang_sebelumnya bisa dihitung
-    from app.ml.fitur import hitung_pekan_ke
-
-    pekan_sesi = hitung_pekan_ke(req.tanggal)
 
     # Hitung kosong_rate dari riwayat
     if rows:

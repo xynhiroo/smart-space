@@ -29,7 +29,6 @@ from app.ml.fitur import KOLOM_KATEGORIK, KOLOM_NUMERIK, kolom_fitur
 from app.ml.konstanta import (
     C_VALUES,
     KEDALAMAN_POHON_RANGE,
-    MODEL_DIR_NAME,
     RANDOM_STATE,
 )
 

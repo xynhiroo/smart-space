@@ -41,6 +41,13 @@ class AnalitikServiceTest extends TestCase
         $this->assertEquals(75.0, $ambang['batas_sedang']);
     }
 
+    public function test_ambil_ambang_batas_melempar_exception_bila_pengaturan_kosong(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->service->ambilAmbangBatas();
+    }
+
     public function test_tentukan_kategori_sesuai_aturan_inklusif(): void
     {
         $this->assertNull($this->service->tentukanKategori(null, 40.0, 80.0));
@@ -110,7 +117,13 @@ class AnalitikServiceTest extends TestCase
             ],
         ]);
 
-        $ringkasan = $this->service->ringkasanStatus('2026-10-05', '2026-10-07');
+        ThresholdSetting::create(['key' => 'empty_min_occupied_minutes', 'value' => '20', 'keterangan' => '']);
+        ThresholdSetting::create(['key' => 'outside_schedule_min_minutes', 'value' => '30', 'keterangan' => '']);
+        ThresholdSetting::create(['key' => 'utilization_low_max', 'value' => '40', 'keterangan' => '']);
+        ThresholdSetting::create(['key' => 'utilization_medium_max', 'value' => '80', 'keterangan' => '']);
+
+        $data = $this->service->siapkanDataDashboard('2026-10-05', '2026-10-07');
+        $ringkasan = $data['ringkasan'];
 
         $this->assertEquals(1, $ringkasan['sesuai_jadwal']);
         $this->assertEquals(1, $ringkasan['kosong_meski_terjadwal']);
@@ -120,6 +133,8 @@ class AnalitikServiceTest extends TestCase
 
     public function test_utilisasi_per_ruang_rumus_terbobot_dan_mengecualikan_luar_jadwal(): void
     {
+        ThresholdSetting::create(['key' => 'empty_min_occupied_minutes', 'value' => '20', 'keterangan' => '']);
+        ThresholdSetting::create(['key' => 'outside_schedule_min_minutes', 'value' => '30', 'keterangan' => '']);
         ThresholdSetting::create(['key' => 'utilization_low_max', 'value' => '40', 'keterangan' => '']);
         ThresholdSetting::create(['key' => 'utilization_medium_max', 'value' => '80', 'keterangan' => '']);
 
@@ -183,7 +198,7 @@ class AnalitikServiceTest extends TestCase
             ],
         ]);
 
-        $hasil = $this->service->utilisasiPerRuang('2026-10-05', '2026-10-06');
+        $hasil = $this->service->siapkanDataDashboard('2026-10-05', '2026-10-06')['utilisasiRuangan'];
 
         $this->assertCount(2, $hasil);
 

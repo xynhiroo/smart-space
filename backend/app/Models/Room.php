@@ -58,14 +58,6 @@ class Room extends Model
     }
 
     /**
-     * Determine whether the room has any associated schedules or analytics history.
-     */
-    public function hasAssociatedData(): bool
-    {
-        return $this->schedulesCount() > 0 || $this->historyCount() > 0;
-    }
-
-    /**
      * Get the deletion block reason message if room cannot be deleted, or null if it can.
      */
     public function getDeletionBlockReason(): ?string

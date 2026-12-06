@@ -24,14 +24,14 @@ class AiServiceClient
     ) {
         $this->baseUrl = rtrim($baseUrl ?? (string) Config::get('services.ai_service.url', 'http://127.0.0.1:8001'), '/');
         $this->token = $token ?? (string) Config::get('services.ai_service.token', '');
-        $this->timeout = $timeout ?? (int) Config::get('services.ai_service.timeout', 10);
+        $this->timeout = $timeout ?? (int) Config::get('services.ai_service.timeout', 30);
     }
 
     /**
      * Memanggil POST /classify ke layanan FastAPI AI Service.
      *
-     * - Timeout 10 detik.
-     * - Retry 1 kali otomatis dengan jeda 100ms.
+     * - Timeout default 30 detik.
+     * - Tanpa retry otomatis untuk mencegah eksekusi ganda transaksi DELETE + INSERT.
      * - Header Authorization/X-Internal-Token untuk otentikasi internal.
      * - Menangkap kegagalan jaringan atau respons error dan mengembalikan status ramah.
      *
@@ -47,6 +47,17 @@ class AiServiceClient
      */
     public function classify(string $tanggalMulai, string $tanggalSelesai, ?int $roomId = null): array
     {
+        if (trim($this->token) === '' && app()->isProduction()) {
+            Log::error('Konfigurasi AI_SERVICE_TOKEN kosong pada environment production.');
+
+            return [
+                'sukses' => false,
+                'pesan' => self::PESAN_LAYANAN_TIDAK_TERSEDIA,
+                'data' => null,
+                'status_code' => null,
+            ];
+        }
+
         $url = "{$this->baseUrl}/classify";
         $payload = [
             'tanggal_mulai' => $tanggalMulai,
@@ -58,7 +69,6 @@ class AiServiceClient
 
         try {
             $response = Http::timeout($this->timeout)
-                ->retry(1, 100, throw: false)
                 ->withHeaders([
                     'X-Internal-Token' => $this->token,
                     'Authorization' => "Bearer {$this->token}",
@@ -75,17 +85,26 @@ class AiServiceClient
                 ];
             }
 
+            $statusCode = $response->status();
+
             Log::warning('AI Service merespons dengan status gagal', [
                 'url' => $url,
-                'status' => $response->status(),
+                'status' => $statusCode,
                 'body' => $response->body(),
             ]);
 
+            $pesan = match ($statusCode) {
+                409 => 'Belum ada data okupansi pada rentang tanggal tersebut.',
+                422 => 'Rentang tanggal atau parameter klasifikasi tidak valid.',
+                401, 403 => 'Autentikasi ke layanan analitik gagal.',
+                default => self::PESAN_LAYANAN_TIDAK_TERSEDIA,
+            };
+
             return [
                 'sukses' => false,
-                'pesan' => self::PESAN_LAYANAN_TIDAK_TERSEDIA,
+                'pesan' => $pesan,
                 'data' => null,
-                'status_code' => $response->status(),
+                'status_code' => $statusCode,
             ];
         } catch (ConnectionException | RequestException $e) {
             Log::warning('Koneksi ke AI Service gagal atau timeout', [

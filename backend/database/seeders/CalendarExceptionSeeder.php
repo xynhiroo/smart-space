@@ -40,12 +40,16 @@ class CalendarExceptionSeeder extends Seeder
                 continue;
             }
 
-            CalendarException::create([
-                'tanggal_mulai' => $tanggalMulai,
-                'tanggal_selesai' => $tanggalSelesai,
-                'tipe' => $tipe,
-                'keterangan' => $keterangan,
-            ]);
+            CalendarException::updateOrCreate(
+                [
+                    'tanggal_mulai' => $tanggalMulai,
+                    'tanggal_selesai' => $tanggalSelesai,
+                    'tipe' => $tipe,
+                ],
+                [
+                    'keterangan' => $keterangan,
+                ]
+            );
 
             $insertedCount++;
         }

@@ -11,8 +11,18 @@ SENIN = date(2026, 10, 5)
 
 
 @pytest.fixture
-def klien(db_session, monkeypatch):
+def klien(db_session, internal_token_headers, monkeypatch):
     # Endpoint memanggil commit. Dalam test cukup flush supaya rollback akhir menghapus semuanya.
+    monkeypatch.setattr(db_session, "commit", db_session.flush)
+    app.dependency_overrides[get_db] = lambda: db_session
+    try:
+        yield TestClient(app, headers=internal_token_headers)
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def klien_tanpa_header(db_session, internal_token_headers, monkeypatch):
     monkeypatch.setattr(db_session, "commit", db_session.flush)
     app.dependency_overrides[get_db] = lambda: db_session
     try:
@@ -61,6 +71,51 @@ def _badan(ruang_id=None):
     if ruang_id is not None:
         isi["room_id"] = ruang_id
     return isi
+
+
+def test_classify_menolak_tanpa_token_atau_token_salah(klien_tanpa_header, internal_token_headers, db_session, monkeypatch):
+    _isi_threshold(db_session)
+    ruang = _siapkan_ruang(db_session)
+
+    respons_kosong = klien_tanpa_header.post("/classify", json=_badan(ruang.id))
+    assert respons_kosong.status_code == 401
+    assert "Token internal diperlukan" in respons_kosong.json()["detail"]
+
+    respons_salah = klien_tanpa_header.post(
+        "/classify",
+        json=_badan(ruang.id),
+        headers={"X-Internal-Token": "token-salah"},
+    )
+    assert respons_salah.status_code == 403
+    assert "tidak valid" in respons_salah.json()["detail"]
+
+    respons_non_ascii = klien_tanpa_header.post(
+        "/classify",
+        json=_badan(ruang.id),
+        headers=[(b"x-internal-token", "café".encode("utf-8"))],
+    )
+    assert respons_non_ascii.status_code == 403
+    assert "tidak valid" in respons_non_ascii.json()["detail"]
+
+    monkeypatch.delenv("AI_SERVICE_TOKEN", raising=False)
+    respons_env_kosong = klien_tanpa_header.post("/classify", json=_badan(ruang.id), headers=internal_token_headers)
+    assert respons_env_kosong.status_code == 500
+    assert "AI_SERVICE_TOKEN" in respons_env_kosong.json()["detail"]
+
+
+def test_classify_menerima_bearer_token_valid(klien_tanpa_header, internal_token_headers, db_session):
+    _isi_threshold(db_session)
+    ruang = _siapkan_ruang(db_session)
+    token = internal_token_headers["X-Internal-Token"]
+
+    respons = klien_tanpa_header.post(
+        "/classify",
+        json=_badan(ruang.id),
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert respons.status_code == 200
+    assert respons.json()["jumlah_baris"] == 1
 
 
 def test_classify_menyimpan_hasil_yang_terbaca_di_results(klien, db_session):
@@ -123,7 +178,8 @@ def test_classify_500_bila_ambang_tidak_lengkap(klien, db_session):
     respons = klien.post("/classify", json=_badan(ruang.id))
 
     assert respons.status_code == 500
-    assert "threshold_settings" in respons.json()["detail"]
+    assert respons.json()["detail"] == "Klasifikasi gagal. Periksa log layanan."
+    assert "threshold_settings" not in respons.json()["detail"]
 
 
 @pytest.mark.parametrize(

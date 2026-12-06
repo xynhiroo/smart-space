@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\RoomController;
+use App\Http\Controllers\Admin\ScheduleController;
 use App\Http\Controllers\Admin\ThresholdController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +22,10 @@ Route::prefix('admin')->group(function (): void {
         Route::resource('rooms', RoomController::class)
             ->except('show')
             ->names('admin.rooms');
+
+        Route::resource('schedules', ScheduleController::class)
+            ->except('show')
+            ->names('admin.schedules');
 
         Route::get('/thresholds', [ThresholdController::class, 'index'])->name('admin.thresholds.index');
         Route::put('/thresholds', [ThresholdController::class, 'update'])->name('admin.thresholds.update');

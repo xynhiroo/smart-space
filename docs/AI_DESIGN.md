@@ -76,7 +76,7 @@ Salah satu miskonsepsi umum dalam rekayasa perangkat lunak adalah menyamakan ist
 Sistem Pakar Klasifikasi Status Ruangan diimplementasikan pada paket `ai-service/app/expert_system/` dengan mematuhi prinsip *pure functions*, *loose coupling*, dan pemisahan mutlak antara basis pengetahuan (*knowledge base*), mesin inferensi (*inference engine*), dan memori kerja (*working memory*).
 
 ### 2.1 Representasi Pengetahuan Berbasis Frame
-Frame digunakan untuk merepresentasikan entitas berstruktur dalam domain fisik dan temporal kampus. Konsep frame diimplementasikan melalui *dataclass* Python di [ai-service/app/expert_system/frames.py](file:///d:/xampp/htdocs/Smart-Space/ai-service/app/expert_system/frames.py):
+Frame digunakan untuk merepresentasikan entitas berstruktur dalam domain fisik dan temporal kampus. Konsep frame diimplementasikan melalui *dataclass* Python di [ai-service/app/expert_system/frames.py](../ai-service/app/expert_system/frames.py):
 
 1. **`FrameRuang`**:
    - *Slot:* `room_id` (Integer) $\rightarrow$ Pengenal unik ruangan.
@@ -96,7 +96,7 @@ Frame digunakan untuk merepresentasikan entitas berstruktur dalam domain fisik d
    - *Slot:* `batas_rendah` & `batas_sedang` $\rightarrow$ Batas ambang kategori efisiensi pemanfaatan ruang (default: 40% dan 80%).
 
 ### 2.2 Basis Pengetahuan Berbasis Aturan (Production Rules)
-Basis pengetahuan didefinisikan sebagai struktur data murni di [ai-service/app/expert_system/basis_pengetahuan.py](file:///d:/xampp/htdocs/Smart-Space/ai-service/app/expert_system/basis_pengetahuan.py). Aturan diformulasikan dalam premis logika:
+Basis pengetahuan didefinisikan sebagai struktur data murni di [ai-service/app/expert_system/basis_pengetahuan.py](../ai-service/app/expert_system/basis_pengetahuan.py). Aturan diformulasikan dalam premis logika:
 $$\text{IF } \langle \text{Kondisi/Premis Antecedents} \rangle \text{ THEN } \langle \text{Konsekuensi/Consequents} \rangle$$
 
 Aturan dibagi menjadi dua lapisan:
@@ -184,7 +184,7 @@ classDiagram
 ```
 
 ### 2.4 Mesin Inferensi (Forward Chaining Deterministik)
-Mesin inferensi pada [ai-service/app/expert_system/mesin_inferensi.py](file:///d:/xampp/htdocs/Smart-Space/ai-service/app/expert_system/mesin_inferensi.py) bekerja menggunakan strategi penalaran maju (*data-driven / forward chaining*):
+Mesin inferensi pada [ai-service/app/expert_system/mesin_inferensi.py](../ai-service/app/expert_system/mesin_inferensi.py) bekerja menggunakan strategi penalaran maju (*data-driven / forward chaining*):
 1. **Inisialisasi Memori Kerja:** Fakta awal diinjeksi (menit terpakai, menit terjadwal, waktu evaluasi, nilai ambang).
 2. **Siklus Evaluasi (Match-Resolve-Act):**
    - *Match:* Memeriksa kondisi *antecedent* dari setiap aturan terhadap fakta di memori kerja.
@@ -193,7 +193,7 @@ Mesin inferensi pada [ai-service/app/expert_system/mesin_inferensi.py](file:///d
 3. **Pemberhentian Fixpoint:** Pengulangan evaluasi berlanjut hingga kondisi *fixpoint* tercapai, yaitu ketika tidak ada lagi aturan yang dapat diaktifkan atau status keputusan akhir telah diperoleh.
 
 ### 2.5 Mekanisme Penjelasan (Explanation Facility)
-Salah satu pilar esensial sistem pakar (AI4) adalah transparansi. Mekanisme penjelasan pada [ai-service/app/expert_system/penjelasan.py](file:///d:/xampp/htdocs/Smart-Space/ai-service/app/expert_system/penjelasan.py) menyajikan alasan berbasis bahasa alami (*human-readable*) Bahasa Indonesia:
+Salah satu pilar esensial sistem pakar (AI4) adalah transparansi. Mekanisme penjelasan pada [ai-service/app/expert_system/penjelasan.py](../ai-service/app/expert_system/penjelasan.py) menyajikan alasan berbasis bahasa alami (*human-readable*) Bahasa Indonesia:
 - **Status `sesuai_jadwal` (R01):** *"Ruang terdeteksi terpakai selama X menit dari total Y menit jadwal resmi (memenuhi batas minimum Z menit)."*
 - **Status `kosong_meski_terjadwal` (R02):** *"Ruang terdeteksi kosong/hanya terpakai X menit dari total Y menit jadwal resmi. Ruang ini berpotensi dimanfaatkan untuk kegiatan lain melalui peminjaman resmi di Bagian Tata Usaha (TU)."*
 - **Status `dipakai_di_luar_jadwal` (R03):** *"Ruang terdeteksi terpakai di luar jam jadwal resmi selama X menit tanpa reservasi terjadwal."*
@@ -221,7 +221,7 @@ Platform analitik dipetakan ke dalam siklus pembuatan keputusan formal:
 ## 4. Rancangan Model Machine Learning (AI5 & SS1-14)
 
 ### 4.1 Definisi Masalah & Formulasi Klasifikasi
-Pada Tier 2 platform ([SS1-14](file:///d:/xampp/htdocs/Smart-Space/docs/BACKLOG.md#L236)), dirancang model *supervised learning* untuk memprediksi risiko suatu sesi perkuliahan mendatang tidak dimanfaatkan:
+Pada Tier 2 platform ([SS1-14](../docs/BACKLOG.md#L236)), dirancang model *supervised learning* untuk memprediksi risiko suatu sesi perkuliahan mendatang tidak dimanfaatkan:
 $$y \in \{0, 1\}$$
 - $y = 1$: Sesi berisiko tinggi kosong (*Empty Risk Session*).
 - $y = 0$: Sesi diprediksi terlaksana sesuai jadwal (*Normal Session*).
@@ -268,7 +268,7 @@ Sesuai materi AI5 & AI6:
 > *Bagian ini dirancang untuk dilengkapi oleh Dika.*
 
 - **Kepatuhan UU PDP (Undang-Undang Perlindungan Data Pribadi):** Sistem analitik Smart Space dirancang murni berbasis sensor kehadiran agregat (ada/tidaknya orang di ruangan) tanpa pernah merekam wajah, biometrik, NIM/NIP, atau identitas perseorangan mahasiswa maupun dosen.
-- **Keterbukaan Data Simulasi:** Platform secara terbuka menyatakan bahwa evaluasi pra-ATS menggunakan data simulasi terkontrol dari generator deterministik ([ai-service/app/generator/](file:///d:/xampp/htdocs/Smart-Space/ai-service/app/generator/)) dengan skenario noise yang dicatat transparan di [docs/DATA_CARD.md](file:///d:/xampp/htdocs/Smart-Space/docs/DATA_CARD.md).
+- **Keterbukaan Data Simulasi:** Platform secara terbuka menyatakan bahwa evaluasi pra-ATS menggunakan data simulasi terkontrol dari generator deterministik ([ai-service/app/generator/](../ai-service/app/generator/)) dengan skenario noise yang dicatat transparan di [docs/DATA_CARD.md](../docs/DATA_CARD.md).
 
 ---
 

@@ -1,21 +1,20 @@
 # Backlog Smart Space Analytics Platform (PBLIF3-PD08)
 
-Versi 1.2, 18 Oktober 2026. Pendamping `docs/ROADMAP.md` (v1.2) dan `docs/PRD_Smart_Space_Analytics_Platform.md` (v1.2). Nomor kartu mengikuti issue GitHub (judul issue berbentuk [SS-S1-NN]). SS1-01 sampai SS1-08 sudah ada; SS1-07 dan SS1-08 memperluas issue #40 dan #41, sedangkan SS1-09 sampai SS1-14 adalah kartu baru.
-
-Label GitHub yang disarankan: `ai`, `ml`, `laravel`, `docs`, `must`, `pasca-ats`. Milestone: **Sprint 1 - Inti AI (sampai 30 Okt)** dan **Sprint 2 - Finalisasi (setelah ATS)**.
+Versi 1.3, 8 Desember 2026. Pendamping `ROADMAP.md` (v1.3) dan `PRD_Smart_Space_Analytics_Platform.md` (v1.3). Penomoran diselaraskan menjadi 4 sprint (Sprint 1: Fondasi Web & Data Master; Sprint 2: Inti AI & Analitik; Sprint 3: Finalisasi Fitur, Integrasi, & Adaptor Data Riil; Sprint 4: Pengujian Terpadu, Stabilisasi Rilis, & Luaran Akhir). Nomor kartu awal tetap mempertahankan alias `SS1-07` s.d. `SS1-14` (`SS2-01` s.d. `SS2-08`) agar jejak PR lama tetap terlacak.
 
 ## 1. Ringkasan
 
 | Kode | Judul | Pemilik | Target | Bergantung pada | Priority | Size | Status |
 |---|---|---|---|---|---|---|---|
-| SS1-07 | Kontrak data dan migrasi tabel AI | Rangga | PR Jum 16 Okt, merge Sen 19 Okt | SS1-03 (selesai) | P0 | M (5) | Done (PR #55 merged) |
-| SS1-08 | Generator data dummy okupansi historis | Rangga | PR Rab 21 Okt, merge Kam 22 Okt | SS1-07 | P0 | L (8) | Ready for Review |
-| SS1-09 | Sistem pakar klasifikasi status ruangan (Tier 1) | Rangga | PR Sen 26 Okt, merge Sel 27 Okt | SS1-07 (kontrak data) | P0 | L (8) | Sprint Backlog |
-| SS1-10 | Utilisasi dan statistik efisiensi ruangan | Dika | PR Jum 23 Okt, merge Sen 26 Okt | SS1-07 (skema dan antarmuka fungsi) | P1 | S (3) | Done (PR #56 merged) |
-| SS1-11 | FastAPI dan integrasi database | Dika | PR Rab 28 Okt, merge Kam 29 Okt | SS1-07 (antarmuka fungsi), SS1-09, SS1-10 | P1 | M (5) | Sprint Backlog |
-| SS1-12 | Validasi akurasi sistem pakar | Dika | PR Kam 29 Okt, merge Jum 30 Okt | SS1-08, SS1-09 | P1 | M (5) | Sprint Backlog |
-| SS1-13 | Dokumen rancangan AI dan bahan presentasi | Rangga dan Dika | Draf Jum 23 Okt, final Jum 6 Nov (cadangan), latihan 2-6 Nov | Berjalan paralel dengan SS1-07 sampai SS1-12 | P1 | L (8) | Sprint Backlog |
-| SS1-14 | Model ML: risiko sesi terjadwal kosong | Rangga | Mulai Sel 27 Okt, PR Kam 29 Okt, merge Jum 30 Okt | SS1-08, SS1-09 (label status) | P1 | L (8) | Sprint Backlog |
+| SS1-07 (SS2-01) | Kontrak data dan migrasi tabel AI | Rangga | PR Jum 16 Okt, merge Sen 19 Okt | SS1-03 (selesai) | P0 | M (5) | Done (PR #55 merged) |
+| SS1-08 (SS2-02) | Generator data dummy okupansi historis | Rangga | PR Rab 21 Okt, merge Kam 22 Okt | SS1-07 | P0 | L (8) | Done |
+| SS1-09 (SS2-03) | Sistem pakar klasifikasi status ruangan (Tier 1) | Rangga | PR Sen 26 Okt, merge Sel 27 Okt | SS1-07 (kontrak data) | P0 | L (8) | Done |
+| SS1-10 (SS2-04) | Utilisasi dan statistik efisiensi ruangan | Dika | PR Jum 23 Okt, merge Sen 26 Okt | SS1-07 (skema dan antarmuka fungsi) | P1 | S (3) | Done (PR #56 merged) |
+| SS1-11 (SS2-05) | FastAPI dan integrasi database | Dika | PR Rab 28 Okt, merge Kam 29 Okt | SS1-07 (antarmuka fungsi), SS1-09, SS1-10 | P1 | M (5) | Done |
+| SS1-12 (SS2-06) | Validasi akurasi sistem pakar | Dika | PR Kam 29 Okt, merge Jum 30 Okt | SS1-08, SS1-09 | P1 | M (5) | Done |
+| SS1-13 (SS2-07) | Dokumen rancangan AI dan bahan presentasi | Rangga dan Dika | Draf Jum 23 Okt, final Pasca-ATS | Berjalan paralel dengan SS1-07 sampai SS1-12 | P1 | L (8) | Done |
+| SS1-14 (SS2-08) | Model ML: risiko sesi terjadwal kosong | Rangga | Mulai Sel 27 Okt, PR Kam 29 Okt, merge Jum 30 Okt | SS1-08, SS1-09 (label status) | P1 | L (8) | Done |
+| SS2-09 | CI GitHub Actions (`pytest` dan `php artisan test`) | Rangga | PR Sen 23 Nov, merge Sel 24 Nov | - | P1 | XS (2) | Done |
 
 Skala Size: XS=2, S=3, M=5, L=8 poin (usulan, disepakati di sinkron). Selesai: SS1-01 (PR #53) dan SS1-04 (PR #54) diselesaikan Dika lebih awal; SS1-02 (PR #44), SS1-03 (PR #42), SS1-07 (PR #55), dan SS1-10 (PR #56). SS1-08 selesai lebih awal (18 Okt) siap review PR. Jalur kritis AI (SS1-07, SS1-08, SS1-09, SS1-14) dipegang Rangga; kartu yang tidak memblokir (SS1-10, SS1-11, SS1-12) dipegang Dika; SS1-13 berdua.
 
@@ -265,32 +264,43 @@ Skala Size: XS=2, S=3, M=5, L=8 poin (usulan, disepakati di sinkron). Selesai: S
 - [ ] Bila SS1-07 sampai SS1-09 belum merged pada Sen 26 Okt, lingkup dipersempit menjadi satu model plus baseline.
 - [ ] Memenuhi DoD di ROADMAP.md bagian 7.
 
-## 3. Backlog Sprint 2 (setelah ATS, belum dirinci)
+## 3. Backlog Sprint 1 (Web & Master Data), Sprint 3 (Finalisasi & Integrasi), dan Sprint 4 (Rilis & Luaran) - v1.3
 
-Issue yang sudah ada di GitHub dan tidak masuk jalur AI sebelum ATS:
+Seluruh kartu Sprint 0, Sprint 1, dan Sprint 2 telah berstatus **Done**:
 
-| Kode | Issue GitHub | Judul | Kebutuhan | Catatan |
+| Kode | Issue GitHub | Judul | Kebutuhan | Status (8 Des 2026) |
 |---|---|---|---|---|
-| SS1-01 | #34 | Autentikasi Admin | FR-01 | Selesai di main lebih awal (PR #53) dikerjakan Dika sebelum ATS. |
-| SS1-04 | #37 | CRUD data master ruangan | FR-02 | Selesai di main lebih awal (PR #54) dikerjakan Dika; pengaman tolak hapus ruangan yang memiliki jadwal/riwayat serta label kondisi ruangan sudah di main lewat PR #57. |
-| SS1-05 | #38 | Impor data jadwal real Prodi IF | FR-03 (data awal) | Selesai di main lewat PR #57 (assignee: xynhiroo, reviewer: Muradika); seeder jadwal dibuat idempoten dengan unique index slot jadwal pada schedules. |
-| SS1-06 | #39 | Pengelolaan jadwal oleh Admin (CRUD dan override) | FR-03 (bagian Admin) | Pasca-ATS. Bergantung pada autentikasi Admin (SS1-01). |
+| SS1-01 | #34 | Autentikasi Admin | FR-01 | Done (PR #53) |
+| SS1-02 | #35 | Autentikasi Mahasiswa dan layout | FR-01 | Done (PR #44) |
+| SS1-03 | #36 | Skema DB dan setup | NFR | Done (PR #42) |
+| SS1-04 | #37 | CRUD data master ruangan | FR-02 | Done (PR #54, PR #57) |
+| SS1-05 | #38 | Impor data jadwal real Prodi IF (seeder) | FR-03 | Done (PR #57) |
+| SS1-06 | #39 | Pengelolaan jadwal oleh Admin (CRUD, cek bentrok, jejak perubahan) | FR-03 | Done |
 
-Kartu baru:
+Kartu **Sprint 3 (Finalisasi Fitur, Integrasi, & Adaptor Data Riil)**:
 
-| Kode | Judul | Kebutuhan | Catatan |
-|---|---|---|---|
-| SS2-02 | Dashboard analitik Admin | FR-07 | Memakai hasil SS1-11 |
-| SS2-03 | Laporan analitik PDF/Excel | FR-08 | Setelah SS2-02 |
-| SS2-04 | Halaman status ketersediaan ruang Mahasiswa | FR-09 | Login Mahasiswa sudah ada (SS1-02) |
-| SS2-05 | Pengaturan threshold oleh Admin | FR-11 | Bergantung SS1-01 |
-| SS2-06 | Pengaturan akun Admin | FR-12 | Bergantung SS1-01 |
-| SS2-07 | Rekomendasi otomatis berbasis template (Tier 3) | PRD Bagian 9 | MCDM hanya bila diminta dosen atau manpro |
-| SS2-08 | Simulasi data okupansi berjalan | FR-04, NFR-01 | Setelah generator historis |
-| SS2-09 | Integrasi API Learning (impor jadwal) | FR-03 | Terblokir: menunggu token Pak Anung |
-| SS2-10 | Integrasi API PENRU (peminjaman ruang) | FR-13 (draf) | Terblokir: menunggu token Pak Andri Betra |
-| SS2-11 | Deployment, HTTPS, dan backup berkala | NFR-03, NFR-06 |  |
-| SS2-12 | Pengujian UAT, responsivitas, bahasa antarmuka | NFR-02, NFR-05 |  |
-| SS2-13 | Dokumen luaran: laporan akhir, manual book, poster, video, BAST, HKI, SDGs | RPP |  |
+| Kode | Judul | Kebutuhan | Status (8 Des 2026) | Catatan |
+|---|---|---|---|---|
+| SS3-01 | Fondasi UI sesuai Figma (token, layout, komponen, landing, login, error) | NFR-02, NFR-05 | **Done** | Dasar antarmuka Admin & Mahasiswa |
+| SS3-02 | Jembatan Laravel dan hasil AI (model baca, `AnalitikService`, `AiServiceClient`) | FR-05, FR-06 | **Done** | Integrasi ke FastAPI & DB |
+| SS3-03 | Dashboard analitik Admin | FR-07 | **Done** | Ringkasan status okupansi dan utilisasi |
+| SS3-04 | Halaman status ketersediaan ruang Mahasiswa | FR-09 | **Done** | Read-only untuk mahasiswa terautentikasi |
+| SS3-05 | Insight otomatis berbasis templat dan saran evaluasi pemanfaatan ruang (Tier 3) | FR-10 (**Must**) | **Done** | Menyajikan saran evaluasi tanpa mengubah jadwal otomatis atau sinkron ke Learning |
+| SS3-06 | Pengaturan ambang batas klasifikasi oleh Admin | FR-11 | **Done** | Nilai bawaan: 20 menit (`empty_min_occupied_minutes`), 30 menit (`outside_schedule_min_minutes`) |
+| SS3-07 | Laporan analitik PDF dan Excel | FR-08 | **Done** | Memuat ringkasan analitik dan kesimpulan |
+| SS3-12 | Pengaturan akun Admin | FR-12 | **Done** | Ubah nama/email dan ganti password |
+| SS3-13 | Simulasi okupansi berjalan untuk membuktikan NFR-01 | FR-04, NFR-01 | **Done** | Simulasi pembaruan data real-time |
+| SS3-14 | Kartu detail ruangan (dialog) pada Kelola Ruangan | FR-02, FR-07 | **Done** | Dialog detail kondisi dan analitik ruang |
+| SS3-15 | Impor jadwal dari berkas Excel (`.xlsx`) | FR-03 (**Final**) | **Done** | Mekanisme impor jadwal resmi (API Learning hanya berisi jadwal online) |
+| **Adaptor Data Riil (Baru)** | **Adaptor Cleaning & Reprocessing Data Riil TA 2025/2026 (TU & PENRU)** | FR-13, NFR-04 | **In Progress** | Memetakan rekap absensi TU (dianonimkan tanpa NIM/nama sesuai UU PDP) & peminjaman PENRU ke skema ground truth. **Tenggat go/no-go: 16 Desember 2026** (fallback ke Plan B dataset simulasi) |
 
-Perincian kartu Sprint 2 disusun setelah ATS, dengan tetap mengikuti aturan penyaring lingkup di ROADMAP.md.
+Kartu **Sprint 4 (Pengujian Terpadu, Stabilisasi Rilis, & Luaran Akhir)**:
+
+| Kode | Judul | Kebutuhan | Status (8 Des 2026) | Catatan |
+|---|---|---|---|---|
+| SS3-08 | Paket Docker Compose siap produksi, HTTPS/reverse proxy, dan skrip backup/restore | NFR-03, NFR-06 | **In Progress** | Disiapkan sebagai opsi deployment rilis |
+| SS3-09 | UAT terpadu, uji responsif, audit bahasa, dan audit keamanan kode | NFR-02, NFR-05, NFR-07 | **In Progress** | Pengujian end-to-end & verifikasi keamanan |
+| SS3-10 | Pembaruan dokumen & 9 luaran RPP (bagian Rangga) | RPP | **In Progress** | Sinkronisasi PRD v1.3, laporan akhir, HKI, SDGs, dll. |
+| SS3-11 | Manual Book, Poster, Video Demo, Slide Presentasi, dan BAST (bagian Muradika/Tim) | RPP | **In Progress** | Dokumentasi pengguna dan bahan serah terima proyek |
+
+*Catatan penyesuaian sumber eksternal (8 Des 2026):* Kartu lama rencana integrasi API Learning (`SS2-09` lama) tidak dilanjutkan karena hasil klarifikasi memastikan API Learning dari Pak Anung hanya memuat jadwal perkuliahan *online* (bukan ruang fisik); impor resmi ditetapkan menggunakan modul `.xlsx` (`SS3-15`) dan koreksi manual (`SS1-06`). Kebutuhan data PENRU (`FR-13`) dialihkan ke tugas **Adaptor Cleaning & Reprocessing Data Riil TA 2025/2026** dengan tenggat *go/no-go* 16 Desember 2026.

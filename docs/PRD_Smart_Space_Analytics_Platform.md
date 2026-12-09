@@ -3,12 +3,19 @@
 
 | | |
 |---|---|
-| **Status** | Final v1.2 (menggantikan v1.1), acuan coding Sprint 1 dan roadmap menuju ATS |
-| **Tanggal** | 18 Oktober 2026 (v1.1: 15 Oktober 2026, v1.0: 9 Oktober 2026) |
+| **Status** | Final v1.3 (menggantikan v1.2), acuan finalisasi Sprint 3 dan rilis akhir |
+| **Tanggal** | 8 Desember 2026 (v1.2: 18 Oktober 2026, v1.1: 15 Oktober 2026, v1.0: 9 Oktober 2026) |
 | **Tim** | Rangga Surya Saputra (3312501036), Muradika Laksamana Putra (3312501059) |
 | **Manajer Proyek / Klien** | Yeni Rokhayati, S.Si., M.Sc |
 | **Institusi** | Program Studi Teknik Informatika, Politeknik Negeri Batam |
 | **Proyek pendahulu** | Eco-Light & Space Optimizer (AIoT, selesai Juli 2026) |
+
+## Perubahan dari v1.2 (8 Desember 2026)
+
+1. *Transisi Sumber Data Evaluasi AI ke Data Riil TA 2025/2026:* Data evaluasi AI ditingkatkan dari data dummy menjadi data riil TA 2025/2026 (Ganjil dan Genap) dari rekap absensi perkuliahan TU (dianonimkan tanpa NIM dan nama mahasiswa sesuai NFR-04/UU PDP) serta data peminjaman ruangan PENRU, yang diproses ulang (*reprocessing*) ke skema tabel evaluasi (`tanggal`, `room_id`, `schedule_id`, `waktu_mulai`, `waktu_selesai`, `status_benar`, `penyebab`). Ditetapkan mitigasi jalur cadangan (**Plan B**): jika data riil belum diterima hingga **16 Desember 2026**, rilis tetap berjalan menggunakan arsitektur modular dengan dataset simulasi.
+2. *Penetapan Jalur Impor Jadwal Resmi (`FR-03`):* Klarifikasi bahwa akses API dari Pak Anung memuat jadwal perkuliahan *online* di luar sistem internal Learning (tidak terkait ruangan fisik), sehingga modul impor berkas Excel (`.xlsx`) beserta koreksi manual Admin ditetapkan sebagai mekanisme resmi pengelolaan jadwal (`FR-03` Final).
+3. *Tindak Lanjut Saran Penguji ATS terkait Penyesuaian Jadwal (`FR-10`):* Sistem dibatasi menyajikan rekomendasi/saran evaluasi pemanfaatan ruang bagi Admin berdasarkan hasil analitik (Tier 3), tanpa mengubah otomatis maupun menyinkronkan balik ke jadwal pusat di Learning. Perubahan jadwal internal tetap dilakukan manual oleh Admin melalui menu Kelola Jadwal dengan validasi anti-bentrok.
+4. *Kenaikan Prioritas `FR-10` dan Penyelarasan 4 Sprint:* Prioritas `FR-10` dinaikkan menjadi **Must** dan roadmap diselaraskan menjadi 4 sprint (Sprint 1: Fondasi Web & Data Master; Sprint 2: Inti AI & Analitik; Sprint 3: Finalisasi Fitur, Integrasi, & Adaptor Data Riil; Sprint 4: Pengujian Terpadu, Stabilisasi Rilis, & Luaran Akhir).
 
 ## Perubahan dari v1.1 (18 Oktober 2026)
 
@@ -72,17 +79,17 @@ Smart Space Analytics Platform adalah **pengembangan lanjutan dari Eco-Light & S
 |---|---|---|
 | FR-01 | Admin dapat login dan logout menggunakan akun terverifikasi. Mahasiswa login menggunakan akun data dummy seperti yang ada di Learning | Final (direvisi) |
 | FR-02 | Admin dapat mengelola data master ruangan (tambah/ubah/hapus) | Final |
-| FR-03 | Sistem dapat mengimpor jadwal resmi penggunaan ruangan secara otomatis dari API Learning; Admin dapat melakukan koreksi/override (tambah/ubah/hapus) bila diperlukan | Final (direvisi) |
+| FR-03 | Sistem dapat mengimpor jadwal resmi penggunaan ruangan melalui modul impor berkas Excel (`.xlsx`), dan Admin dapat melakukan koreksi/override (tambah/ubah/hapus) secara manual melalui menu Kelola Jadwal dengan validasi anti-bentrok | Final (v1.3) |
 | FR-04 | Sistem dapat membangkitkan data dummy okupansi ruangan yang menyerupai pola data sensor nyata | Final |
 | FR-05 | Sistem dapat mengklasifikasikan status tiap ruangan (sesuai jadwal / kosong meski terjadwal / dipakai di luar jadwal) menggunakan ambang batas yang dapat dikonfigurasi Admin (lihat FR-11). Setiap hasil menyertakan aturan yang dipakai (rule_id) dan penjelasan singkat dalam Bahasa Indonesia. Sesi dinilai setelah jam terjadwalnya berakhir | Final (direvisi v1.1) |
 | FR-06 | Sistem dapat menghitung tingkat utilisasi tiap ruangan — formula: **(jam benar-benar terpakai ÷ jam terjadwal) × 100%** | Final |
 | FR-07 | Admin dapat melihat dashboard analitik berisi ringkasan status okupansi dan utilisasi seluruh ruangan | Final |
 | FR-08 | Admin dapat mengunduh laporan analitik dalam format PDF/Excel | Final |
 | FR-09 | Mahasiswa dapat melihat status ketersediaan ruang (kosong/terisi) | Final (direvisi — login kini wajib, lihat FR-01) |
-| FR-10 | Sistem dapat menandai (highlight) ruangan yang dipakai di luar jadwal agar ditinjau Admin | Final |
-| FR-11 | Admin dapat mengatur ambang batas (threshold) klasifikasi: (a) durasi minimum ruang dianggap "kosong" meski terjadwal — **nilai: dievaluasi setelah jam terjadwal benar-benar habis**, (b) rentang persentase utilisasi — **nilai final: rendah 0–40%, sedang 41–80%, tinggi 81–100%** Ditambahkan v1.1 dan diperbarui: (c) durasi terisi minimum selama jam terjadwal agar sesi tidak dianggap kosong, **nilai bawaan 20 menit** (disetujui Manajer Proyek pada 30 November 2026; nilai awal asumsi tim 10 menit); (d) durasi minimum episode pemakaian di luar jadwal agar ditandai, nilai awal 30 menit (asumsi tim). Batas kategori utilisasi dibaca: rendah sampai 40%, sedang di atas 40% sampai 80%, tinggi di atas 80% | Final (revisi v1.1, FR-11c disetujui 30 Nov 2026) |
+| FR-10 | Sistem dapat menandai (highlight) ruangan yang dipakai di luar jadwal serta menyajikan rekomendasi/saran evaluasi pemanfaatan ruang berbasis analitik (Tier 3) bagi Admin, tanpa mengubah jadwal otomatis atau menyinkronkan balik ke Learning | Final (Must, revisi v1.3) |
+| FR-11 | Admin dapat mengatur ambang batas (threshold) klasifikasi: (a) durasi minimum ruang dianggap "kosong" meski terjadwal (dievaluasi setelah jam terjadwal benar-benar habis), (b) rentang persentase utilisasi (rendah 0-40%, sedang 41-80%, tinggi 81-100%), (c) durasi terisi minimum selama jam terjadwal agar sesi tidak dianggap kosong, nilai bawaan **20 menit** (disetujui Manajer Proyek pada 30 November 2026; nilai awal asumsi tim 10 menit), dan (d) durasi minimum episode pemakaian di luar jadwal agar ditandai, nilai awal 30 menit (asumsi tim) | Final (revisi v1.1, FR-11c disetujui 30 Nov 2026) |
 | FR-12 | Admin dapat mengelola akun sendiri (ubah nama/email, ganti password) | Final |
-| FR-13 | Sistem dapat mengambil data peminjaman ruangan dari API PENRU untuk memperkaya informasi pada kategori status "dipakai di luar jadwal", tanpa menambah kategori klasifikasi baru | **Draf** — menunggu akses token dari Pak Andri Betra |
+| FR-13 | Sistem dapat memanfaatkan data peminjaman ruangan PENRU TA 2025/2026 melalui adaptor reprocessing untuk memperkaya informasi pada kategori status "dipakai di luar jadwal" dan evaluasi AI tanpa menambah kategori klasifikasi baru (dengan mitigasi Plan B dataset simulasi bila data riil belum diterima hingga 16 Desember 2026) | Final (v1.3) |
 
 *Catatan klarifikasi FR-02 (18 Okt 2026)*: Penghapusan ruangan ditolak bila ruangan masih memiliki jadwal atau riwayat (`occupancy_logs`, `classification_results`). Kolom `rooms.status` diberi label "Kondisi ruangan" dengan nilai `tersedia`/`tidak tersedia` (data master, bukan status pemakaian harian). Ini merupakan klarifikasi tim dan belum divalidasi manpro.
 
@@ -114,16 +121,16 @@ Pembagian kepemilikan data:
 - **Python menulis**: `occupancy_logs` (dummy), `classification_results`, (nanti) `ml_predictions`/`recommendations`.
 - Masing-masing pihak lain hanya **membaca** tabel yang bukan miliknya — tidak ada duplikasi logika.
 
-## 7a. Integrasi API Eksternal (temuan wawancara manpro 5 Okt 2026)
+## 7a. Integrasi Sumber Data Eksternal (Diperbarui v1.3, 8 Desember 2026)
 
-| API | Pemilik Akses | Fungsi | Status |
+| Sumber | Pemilik Akses | Fungsi | Status |
 |---|---|---|---|
-| **API Learning** | Pak Anung | Sumber jadwal resmi (FR-03) — diimpor otomatis, Admin hanya override | Token belum didapat, akses "bebas dipakai tapi harus ketemu dulu" |
-| **API PENRU** | Pak Andri Betra | Data peminjaman ruangan nyata, memperkaya kategori "dipakai di luar jadwal" (FR-13) | Token belum didapat, sama seperti di atas |
+| **API Learning** | Pak Anung | Awalnya direncanakan sebagai sumber jadwal resmi (FR-03) | **Tidak digunakan untuk ruang fisik**: hasil klarifikasi menunjukkan API hanya memuat jadwal perkuliahan *online* di luar sistem internal Learning. Impor resmi ditetapkan memakai modul Excel (`.xlsx`) dan koreksi manual Admin |
+| **Data Riil TU & PENRU (TA 2025/2026)** | TU & PENRU (Pak Andri Betra) | Rekap absensi perkuliahan TU (dianonimkan tanpa NIM dan nama mahasiswa sesuai NFR-04/UU PDP) dan data peminjaman ruangan PENRU untuk evaluasi AI dan pengayaan kategori "dipakai di luar jadwal" (FR-13) | **Dalam transisi via adaptor reprocessing**: dipetakan ke skema tabel evaluasi (`tanggal`, `room_id`, `schedule_id`, `waktu_mulai`, `waktu_selesai`, `status_benar`, `penyebab`). **Plan B**: jika data belum diterima hingga 16 Desember 2026, rilis tetap berjalan dengan dataset simulasi |
 
-Tidak ada ruangan yang boleh dipakai tanpa peminjaman (kecuali 3 ruangan open-space: GU 701, GU 705, GU 707 — bebas dimasuki tapi AC/TV tetap perlu pinjam remote ke TU). Ini berarti skenario "dipakai di luar jadwal tanpa alasan apapun" kemungkinan besar jarang terjadi di ruangan non-open-space, dan generator data dummy sebaiknya mencerminkan ini (probabilitas lebih rendah untuk ruangan non-open-space, sedikit lebih tinggi untuk 3 ruangan open-space).
+Tidak ada ruangan yang boleh dipakai tanpa peminjaman (kecuali 3 ruangan open-space: GU 701, GU 705, GU 707: bebas dimasuki tetapi AC/TV tetap perlu pinjam remote ke TU).
 
-**Keputusan:** Sprint 1-2 tetap jalan dengan data dummy murni (FR-04) tanpa bergantung pada kedua API ini (karena token belum di tangan). Integrasi PENRU/Learning dirancang modular supaya bisa "dicolok" begitu akses didapat, idealnya Sprint 3-4 — bukan blocker MVP.
+**Keputusan v1.3:** Aplikasi dan pipeline AI dirancang modular sehingga dapat menggunakan dataset simulasi sebagai baseline maupun data riil TA 2025/2026 hasil adaptor reprocessing tanpa mengubah skema kontrak tabel inti.
 
 ## 8. Data Real: Ruangan & Jadwal Prodi IF
 
@@ -143,7 +150,7 @@ File data: `rooms_if.csv`, `schedules_if_gabungan.csv`, `calendar_exceptions_gan
 |---|---|---|---|
 | **Tier 1** | Rule-based / Expert System (IF-THEN, threshold) | **Must Have, Sprint 1** | Klasifikasi status ruangan (FR-05), deterministik, tidak ada training |
 | **Tier 2** | ML klasifikasi (Decision Tree dan Logistic Regression dibanding baseline) | **Must Have, sebelum ATS** (satu model: risiko sesi terjadwal kosong) | Memprediksi sesi terjadwal yang berisiko tidak dipakai; dievaluasi dengan confusion matrix, precision, recall, F1, ROC-AUC |
-| **Tier 3** | Rekomendasi berbasis template + hasil Tier 1/2 | Could Have, Sprint 2 (setelah ATS) | Narasi kesimpulan otomatis di laporan (mis. saran relokasi ruang kurang dimanfaatkan) |
+| **Tier 3** | Rekomendasi berbasis templat + hasil Tier 1/2 (FR-10) | **Must Have, Sprint 3** | Narasi kesimpulan dan saran evaluasi pemanfaatan ruang bagi Admin tanpa mengubah jadwal otomatis atau sinkron balik ke Learning |
 
 Tier 2 dibatasi pada satu model klasifikasi agar sesuai lingkup RPP (analisis dan klasifikasi tingkat pemanfaatan ruang dan estimasi statistik efisiensi). Regresi, Isolation Forest, K-Means, scraping, dan dataset publik tidak dikerjakan sebelum ATS. Mao dkk. 2024 dan Aliero dkk. 2022 tetap menjadi rujukan. Tier 3 bukan syarat MVP.
 
@@ -172,7 +179,7 @@ Catatan v1.2: Dua database terpisah digunakan untuk generator dummy: `smart_spac
 | Beban kerja tim (2 orang, 1 semester) | **Tinggi** | Prioritas MVP ketat, fitur Could Have ditunda |
 | Data leakage saat evaluasi | Sedang-Tinggi | Split kronologis train/test (khusus Tier 2, belum berlaku untuk Tier 1) |
 | ~~Threshold klasifikasi berbasis asumsi sepihak tim~~ | Sedang | **Resolved** — sudah divalidasi manpro (wawancara 5 Okt): lihat FR-11 |
-| Ketergantungan token API PENRU/Learning belum di tangan, waktu akses tidak pasti | Sedang | Sprint 1-2 tidak bergantung pada API ini (data dummy murni); integrasi dirancang modular untuk Sprint 3-4 |
+| Keterbatasan data simulasi dan ketergantungan jadwal rilis data riil TU/PENRU TA 2025/2026 | Sedang | Adaptor reprocessing modular ke skema ground truth dengan batas go/no-go **16 Desember 2026**; Plan B tetap merilis dengan dataset simulasi apabila data riil belum tersedia |
 | Label berasal dari simulasi buatan sendiri, sehingga model bisa hanya mempelajari aturan generator | Sedang | Baseline wajib, split kronologis, set dev dan test dengan seed terpisah, keterbatasan dinyatakan terbuka di laporan |
 | Ruang terjadwal yang kosong lalu dipinjam kegiatan lain lewat TU tampak sebagai terisi dan tidak terdeteksi tanpa data PENRU | Rendah-Sedang | Dicatat sebagai keterbatasan dan disimulasikan di generator; FR-13 (PENRU) dapat memperjelas kelak, tanpa menambah kategori status |
 
@@ -185,16 +192,12 @@ Catatan v1.2: Dua database terpisah digunakan untuk generator dummy: `smart_spac
 | Yeni Rokhayati, S.Si., M.Sc | Manpro/Klien | Product Owner (formal) |
 | Agung Riyadi, S.Si., M.Kom | Dosen Agile | Scrum Master (formal) |
 
-## 13. Pertanyaan Terbuka / Pending
+## 13. Pertanyaan Terbuka & Keterbatasan yang Diketahui (v1.3)
 
-1. Token akses API Learning (Pak Anung) dan API PENRU (Pak Andri Betra) belum didapat, perlu dijadwalkan pertemuan. Tidak memblokir Sprint 1 (lihat Bagian 7a).
-2. ~~FR-03 (revisi) dan FR-13 (baru) belum masuk dokumen Praktikum 3 resmi~~, Resolved: sudah masuk resmi, kata-kata persis sesuai PRD.
-3. RPP bagian 11 dan 13 sengaja dikosongkan untuk saat ini, keputusan tim, bukan terlewat. Tidak memblokir coding.
-4. Asumsi ambang baru (FR-11 c dan d): `empty_min_occupied_minutes` telah disetujui Manajer Proyek menjadi 20 menit pada 30 November 2026 (dari nilai awal 10 menit); `outside_schedule_min_minutes` tetap 30 menit.
-5. Bentuk dan tanggal penilaian ATS belum diketahui. Rencana mengasumsikan yang dinilai adalah AI yang sudah berjalan; slide IF316 menyebut ATS sebagai presentasi rancangan, sehingga dokumen rancangan AI (SS1-13) disiapkan untuk keduanya.
-6. Validasi klarifikasi FR-02 (penolakan penghapusan ruangan yang memiliki jadwal atau riwayat log/klasifikasi) dan validasi apakah ruangan berkondisi "tidak tersedia" dikecualikan dari analitik pada sprint review 29 Okt 2026 (belum diputuskan, belum diimplementasikan).
-
-Catatan kecil: FR-12 di dokumen Praktikum 3 resmi ada typo pengetikan ("megalopa" seharusnya "mengelola"), tidak memengaruhi arti, perbaiki saat sempat.
+1. **Ketersediaan Data Riil TA 2025/2026 (TU & PENRU):** Apabila berkas rekap absensi TU dan peminjaman ruangan PENRU belum diterima hingga **16 Desember 2026**, proyek menjalankan **Plan B** (rilis menggunakan arsitektur modular dengan dataset simulasi). Data riil yang diproses wajib dianonimkan (menghapus NIM dan nama mahasiswa sesuai NFR-04/UU PDP).
+2. **Batasan FR-03 dan FR-10:** Impor jadwal resmi menggunakan berkas Excel (`.xlsx`) dan koreksi manual Admin karena API Learning hanya berisi jadwal perkuliahan *online*. Rekomendasi AI (Tier 3 / FR-10) hanya bersifat saran evaluasi bagi Admin, tidak mengubah jadwal otomatis dan tidak menyinkronkan balik ke Learning.
+3. **Ambang Batas Klasifikasi (FR-11):** `empty_min_occupied_minutes` disetujui Manajer Proyek menjadi 20 menit pada 30 November 2026; `outside_schedule_min_minutes` tetap 30 menit.
+4. **Klarifikasi FR-02:** Penghapusan ruangan ditolak bila memiliki jadwal atau riwayat (`occupancy_logs`, `classification_results`), dan ruangan berkondisi master `tidak tersedia` tetap dicatat pada data master.
 
 ## 14. Aturan & Ritme Kerja Tim (Sprint 1)
 
@@ -216,12 +219,21 @@ Berdasarkan arahan matkul Proyek Inovasi Agile Minggu 4-5:
 - Riwayat commit harus menunjukkan kontribusi seimbang dari kedua akun anggota tim.
 - Status board Siap PBL harus mencerminkan progres aktual sebelum pertemuan Minggu 6.
 
-## 15. Roadmap Tingkat Tinggi (v1.2, rinci di docs/ROADMAP.md)
+## 15. Roadmap Tingkat Tinggi 4 Sprint (v1.3, rinci di `docs/ROADMAP.md`)
 
-- **Sprint 1 (sampai 30 Okt 2026, inti AI):** kontrak data dan migrasi, generator data dummy (rentang semester penuh: 7 Sep 2026 s.d. 22 Jan 2027), sistem pakar klasifikasi (Tier 1), utilisasi dan statistik, FastAPI, validasi, model ML klasifikasi (Tier 2), dokumen rancangan AI. Sudah selesai: skema DB dan setup (SS1-03), autentikasi Mahasiswa dan layout (SS1-02), autentikasi Admin (SS1-01, PR #53), CRUD ruangan (SS1-04, PR #54), kontrak data AI (SS1-07, PR #55), serta utilisasi dan statistik (SS1-10, PR #56).
-- **ATS (2-13 Nov 2026):** cadangan, perbaikan kecil, latihan presentasi.
-- **Sprint 2 (setelah ATS):** pengelolaan jadwal oleh Admin (SS1-06), dashboard, laporan unduh, halaman status Mahasiswa, pengaturan threshold dan akun, rekomendasi Tier 3, simulasi data berjalan (NFR-01), UAT, deployment, dokumen luaran.
-- **Terblokir token:** integrasi API Learning dan PENRU (FR-03, FR-13).
+- **Sprint 1 (Fondasi Web & Data Master):** setup database dan migrasi, autentikasi Admin (`SS1-01`), autentikasi Mahasiswa (`SS1-02`), master ruangan (`SS1-04`), seeder jadwal awal (`SS1-05`), serta pengelolaan jadwal manual oleh Admin (`SS1-06`).
+- **Sprint 2 (Inti AI & Analitik):** kontrak data dan migrasi AI (`SS1-07`/`SS2-01`), generator data dummy (`SS1-08`/`SS2-02`), sistem pakar Tier 1 (`SS1-09`/`SS2-03`), utilisasi dan statistik (`SS1-10`/`SS2-04`), FastAPI (`SS1-11`/`SS2-05`), validasi akurasi (`SS1-12`/`SS2-06`), dokumen rancangan AI (`SS1-13`/`SS2-07`), model ML risiko sesi kosong (`SS1-14`/`SS2-08`), dan CI GitHub Actions (`SS2-09`).
+- **Sprint 3 (Finalisasi Fitur, Integrasi, & Adaptor Data Riil):** fondasi UI (`SS3-01`), jembatan Laravel-AI (`SS3-02`), dashboard analitik (`SS3-03`), status ruang Mahasiswa (`SS3-04`), insight otomatis Tier 3 (`SS3-05`), pengaturan ambang batas (`SS3-06`), laporan PDF/Excel (`SS3-07`), pengaturan akun Admin (`SS3-12`), simulasi okupansi berjalan (`SS3-13`), detail ruangan dialog (`SS3-14`), impor jadwal `.xlsx` (`SS3-15`), serta adaptor cleaning & reprocessing data riil TA 2025/2026 (TU & PENRU) dengan go/no-go 16 Desember 2026.
+- **Sprint 4 (Pengujian Terpadu, Stabilisasi Rilis, & Luaran Akhir):** paket deployment produksi Docker Compose/HTTPS/backup (`SS3-08`), UAT terpadu & audit keamanan kode (`SS3-09`), serta penyelesaian seluruh dokumen luaran RPP (`SS3-10` dan `SS3-11`).
+
+## 16. Riwayat Versi
+
+| Versi | Tanggal | Ringkasan Perubahan |
+|---|---|---|
+| 1.0 | 9 Okt 2026 | Draf awal PRD Smart Space Analytics Platform |
+| 1.1 | 15 Okt 2026 | Kenaikan prioritas Tier 2, penjelasan `rule_id` pada FR-05, penambahan ambang FR-11c/d, dan penyesuaian model data slot 10 menit |
+| 1.2 | 18 Okt 2026 | Pemisahan database dev/test (`smart_space_ai_dev`/`smart_space_ai_test`), rentang generator satu semester penuh, dan klarifikasi FR-02 |
+| 1.3 | 8 Des 2026 | Transisi sumber data evaluasi AI ke data riil TA 2025/2026 (TU & PENRU) dengan Plan B 16 Des 2026, penetapan impor Excel `.xlsx` untuk FR-03, pembatasan FR-10 sebagai saran evaluasi (Must), serta penyelarasan roadmap 4 sprint |
 
 ---
-*Dokumen ini dibuat berdasarkan RPP PBLIF3-PD08, Praktikum 3 (FR/NFR/Use Case), hasil diskusi arsitektur, dan data jadwal real Prodi IF. Perbarui bagian 13 setelah setiap keputusan baru. Diperbarui ke v1.2 pada 18 Oktober 2026 berdasarkan sinkronisasi keputusan pemisahan database dev/test, antarmuka nyata AI, klarifikasi kondisi ruangan, dan kemajuan implementasi terkini.*
+*Dokumen ini dibuat berdasarkan RPP PBLIF3-PD08, Praktikum 3 (FR/NFR/Use Case), hasil bimbingan Manajer Proyek (8 Desember 2026), dan data jadwal real Prodi IF. Diperbarui ke v1.3 pada 8 Desember 2026.*

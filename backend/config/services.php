@@ -41,4 +41,13 @@ return [
         'timeout' => (int) env('AI_SERVICE_TIMEOUT', 30),
     ],
 
+    'penru' => [
+        'mode' => env('PENRU_MODE', 'hybrid'),
+        'api_url' => env('PENRU_API_URL', 'https://peminjaman.polibatam.ac.id/api/dummy/v1'),
+        'api_token' => env('PENRU_API_TOKEN', ''),
+        'dummy_sandbox' => env('PENRU_DUMMY_SANDBOX', ''),
+        'timeout' => (int) env('PENRU_API_TIMEOUT', 5),
+        'fallback_file' => storage_path('app/penru/penru_clean.json'),
+    ],
+
 ];

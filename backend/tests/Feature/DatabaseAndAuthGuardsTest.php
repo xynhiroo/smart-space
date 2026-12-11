@@ -118,7 +118,7 @@ class DatabaseAndAuthGuardsTest extends TestCase
         $this->assertEquals('100', $highMax->value);
         $this->assertEquals('after_schedule_finished', $emptyTiming->value);
         $this->assertNotNull($emptyMinOccupied);
-        $this->assertEquals('10', $emptyMinOccupied->value);
+        $this->assertEquals('20', $emptyMinOccupied->value);
         $this->assertNotNull($outsideScheduleMin);
         $this->assertEquals('30', $outsideScheduleMin->value);
         $this->assertNull($emptyTolerance);

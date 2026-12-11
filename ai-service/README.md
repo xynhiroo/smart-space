@@ -18,7 +18,7 @@ pip install -r requirements.txt
 ```
 
 ## Konfigurasi Lingkungan (.env)
-Pastikan berkas `.env` ada di direktori `ai-service/` dengan konfigurasi kredensial basis data bersama:
+Salin `.env.example` menjadi `.env` di direktori `ai-service/`, lalu lengkapi kredensial basis data dan token internal:
 ```env
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
@@ -27,7 +27,11 @@ DB_DATABASE=smart_space
 DB_USERNAME=root
 DB_PASSWORD=
 DATABASE_URL=mysql+pymysql://root:@127.0.0.1:3306/smart_space
+APP_ENV=local
+AI_SERVICE_TOKEN=
 ```
+
+Buat token internal acak menggunakan `openssl rand -hex 32` dan pastikan nilai `AI_SERVICE_TOKEN` **sama persis** antara `ai-service/.env` dan `backend/.env`. Saat deploy ke server production, **wajib** atur `APP_ENV=production` (Swagger `/docs`, `/redoc`, `/openapi.json` otomatis dinonaktifkan dan startup akan menolak token kosong, di bawah 32 karakter, atau nilai contoh).
 
 ## Menjalankan Pengujian (pytest)
 
@@ -123,3 +127,83 @@ python -m app.generator --set test
 - `--seed N`: Menentukan seed acak kustom (default: `1001` untuk dev, `2002` untuk test).
 - `--dry-run`: Hanya mencetak ringkasan distribusi tanpa menyentuh DB atau membuat berkas CSV.
 - `--allow-any-database`: Mengizinkan penulisan ke database di luar daftar resmi (`smart_space_ai_dev` dan `smart_space_ai_test`). Database aplikasi `smart_space` dilindungi secara default.
+
+## Menjalankan Klasifikasi (SS1-11)
+
+Modul runner klasifikasi berada di `app/classification/` dan digunakan untuk mengorkestrasi evaluasi status ruangan harian menggunakan sistem pakar Tier 1 secara idempoten dan menyimpannya ke tabel `classification_results`.
+
+Jalankan klasifikasi dari folder `ai-service/` atau root direktori:
+
+```bash
+# Uji coba evaluasi tanpa menulis ke database (dry-run):
+python -m app.classification --set dev --dry-run
+
+# Menjalankan klasifikasi untuk dataset dev (semester penuh ke smart_space_ai_dev):
+python -m app.classification --set dev
+
+# Menjalankan klasifikasi untuk dataset test (semester penuh ke smart_space_ai_test):
+python -m app.classification --set test
+```
+
+**Opsi CLI Tambahan:**
+- `--start YYYY-MM-DD`: Tanggal awal evaluasi (default: `2026-09-07`, awal semester aktif).
+- `--end YYYY-MM-DD`: Tanggal akhir evaluasi (default: `2027-01-22`, akhir semester aktif).
+- `--waktu-evaluasi YYYY-MM-DDTHH:MM:SS`: Batas waktu evaluasi (default: hari sesudah `--end` pukul 00.00 WIB, agar seluruh sesi dalam rentang dinilai).
+- `--dry-run`: Hanya mencetak ringkasan distribusi status tanpa menulis ke database (transaksi dibatalkan/rollback).
+- `--allow-any-database`: Mengizinkan penulisan ke database di luar daftar dev/test (`smart_space_ai_dev` dan `smart_space_ai_test`). Database operasional `smart_space` terlindungi secara default.
+
+## Menjalankan API (SS1-11)
+
+API dijalankan dengan Uvicorn dari folder `ai-service/`:
+
+```bash
+python -m uvicorn app.main:app --port 8001
+```
+
+Dokumentasi interaktif (Swagger) ada di `http://127.0.0.1:8001/docs`.
+
+API membaca database dari `ai-service/.env` (`smart_space` secara default). Database itu harus sudah dimigrasi dan di-seed lebih dulu, termasuk kunci `empty_min_occupied_minutes` dan `outside_schedule_min_minutes` di `threshold_settings`. Bila belum, `GET /utilization` menjawab 500 dengan pesan kunci yang hilang. Dari folder `backend/`:
+
+```bash
+php artisan migrate:fresh --seed
+```
+
+> `migrate:fresh` menghapus seluruh tabel di database tujuan. Pastikan variabel `DB_DATABASE` tidak tertinggal di terminal (`$env:DB_DATABASE` harus kosong).
+
+### Endpoint
+
+| Endpoint | Fungsi |
+|---|---|
+| `GET /health` | Status layanan |
+| `GET /results` | Hasil klasifikasi pada rentang tanggal. Filter opsional: `room_id`, `status`, `limit` (maksimal 1000), `offset` |
+| `GET /utilization` | Utilisasi dan statistik efisiensi per ruang pada rentang tanggal. Filter opsional: `room_id`. Episode di luar jadwal tidak ikut dihitung |
+
+Tabel `classification_results` terisi setelah klasifikasi dijalankan. Sebelum itu, `/results` mengembalikan `total: 0` dan `/utilization` mengembalikan nilai kosong untuk semua ruang.
+
+## Evaluasi Sistem Pakar terhadap Ground Truth (SS1-12)
+
+Modul `app/evaluation/` mencocokkan hasil klasifikasi (`classification_results`) dengan ground truth generator (CSV) dan mencetak accuracy, precision, recall, F1 per kelas, matriks kebingungan, serta rincian galat. Modul ini hanya membaca database.
+
+```bash
+python -m app.generator --set dev
+python -m app.classification --set dev
+python -m app.evaluation --set dev
+```
+
+Opsi: `--set dev|test`, `--ground-truth JALUR`. Berkas CSV ground truth ada di `data/ground_truth/` dan tidak ikut ke git. Sesi dicocokkan lewat (`tanggal`, `room_id`, `schedule_id`). Episode di luar jadwal dicocokkan lewat irisan waktu. Hasil dan analisisnya ada di `docs/EVALUASI_AI.md`.
+
+Set test hanya boleh dievaluasi setelah ambang final ditetapkan dari set dev.
+
+## Evaluasi Sistem Pakar terhadap Ground Truth (SS1-12)
+
+Modul `app/evaluation/` mencocokkan hasil klasifikasi (`classification_results`) dengan ground truth generator (CSV) dan mencetak accuracy, precision, recall, F1 per kelas, matriks kebingungan, serta rincian galat. Modul ini hanya membaca database.
+
+```bash
+python -m app.generator --set dev
+python -m app.classification --set dev
+python -m app.evaluation --set dev
+```
+
+Opsi: `--set dev|test`, `--ground-truth JALUR`. Berkas CSV ground truth ada di `data/ground_truth/` dan tidak ikut ke git. Sesi dicocokkan lewat (`tanggal`, `room_id`, `schedule_id`). Episode di luar jadwal dicocokkan lewat irisan waktu. Hasil dan analisisnya ada di `docs/EVALUASI_AI.md`.
+
+Set test hanya boleh dievaluasi setelah ambang final ditetapkan dari set dev.

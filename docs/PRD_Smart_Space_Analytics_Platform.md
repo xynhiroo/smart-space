@@ -12,7 +12,7 @@
 
 ## Perubahan dari v1.1 (18 Oktober 2026)
 
-1. Model data & skema: Kunci unik `classification_results` ditetapkan pada (`room_id`, `tanggal`, `waktu_mulai`), unique index pada slot `schedules` (`room_id`, `hari`, `jam_mulai`, menunggu PR #57), serta kolom `rooms.status` diberi label "Kondisi ruangan" (`tersedia`/`tidak tersedia`). (Bagian 10)
+1. Model data & skema: Kunci unik `classification_results` ditetapkan pada (`room_id`, `tanggal`, `waktu_mulai`), unique index pada slot `schedules` (`room_id`, `hari`, `jam_mulai`, sudah di main lewat PR #57), serta kolom `rooms.status` diberi label "Kondisi ruangan" (`tersedia`/`tidak tersedia`). (Bagian 10)
 2. Pemisahan database dev (`smart_space_ai_dev`, seed 1001) dan test (`smart_space_ai_test`, seed 2002) untuk mencegah kebocoran data, dengan isolasi pengujian otomatis di `smart_space_test`. Database aplikasi `smart_space` tidak dipakai generator. (Bagian 10)
 3. Rentang data generator dummy diperluas menjadi satu semester penuh (7 September 2026 sampai 22 Januari 2027) menggantikan batasan hingga tanggal berjalan pada rencana awal. (Bagian 10, 15)
 4. Klarifikasi pengamanan master ruangan FR-02: penghapusan ruangan ditolak bila masih memiliki jadwal atau riwayat (`occupancy_logs`, `classification_results`) (klarifikasi tim, belum divalidasi manpro). (Bagian 5)
@@ -80,7 +80,7 @@ Smart Space Analytics Platform adalah **pengembangan lanjutan dari Eco-Light & S
 | FR-08 | Admin dapat mengunduh laporan analitik dalam format PDF/Excel | Final |
 | FR-09 | Mahasiswa dapat melihat status ketersediaan ruang (kosong/terisi) | Final (direvisi — login kini wajib, lihat FR-01) |
 | FR-10 | Sistem dapat menandai (highlight) ruangan yang dipakai di luar jadwal agar ditinjau Admin | Final |
-| FR-11 | Admin dapat mengatur ambang batas (threshold) klasifikasi: (a) durasi minimum ruang dianggap "kosong" meski terjadwal — **nilai: dievaluasi setelah jam terjadwal benar-benar habis**, (b) rentang persentase utilisasi — **nilai final: rendah 0–40%, sedang 41–80%, tinggi 81–100%** Ditambahkan v1.1 (asumsi tim, belum divalidasi manpro): (c) durasi terisi minimum selama jam terjadwal agar sesi tidak dianggap kosong, nilai awal 10 menit; (d) durasi minimum episode pemakaian di luar jadwal agar ditandai, nilai awal 30 menit. Batas kategori utilisasi dibaca: rendah sampai 40%, sedang di atas 40% sampai 80%, tinggi di atas 80% | Final (revisi v1.1) |
+| FR-11 | Admin dapat mengatur ambang batas (threshold) klasifikasi: (a) durasi minimum ruang dianggap "kosong" meski terjadwal — **nilai: dievaluasi setelah jam terjadwal benar-benar habis**, (b) rentang persentase utilisasi — **nilai final: rendah 0–40%, sedang 41–80%, tinggi 81–100%** Ditambahkan v1.1 dan diperbarui: (c) durasi terisi minimum selama jam terjadwal agar sesi tidak dianggap kosong, **nilai bawaan 20 menit** (disetujui Manajer Proyek pada 30 November 2026; nilai awal asumsi tim 10 menit); (d) durasi minimum episode pemakaian di luar jadwal agar ditandai, nilai awal 30 menit (asumsi tim). Batas kategori utilisasi dibaca: rendah sampai 40%, sedang di atas 40% sampai 80%, tinggi di atas 80% | Final (revisi v1.1, FR-11c disetujui 30 Nov 2026) |
 | FR-12 | Admin dapat mengelola akun sendiri (ubah nama/email, ganti password) | Final |
 | FR-13 | Sistem dapat mengambil data peminjaman ruangan dari API PENRU untuk memperkaya informasi pada kategori status "dipakai di luar jadwal", tanpa menambah kategori klasifikasi baru | **Draf** — menunggu akses token dari Pak Andri Betra |
 
@@ -154,8 +154,8 @@ Tier 2 dibatasi pada satu model klasifikasi agar sesuai lingkup RPP (analisis da
 | `admin_accounts` | Laravel | id, nama, email, password_hash |
 | `mahasiswa_accounts` | Laravel | id, nim, password_hash (akun dummy simulasi Learning — **baru**, akibat revisi FR-01) |
 | `rooms` | Laravel | id, nama_ruangan, kapasitas, lokasi, status (label "Kondisi ruangan", nilai: `tersedia`/`tidak tersedia`, data master) |
-| `schedules` | Laravel | id, room_id, hari, jam_mulai, jam_selesai, mata_kuliah (unique index: `room_id`, `hari`, `jam_mulai` — menunggu PR #57) |
-| `threshold_settings` | Laravel | key, value, keterangan (FR-11). Kunci tambahan v1.1: `empty_min_occupied_minutes` (10) dan `outside_schedule_min_minutes` (30) |
+| `schedules` | Laravel | id, room_id, hari, jam_mulai, jam_selesai, mata_kuliah (unique index: `room_id`, `hari`, `jam_mulai` — sudah di main lewat PR #57) |
+| `threshold_settings` | Laravel | key, value, keterangan (FR-11). Kunci tambahan v1.1: `empty_min_occupied_minutes` (20, disetujui Manajer Proyek 30 Nov 2026) dan `outside_schedule_min_minutes` (30) |
 | `calendar_exceptions` | Laravel (seed dari data real) | tanggal_mulai, tanggal_selesai, tipe (`libur`/`ujian`/`kegiatan_khusus`), keterangan |
 | `occupancy_logs` | Python | id, room_id, slot_mulai (slot 10 menit), is_occupied, source='dummy'; unik pada room_id + slot_mulai |
 | `classification_results` | Python | id, room_id, schedule_id (kosong untuk pemakaian di luar jadwal), tanggal, waktu_mulai, waktu_selesai, status, menit_terjadwal, menit_terpakai, utilisasi_pct (kosong bila menit_terjadwal = 0), rule_id, penjelasan, computed_at; unik pada (`room_id`, `tanggal`, `waktu_mulai`); satu baris per ruang per sesi per tanggal, atau per episode pemakaian di luar jadwal |
@@ -190,7 +190,7 @@ Catatan v1.2: Dua database terpisah digunakan untuk generator dummy: `smart_spac
 1. Token akses API Learning (Pak Anung) dan API PENRU (Pak Andri Betra) belum didapat, perlu dijadwalkan pertemuan. Tidak memblokir Sprint 1 (lihat Bagian 7a).
 2. ~~FR-03 (revisi) dan FR-13 (baru) belum masuk dokumen Praktikum 3 resmi~~, Resolved: sudah masuk resmi, kata-kata persis sesuai PRD.
 3. RPP bagian 11 dan 13 sengaja dikosongkan untuk saat ini, keputusan tim, bukan terlewat. Tidak memblokir coding.
-4. Asumsi ambang baru (FR-11 c dan d) divalidasi dengan manpro pada sprint review 29 Okt 2026.
+4. Asumsi ambang baru (FR-11 c dan d): `empty_min_occupied_minutes` telah disetujui Manajer Proyek menjadi 20 menit pada 30 November 2026 (dari nilai awal 10 menit); `outside_schedule_min_minutes` tetap 30 menit.
 5. Bentuk dan tanggal penilaian ATS belum diketahui. Rencana mengasumsikan yang dinilai adalah AI yang sudah berjalan; slide IF316 menyebut ATS sebagai presentasi rancangan, sehingga dokumen rancangan AI (SS1-13) disiapkan untuk keduanya.
 6. Validasi klarifikasi FR-02 (penolakan penghapusan ruangan yang memiliki jadwal atau riwayat log/klasifikasi) dan validasi apakah ruangan berkondisi "tidak tersedia" dikecualikan dari analitik pada sprint review 29 Okt 2026 (belum diputuskan, belum diimplementasikan).
 

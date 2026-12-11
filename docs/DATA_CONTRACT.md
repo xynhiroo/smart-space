@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Kartu** | SS1-07 (issue #40) |
-| **Versi** | 1.1, 18 Oktober 2026 |
+| **Versi** | 1.2, 30 November 2026 |
 | **Pemilik** | Rangga Surya Saputra (reviewer: Muradika Laksamana Putra) |
 | **Acuan** | PRD v1.2 Bagian 5 (FR-04, FR-05, FR-06, FR-10, FR-11), Bagian 10; docs/ROADMAP.md Bagian 3 |
 | **Pengguna dokumen** | SS1-08 generator, SS1-09 sistem pakar, SS1-10 utilisasi, SS1-11 FastAPI, SS1-12 validasi, SS1-14 model ML |
@@ -30,7 +30,7 @@ Di luar lingkup: IoT, sensor, kamera, kontrol hardware, booking ruang, dan aktor
 | Jeda | Slot 17.00 (rentang 17.00 sampai 17.10) dianggap ruangan tutup. Tidak ada baris `occupancy_logs` pada slot ini, dan slot ini tidak dihitung dalam menit terjadwal maupun menit terpakai. Maksimum baris per ruang per hari adalah 95. |
 | Hari | `schedules.hari` memakai nama hari Bahasa Indonesia: `Senin, Selasa, Rabu, Kamis, Jum'at` (dengan tanda petik pada `Jum'at`). Normalisasi nama hari disediakan pada modul bersama `app/calendar_utils.py` (menangani variasi penulisan seperti `Jumat` tanpa tanda petik, perbedaan huruf besar/kecil, dan spasi). Pemetaan ke tanggal kalender lewat hari dalam minggu. |
 | Kelipatan 10 menit | Semua `jam_mulai` dan `jam_selesai` di `schedules` harus kelipatan 10 menit dan jatuh pada batas slot. Test SS1-07 memeriksa ke-102 jadwal hasil seeder. Bila ada yang tidak selaras, dicatat sebagai temuan dan diselesaikan sebelum SS1-09. |
-| Tumpang tindih | Dua jadwal pada ruang dan hari yang sama tidak boleh saling tumpang tindih. Seeder jadwal bersifat idempoten dengan unique index (`room_id`, `hari`, `jam_mulai`) pada `schedules` (menunggu PR #57). |
+| Tumpang tindih | Dua jadwal pada ruang dan hari yang sama tidak boleh saling tumpang tindih. Seeder jadwal bersifat idempoten dengan unique index (`room_id`, `hari`, `jam_mulai`) pada `schedules` (sudah di main lewat PR #57). |
  
 ## 2a. Set data dev dan test
  
@@ -130,7 +130,7 @@ Untuk setiap jadwal yang berlaku pada tanggal itu:
  
 - Bila `menit_terpakai < empty_min_occupied_minutes` maka `kosong_meski_terjadwal`.
 - Selain itu `sesuai_jadwal`.
-Nilai batas: `menit_terpakai` yang tepat sama dengan ambang masuk `sesuai_jadwal` (pembanding `<`, bukan `<=`). Nilai awal ambang adalah 10 menit, asumsi tim yang divalidasi dengan manpro pada sprint review 29 Okt 2026.
+Nilai batas: `menit_terpakai` yang tepat sama dengan ambang masuk `sesuai_jadwal` (pembanding `<`, bukan `<=`). Nilai bawaan ambang adalah 20 menit, disetujui Manajer Proyek pada 30 November 2026 (diperbarui dari nilai awal asumsi tim 10 menit).
  
 ### 7.4 Episode di luar jadwal
 1. Kumpulkan slot pada ruang dan tanggal itu yang: berada dalam jam operasional, bukan slot jeda, dan **tidak** berada di dalam jendela jadwal mana pun milik ruang itu pada hari itu.
@@ -149,7 +149,7 @@ Dibaca dari `threshold_settings` (kolom `value` bertipe teks, di-parse oleh pemu
  
 | Key | Nilai awal | Keterangan | Status |
 |---|---|---|---|
-| `empty_min_occupied_minutes` | 10 | Menit terisi minimum agar sesi tidak dianggap kosong (FR-11c) | **Baru**, asumsi tim |
+| `empty_min_occupied_minutes` | 20 | Menit terisi minimum agar sesi tidak dianggap kosong (FR-11c) | **Disetujui Manajer Proyek** (30 Nov 2026; nilai awal 10) |
 | `outside_schedule_min_minutes` | 30 | Durasi minimum episode di luar jadwal agar ditandai (FR-11d) | **Baru**, asumsi tim |
 | `utilization_low_max` | 40 | Batas atas kategori rendah (%) | Sudah ada |
 | `utilization_medium_max` | 80 | Batas atas kategori sedang (%) | Sudah ada |
@@ -158,6 +158,8 @@ Dibaca dari `threshold_settings` (kolom `value` bertipe teks, di-parse oleh pemu
 Kunci `utilization_low_min`, `utilization_medium_min`, `utilization_high_min`, dan `utilization_high_max` tetap ada di seeder untuk tampilan UI, tetapi penghitung kategori hanya memakai dua batas atas di atas (Bagian 10).
  
 Tidak ada angka ambang yang boleh ditulis langsung di kode. Seluruh ambang masuk ke fungsi lewat objek `Thresholds`.
+
+> **Catatan keselarasan lintas layanan:** Nilai acuan awal di sisi Laravel terpusat pada `backend/config/smartspace.php` dan harus dijaga agar tetap selaras dengan `ai-service/app/generator/params.py` (`empty_min_occupied_minutes`, `outside_schedule_min_minutes`, serta tanggal semester default).
  
 ## 9. Idempotensi
  
@@ -376,6 +378,60 @@ def klasifikasikan_hari(
 ```
 
 Pemuat ambang dari database dan penyimpan hasil ke database disediakan pada lapisan repositori (SS1-11) dengan memanfaatkan kunci unik dan prinsip idempotensi (Bagian 5 dan 9).
+
+### 11.3 Model risiko (SS1-14)
+
+Model ML klasifikasi biner yang memprediksi apakah sesi terjadwal berisiko tidak dipakai. Diimplementasikan pada paket `ai-service/app/ml/`.
+
+**Definisi label.** Satu baris = satu sesi terjadwal (`classification_results` dengan `schedule_id IS NOT NULL`). Label: `1` bila `status = 'kosong_meski_terjadwal'`, `0` selain itu. Label berasal dari keluaran sistem pakar (Bagian 12), bukan dari ground truth.
+
+**Aturan fitur (hanya sebelum sesi).**  Fitur hanya dihitung dari informasi yang diketahui sebelum sesi dimulai. Kolom terlarang yang tidak boleh masuk matriks fitur: `status`, `menit_terpakai`, `utilisasi_pct`, `rule_id`, `penjelasan`, `penyebab`, dan okupansi pada hari sesi itu. Fitur yang dipakai:
+
+| Fitur | Sumber |
+|---|---|
+| Ruang (one-hot) | `rooms.nama_ruangan` |
+| Hari dalam pekan | `tanggal.weekday()` |
+| Jam mulai | `schedules.jam_mulai` |
+| Durasi menit | `schedules.jam_selesai - jam_mulai` |
+| Shift | `schedules.shift` (atau diturunkan dari jam mulai dengan konstanta bernama) |
+| `is_open_space` | `NAMA_OPEN_SPACE` dari `app/generator/params.py` |
+| Pekan ke- | Hari sejak `SEMESTER_START` dibagi 7 |
+| Jenis hari | `calendar_exceptions` (biasa, ujian, kegiatan_khusus; diketahui sebelumnya) |
+| Dekat libur | Ada tanggal libur dalam N hari kerja sebelum/sesudah |
+| Pekan sebelum ujian | Tanggal dalam 7 hari sebelum tanggal mulai ujian |
+| `kosong_rate_ruang_sebelumnya` | Proporsi label kosong pada ruang itu di pekan-pekan sebelum pekan sesi |
+| `ada_riwayat` | Apakah ada data riwayat pekan sebelumnya |
+
+**Pembagian kronologis.**
+
+| Blok | Set | Rentang | Tujuan |
+|---|---|---|---|
+| Latih | dev | 2026-09-07 s.d. 2026-11-13 | Melatih model |
+| Validasi | dev | 2026-11-16 s.d. 2026-12-18 | Memilih hiperparameter dan ambang keputusan |
+| Uji | test | 2026-12-21 s.d. 2027-01-22 | Evaluasi akhir satu kali |
+
+Fitur riwayat untuk blok uji dihitung dari data set test itu sendiri pada pekan-pekan sebelumnya.
+
+**Endpoint `POST /predict/risk`.**
+
+Masukan:
+```json
+{"schedule_id": 42, "tanggal": "2026-10-20"}
+```
+
+Keluaran:
+```json
+{
+  "skor_risiko": 0.73,
+  "risiko": "tinggi",
+  "ambang": 0.35,
+  "nama_model": "logreg",
+  "fitur": {"jam_mulai_num": 8.0, "...": "..."}
+}
+```
+
+Kode status: 503 (model belum dilatih), 404 (jadwal tidak ditemukan), 422 (tanggal bukan hari jadwal atau hari libur).
+
  
 ## 12. Aturan sistem pakar (FINAL SS1-09)
 
@@ -408,10 +464,10 @@ Catatan:
 1. Semua okupansi berasal dari simulasi buatan tim. Akurasi terhadap ground truth tidak menjamin akurasi di dunia nyata.
 2. Ruang terjadwal yang kosong lalu dipinjam kegiatan lain lewat TU tampak sebagai terisi dan tidak terbedakan tanpa data PENRU (FR-13, terblokir token).
 3. Rangkaian episode diputus oleh slot hilang, sehingga satu pemakaian panjang dapat terpecah dan tidak mencapai 30 menit bila noise slot hilang mengenai bagian tengah. Hasil pengukuran pada set dev rentang semester penuh (tanpa penyetelan): dari 59 episode prediksi, 8 (13,6%) adalah pecahan dari episode ground truth yang terputus slot hilang, dan semua 51 episode ground truth tertangkap (presisi episode 0,864, recall 1,000). Toleransi slot hilang diusulkan sebagai bahan penyetelan di SS1-12 (hanya di set dev), dan belum diterapkan.
-4. Dua ambang awal (10 dan 30 menit) adalah asumsi tim sampai divalidasi manpro pada 29 Okt 2026.
+4. Ambang awal 10 menit untuk `empty_min_occupied_minutes` telah diperbarui menjadi 20 menit dan disetujui Manajer Proyek pada 30 November 2026; sementara `outside_schedule_min_minutes` tetap 30 menit.
 5. Kalender akademik memengaruhi sesi hanya lewat tipe `libur`. Pola khusus masa ujian ditangani generator.
 6. Data satu semester penuh (7 Sep 2026 s.d. 22 Jan 2027) adalah simulasi sintetis karena sebagian tanggal belum terjadi pada saat implementasi.
-7. Ambang 10 menit untuk sesi kosong rapuh terhadap noise 1% per slot (hipotesis bahwa fluktuasi acak dapat mempengaruhi hasil klasifikasi sesi pendek, diuji pada SS1-12).
+7. Ambang awal 10 menit untuk sesi kosong terbukti rapuh terhadap noise 1% per slot pada evaluasi dev SS1-12 (41 sesi `tidak_hadir` terbaca `sesuai_jadwal`); menaikkan ambang menjadi 20 menit menurunkan galat noise tersebut, meski sesi singkat (< 20 menit) ikut terklasifikasi kosong.
 ## 14. Perubahan dari PRD v1.1 dan riwayat
  
 Butir yang menambah atau memperjelas PRD v1.1 (untuk disetujui reviewer):
@@ -424,11 +480,13 @@ Butir yang menambah atau memperjelas PRD v1.1 (untuk disetujui reviewer):
 - Rentang data generator diperluas ke satu semester penuh (7 Sep 2026 s.d. 22 Jan 2027) [DISETUJUI].
 - Antarmuka analitik AI menggunakan konvensi Bahasa Indonesia dan fungsi murni pada `app/analytics/utilization.py` (SS1-10) dengan pembulatan 2 desimal saat penulisan ke database [DISETUJUI].
 - Nama hari di database: `Senin, Selasa, Rabu, Kamis, Jum'at` (dengan tanda petik) dan normalisasi lewat `app/calendar_utils.py` [DISETUJUI].
-- Seeder jadwal idempoten dengan unique index slot jadwal pada `schedules` (menunggu PR #57) [DISETUJUI].
+- Seeder jadwal idempoten dengan unique index slot jadwal pada `schedules` (sudah di main lewat PR #57) [DISETUJUI].
 - Pengamanan data master ruangan: penghapusan ruangan ditolak bila memiliki jadwal atau riwayat (`occupancy_logs`, `classification_results`), dan kolom `rooms.status` bermakna kondisi ruangan (`tersedia`/`tidak tersedia`) [DISETUJUI].
+- Pembaruan nilai bawaan `empty_min_occupied_minutes` dari 10 menjadi 20 menit berdasarkan persetujuan Manajer Proyek (30 November 2026); `outside_schedule_min_minutes` tetap 30 menit [DISETUJUI].
 
 | Versi | Tanggal | Perubahan |
 |---|---|---|
 | 1.0 | 16 Okt 2026 | Draf awal SS1-07 |
 | 1.1 | 18 Okt 2026 | Sinkronisasi keputusan pemisahan dev/test DB, rentang semester penuh, antarmuka nyata SS1-10 (utilization.py), normalisasi hari, perlindungan master ruangan, dan penyesuaian status implementasi |
+| 1.2 | 30 Nov 2026 | Pembaruan ambang `empty_min_occupied_minutes` menjadi 20 menit sesuai persetujuan Manajer Proyek; `outside_schedule_min_minutes` tetap 30 menit |
  

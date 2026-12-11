@@ -11,15 +11,8 @@ from typing import Iterable, Sequence
 
 from app.expert_system.tipe import SlotOkupansi
 from app.waktu_operasional import (
-    JAM_BUKA_OPERASIONAL,
-    JAM_JEDA,
-    JAM_TUTUP_OPERASIONAL,
-    MENIT_JEDA,
     MENIT_PER_SLOT,
-    WAKTU_BUKA,
-    WAKTU_TUTUP,
     generate_operational_slots,
-    is_break_slot,
     is_operational_slot,
 )
 

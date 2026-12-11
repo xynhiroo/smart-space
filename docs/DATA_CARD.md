@@ -44,7 +44,7 @@ Semua parameter dibungkus dalam dataclass frozen `GeneratorParams` pada `ai-serv
 | `prob_short_outside` | 0.05 (5%) | Peluang episode singkat 10-20 menit (noise aktivitas, tidak masuk ground truth) |
 | `prob_detection_error` | 0.01 (1%) | Peluang salah deteksi per slot (nilai boolean dibalik) |
 | `prob_missing_slot` | 0.02 (2%) | Peluang slot hilang per slot (baris ditiadakan / packet loss) |
-| `empty_min_occupied_minutes`| 10 | Ambang batas terisi minimum agar sesi tidak dianggap kosong |
+| `empty_min_occupied_minutes`| 20 | Ambang batas terisi minimum agar sesi tidak dianggap kosong (disetujui Manajer Proyek 30 Nov 2026; nilai awal 10) |
 | `outside_schedule_min_minutes`| 30 | Ambang batas durasi episode luar jadwal agar dicatat ground truth |
 | `DEV_SEED` | 1001 | Seed deterministik dataset pengembangan (`dev`) |
 | `TEST_SEED` | 2002 | Seed deterministik dataset pengujian (`test`) |
@@ -58,13 +58,13 @@ Setiap sesi perkuliahan yang terjadwal disimulasikan ke dalam salah satu dari 5 
 1. **`tepat_waktu`** (`penyebab: kelas_berlangsung`):
    Ruangan terisi sepanjang jendela jadwal terjadwal. Menghasilkan label `status_benar = sesuai_jadwal`.
 2. **`terlambat`** (`penyebab: terlambat`):
-   Ruangan mulai terisi setelah offset 10, 20, 30, atau 40 menit dari jam mulai jadwal. Jika menit terpakai >= 10 menit, menghasilkan label `status_benar = sesuai_jadwal`.
+   Ruangan mulai terisi setelah offset 10, 20, 30, atau 40 menit dari jam mulai jadwal. Jika menit terpakai >= 20 menit, menghasilkan label `status_benar = sesuai_jadwal`.
 3. **`selesai_awal`** (`penyebab: selesai_awal`):
-   Ruangan berhenti terisi 10, 20, 30, atau 40 menit sebelum jam selesai jadwal. Jika menit terpakai >= 10 menit, menghasilkan label `status_benar = sesuai_jadwal`.
+   Ruangan berhenti terisi 10, 20, 30, atau 40 menit sebelum jam selesai jadwal. Jika menit terpakai >= 20 menit, menghasilkan label `status_benar = sesuai_jadwal`.
 4. **`tidak_hadir`** (`penyebab: tidak_hadir`):
    Kelas tidak berlangsung dan tidak ada okupansi sama sekali sepanjang jendela jadwal (0 menit terpakai). Menghasilkan label `status_benar = kosong_meski_terjadwal`.
 5. **`dipinjam_kegiatan_lain`** (`penyebab: dipinjam_kegiatan_lain`):
-   Kelas resmi tidak berlangsung, namun ruangan terisi oleh aktivitas lain untuk 60% s.d. 100% durasi jadwal. Menghasilkan label `status_benar = sesuai_jadwal` (karena terisi >= 10 menit) dengan penanda khusus pada kolom `penyebab`.
+   Kelas resmi tidak berlangsung, namun ruangan terisi oleh aktivitas lain untuk 60% s.d. 100% durasi jadwal. Menghasilkan label `status_benar = sesuai_jadwal` (karena terisi >= 20 menit) dengan penanda khusus pada kolom `penyebab`.
 
 ### Pemakaian di Luar Jadwal
 - **Episode Panjang (>= 30 menit)** (`penyebab: pemakaian_luar_jadwal`):
@@ -164,6 +164,6 @@ Sesuai ketentuan isolasi pengujian, dataset test dibangkitkan secara independen 
 
 1. **Simulasi Buatan Tim**: Data ini sepenuhnya hasil pembangkitan probabilistik deterministik, termasuk seluruh bagian tanggal di masa depan yang belum berlalu. Kinerja sistem pakar atau model machine learning pada dataset ini tidak menjamin keakuratan setara pada kondisi fisik dunia nyata.
 2. **Ketiadaan Data PENRU (Peminjaman Ruang TU)**: Kasus `dipinjam_kegiatan_lain` (ruangan terjadwal kosong lalu dipinjam mahasiswa lain via tata usaha) secara observasi slot biner tampak identik dengan kelas yang sedang berlangsung. Tanpa integrasi data PENRU, sistem analitik tidak dapat membedakan kedua penyebab ini (tercatat di PRD FR-13).
-3. **Ground Truth Berbasis Definisi Tetap**: Label `status_benar` diturunkan secara deterministik dari definisi operasional DATA_CONTRACT Bagian 7.4 (ambang batas 10 menit untuk sesi dan 30 menit untuk episode), bukan observasi fisik mata manusia.
-4. **Kerentanan Ambang Batas 10 Menit terhadap Noise (Hipotesis SS1-12)**:
-   Dengan adanya noise salah deteksi 1% dan missing slot 2%, sesi yang sebenarnya kosong dapat secara acak terisi 1 slot (10 menit) akibat noise positif tunggal, sehingga terklasifikasi sebagai `sesuai_jadwal`. Fenomena ini dicatat sebagai hipotesis risiko analitik yang akan diuji secara formal pada kartu validasi sistem pakar (SS1-12).
+3. **Ground Truth Berbasis Definisi Tetap**: Label `status_benar` diturunkan secara deterministik dari definisi operasional DATA_CONTRACT Bagian 7.3 dan 7.4 (ambang batas bawaan 20 menit untuk sesi setelah persetujuan Manajer Proyek 30 November 2026, dan 30 menit untuk episode), bukan observasi fisik mata manusia.
+4. **Kerentanan Ambang Batas Awal 10 Menit terhadap Noise (Teruji di SS1-12)**:
+   Dengan adanya noise salah deteksi 1% dan missing slot 2%, ambang awal 10 menit membuat sesi yang sebenarnya kosong terisi 1 slot (10 menit) akibat noise positif tunggal, sehingga terklasifikasi sebagai `sesuai_jadwal`. Temuan ini dikonfirmasi pada validasi SS1-12 dan dimitigasi dengan menaikkan ambang bawaan menjadi 20 menit (disetujui Manajer Proyek 30 November 2026).

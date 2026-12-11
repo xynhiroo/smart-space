@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AdminAccount;
 use App\Models\MahasiswaAccount;
 use Database\Seeders\AccountSeeder;
+use Database\Seeders\ThresholdSettingSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -22,6 +23,7 @@ class AdminAuthenticationTest extends TestCase
 
         $this->withoutVite();
         $this->seed(AccountSeeder::class);
+        $this->seed(ThresholdSettingSeeder::class);
 
         RateLimiter::clear($this->rateLimitKey(self::EMAIL));
         RateLimiter::clear($this->rateLimitKey('tidak.ada@smartspace.polibatam.ac.id'));
@@ -173,12 +175,16 @@ class AdminAuthenticationTest extends TestCase
         $this->assertFalse(Auth::guard('mahasiswa')->check());
     }
 
-    public function test_mahasiswa_cannot_open_admin_dashboard(): void
+    public function test_mahasiswa_cannot_open_admin_dashboard_or_thresholds(): void
     {
         $mahasiswa = MahasiswaAccount::where('nim', '3312501036')->firstOrFail();
 
         $this->actingAs($mahasiswa, 'mahasiswa')
             ->get(route('admin.dashboard'))
+            ->assertRedirect(route('admin.login'));
+
+        $this->actingAs($mahasiswa, 'mahasiswa')
+            ->get(route('admin.thresholds.index'))
             ->assertRedirect(route('admin.login'));
     }
 
@@ -194,6 +200,24 @@ class AdminAuthenticationTest extends TestCase
         $this->assertTrue(str_contains($cacheControl, 'no-store'));
         $this->assertSame('no-cache', $response->headers->get('Pragma'));
         $this->assertSame('0', $response->headers->get('Expires'));
+    }
+
+    public function test_per_ip_rate_limit_returns_429_on_21st_login_attempt(): void
+    {
+        for ($i = 1; $i <= 20; $i++) {
+            $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.10'])
+                ->post(route('admin.login.store'), [
+                    'email' => "percobaan{$i}@smartspace.polibatam.ac.id",
+                    'password' => 'password-salah',
+                ]);
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.10'])
+            ->post(route('admin.login.store'), [
+                'email' => 'percobaan21@smartspace.polibatam.ac.id',
+                'password' => 'password-salah',
+            ])
+            ->assertStatus(429);
     }
 
     private function rateLimitKey(string $email): string

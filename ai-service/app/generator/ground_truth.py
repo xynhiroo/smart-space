@@ -11,7 +11,7 @@ import csv
 from dataclasses import dataclass
 from datetime import date, time
 from pathlib import Path
-from typing import Iterable, Sequence
+from typing import Iterable
 
 from app.generator.params import (
     STATUS_KOSONG_TERJADWAL,
@@ -69,12 +69,12 @@ def evaluate_session_ground_truth(
     jam_selesai: time,
     menit_terpakai: int,
     penyebab: str,
-    empty_threshold_minutes: int = 10,
+    empty_threshold_minutes: int = 20,
 ) -> GroundTruthRow:
     """Menghitung baris ground truth untuk satu sesi perkuliahan terjadwal.
 
     Aturan DATA_CONTRACT 7.3:
-    - Bila menit_terpakai < empty_threshold_minutes (10 menit) maka kosong_meski_terjadwal.
+    - Bila menit_terpakai < empty_threshold_minutes (bawaan 20 menit) maka kosong_meski_terjadwal.
     - Selain itu sesuai_jadwal.
     """
     if menit_terpakai < empty_threshold_minutes:

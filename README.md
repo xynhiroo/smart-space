@@ -133,6 +133,63 @@ CREATE DATABASE smart_space_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_c
 
 ---
 
+## 🐳 Deployment & Menjalankan dengan Docker Compose (Lokal / VPS)
+
+Arsitektur produksi berjalan dalam 5 container di jaringan internal `smart_space_internal`:
+- `proxy` (`caddy:2-alpine`) — satu-satunya service yang mengekspos port `80` dan `443` ke host.
+- `app` (`nginx:1.27-alpine`) — menyajikan berkas statis `public/` dan meneruskan request PHP ke `backend:9000`.
+- `backend` (Laravel PHP-FPM 8.3) — aplikasi utama & REST API.
+- `ai-service` (Python 3.12 FastAPI Uvicorn) — hanya dapat diakses secara internal melalui `AI_SERVICE_TOKEN`.
+- `db` (`mysql:8.0`) — database persisten dengan volume `mysql_data` dan `healthcheck`.
+
+### 1. Konfigurasi Environment Produksi
+1. Salin template environment di root repositori:
+   ```bash
+   cp .env.production.example .env
+   ```
+2. Hasilkan `APP_KEY` dan `AI_SERVICE_TOKEN`:
+   ```bash
+   echo "base64:$(openssl rand -base64 32)"
+   openssl rand -hex 32
+   ```
+3. Lengkapi `.env` dengan nilai produksi yang kuat:
+   - `APP_KEY` (diawali `base64:`)
+   - `DB_PASSWORD` dan `DB_ROOT_PASSWORD`
+   - `AI_SERVICE_TOKEN` (minimal 32 karakter)
+   - `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` (min. 12 karakter), dan `MAHASISWA_SEED_PASSWORD` (min. 12 karakter)
+   - `APP_URL` dan `SITE_ADDRESS`
+
+### 2. Mode IP vs Domain HTTPS Otomatis (`NFR-03`)
+- **Mode Domain HTTPS Otomatis:** Isi `SITE_ADDRESS=domain-anda.ac.id` dan `APP_URL=https://domain-anda.ac.id` (pastikan DNS A record sudah mengarah ke IP VPS serta port `80` & `443` terbuka). Caddy otomatis menerbitkan sertifikat Let's Encrypt dan mengaktifkan redirect HTTP ke HTTPS.
+- **Mode IP / Lokal Tanpa Domain:** Isi `SITE_ADDRESS=:80` (atau `http://<IP_VPS>`) dan `APP_URL=http://<IP_VPS>`. Caddy melayani HTTP pada port `80` tanpa mencoba penerbitan sertifikat ACME.
+  > **Catatan `NFR-03`:** Selama aplikasi dijalankan menggunakan alamat IP tanpa domain, koneksi masih menggunakan HTTP sehingga pemenuhan penuh `NFR-03` (enkripsi HTTPS/TLS) berstatus tertunda hingga domain aktif dipasang pada `SITE_ADDRESS`.
+
+### 3. Build, Jalankan & Inisialisasi Data
+```bash
+docker compose up -d --build
+chmod +x deploy/scripts/*.sh
+./deploy/scripts/init-data.sh
+```
+Skrip `init-data.sh` bersifat idempoten: menunggu MySQL siap, menjalankan `php artisan migrate --force` dan `php artisan db:seed --force`, membangkitkan data okupansi simulasi di `ai-service`, lalu menjalankan klasifikasi awal melalui `php artisan analitik:klasifikasi`.
+
+### 4. Backup Harian, Cron & Pemulihan Database
+- **Backup manual:**
+  ```bash
+  ./deploy/scripts/backup-db.sh
+  ```
+  Berkas terkompresi disimpan ke `backups/smart_space_YYYYMMDD_HHMMSS.sql.gz` dengan retensi otomatis 7 hari dan log di `backups/backup.log`. Blok opsional `rclone` / `rsync` tersedia di dalam skrip untuk sinkronisasi off-site.
+- **Jadwal cron harian (pukul 02:00):**
+  ```cron
+  0 2 * * * /bin/bash /opt/smart-space/deploy/scripts/backup-db.sh >> /opt/smart-space/backups/cron.log 2>&1
+  ```
+- **Pemulihan (Restore):**
+  ```bash
+  ./deploy/scripts/restore-db.sh backups/smart_space_YYYYMMDD_HHMMSS.sql.gz
+  ```
+  Gunakan flag `--yes` untuk melewati konfirmasi interaktif saat otomasi, dan skrip otomatis memverifikasi jumlah tabel hasil pemulihan.
+
+---
+
 ## 🔐 Akun Default untuk Pengujian Guard Autentikasi
 
 > Akun dummy mahasiswa hanya disediakan untuk kebutuhan pengembangan dan pengujian lokal.

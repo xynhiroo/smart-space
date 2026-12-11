@@ -20,6 +20,9 @@ env/
 backend/database/*.sqlite
 backend/database/*.sqlite-journal
 ai-service/data/
+ai-service/data/raw/
+ai-service/data/processed/
+backend/storage/app/penru/*.json
 storage/*.key
 
 # Logs & Cache

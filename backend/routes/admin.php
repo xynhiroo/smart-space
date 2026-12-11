@@ -25,6 +25,11 @@ Route::prefix('admin')->group(function (): void {
             ->except('show')
             ->names('admin.rooms');
 
+        Route::get('/schedules/impor/template', [ScheduleController::class, 'templateImpor'])->name('admin.schedules.import.template');
+        Route::post('/schedules/impor/pratinjau', [ScheduleController::class, 'pratinjauImpor'])->name('admin.schedules.import.preview');
+        Route::post('/schedules/impor', [ScheduleController::class, 'simpanImpor'])->name('admin.schedules.import.store');
+        Route::post('/schedules/impor/batal', [ScheduleController::class, 'batalImpor'])->name('admin.schedules.import.cancel');
+
         Route::resource('schedules', ScheduleController::class)
             ->except('show')
             ->names('admin.schedules');

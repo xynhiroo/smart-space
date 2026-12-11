@@ -59,6 +59,17 @@ class ScheduleSeeder extends Seeder
                 ]);
             }
 
+            $existing = Schedule::query()
+                ->where('room_id', $room->id)
+                ->whereIn('hari', Schedule::hariSetara($hari))
+                ->where('jam_mulai', $jamMulai)
+                ->first();
+
+            if ($existing !== null && $existing->isOverride()) {
+                $skippedCount++;
+                continue;
+            }
+
             Schedule::updateOrCreate(
                 [
                     'room_id' => $room->id,
@@ -71,6 +82,7 @@ class ScheduleSeeder extends Seeder
                     'kelas' => $kelas,
                     'dosen' => $dosen,
                     'shift' => $shift,
+                    'sumber' => Schedule::SUMBER_SEED,
                 ]
             );
 

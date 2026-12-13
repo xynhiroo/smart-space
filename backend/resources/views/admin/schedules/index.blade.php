@@ -214,7 +214,7 @@
                                 <span class="text-lg font-bold text-ok-text tabular-nums">{{ $pratinjauImpor['jumlah_valid'] }}</span>
                             </div>
                             <div class="rounded-kontrol border border-warn-text/30 bg-warn-bg px-3.5 py-2.5">
-                                <span class="block text-xs text-warn-text">Konflik Override</span>
+                                <span class="block text-xs text-warn-text">Bentrok dengan Jadwal Manual</span>
                                 <span class="text-lg font-bold text-warn-text tabular-nums">{{ $pratinjauImpor['jumlah_konflik_override'] }}</span>
                             </div>
                             <div class="rounded-kontrol border border-bad-text/30 bg-bad-bg px-3.5 py-2.5">
@@ -253,7 +253,7 @@
                                             $badgeLabel = match ($status) {
                                                 'tambah' => 'Tambah',
                                                 'perbarui' => 'Perbarui',
-                                                'konflik_override' => 'Konflik Override',
+                                                'konflik_override' => 'Bentrok dengan Jadwal Manual',
                                                 default => 'Tidak Valid',
                                             };
                                         @endphp

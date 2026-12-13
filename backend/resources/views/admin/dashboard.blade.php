@@ -250,7 +250,7 @@
                     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <h2 id="heading-matriks" class="font-display text-lg font-semibold text-ink">
-                                Jalur Waktu Matriks per Ruang per Hari
+                                Jalur Waktu Matriks per Ruangan per Hari
                             </h2>
                             <p class="text-xs text-primary/80">
                                 Ringkasan status harian setiap ruangan pada periode terpilih. Geser ke samping bila jumlah hari melebihi lebar layar.
@@ -327,7 +327,7 @@
                     <section aria-labelledby="heading-utilisasi" class="xl:col-span-7 rounded-[12px] border border-line bg-surface p-5 shadow-xs space-y-4">
                         <div>
                             <h2 id="heading-utilisasi" class="font-display text-lg font-semibold text-ink">
-                                Utilisasi per Ruang
+                                Utilisasi per Ruangan
                             </h2>
                             <p class="text-xs text-primary/80 tabular-nums">
                                 Perbandingan jam terjadwal dengan jam terpakai pada sesi resmi (Rendah {{ $ambang['utilization_low_min'] }}–{{ $ambang['utilization_low_max'] }}%, Sedang {{ $ambang['utilization_medium_min'] }}–{{ $ambang['utilization_medium_max'] }}%, Tinggi {{ $ambang['utilization_high_min'] }}–{{ $ambang['utilization_high_max'] }}%).

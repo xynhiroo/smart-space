@@ -11,6 +11,7 @@ if [ -f "${ROOT_DIR}/.env" ]; then
     set +a
 fi
 
+DB_DATABASE="${DB_DATABASE:-smart_space}"
 DB_ROOT_PASSWORD="${DB_ROOT_PASSWORD:-}"
 START_DATE="${1:-2026-09-07}"
 END_DATE="${2:-2027-01-22}"
@@ -40,7 +41,7 @@ echo "[3/5] Menjalankan seeder master data dan akun..."
 docker compose exec -T backend php artisan db:seed --force
 
 echo "[4/5] Membangkitkan data okupansi simulasi via ai-service..."
-docker compose exec -T ai-service python -m app.generator --set dev --start "${START_DATE}" --end "${END_DATE}" --allow-any-database
+docker compose exec -T ai-service python -m app.generator --set dev --start "${START_DATE}" --end "${END_DATE}" --database "${DB_DATABASE}" --allow-any-database
 
 echo "[5/5] Menunggu ai-service siap lalu menjalankan klasifikasi awal..."
 for i in $(seq 1 15); do

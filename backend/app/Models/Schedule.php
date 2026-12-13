@@ -16,6 +16,10 @@ class Schedule extends Model
      */
     public const HARI = ['Senin', 'Selasa', 'Rabu', 'Kamis', "Jum'at"];
 
+    public const SUMBER_SEED = 'seed';
+
+    public const SUMBER_OVERRIDE = 'override';
+
     /**
      * The table associated with the model.
      *
@@ -37,6 +41,7 @@ class Schedule extends Model
         'kelas',
         'dosen',
         'shift',
+        'sumber',
     ];
 
     /**
@@ -45,6 +50,28 @@ class Schedule extends Model
     public function room(): BelongsTo
     {
         return $this->belongsTo(Room::class, 'room_id');
+    }
+
+    /**
+     * Normalkan nama hari ke bentuk resmi (Senin..Jum'at) atau null jika tidak valid.
+     */
+    public static function normalisasiHari(string $hari): ?string
+    {
+        $kunci = strtolower(str_replace(["'", '`', '’', ' '], '', trim($hari)));
+
+        return match ($kunci) {
+            'senin' => 'Senin',
+            'selasa' => 'Selasa',
+            'rabu' => 'Rabu',
+            'kamis' => 'Kamis',
+            'jumat' => "Jum'at",
+            default => null,
+        };
+    }
+
+    public function isOverride(): bool
+    {
+        return $this->sumber === self::SUMBER_OVERRIDE;
     }
 
     /**

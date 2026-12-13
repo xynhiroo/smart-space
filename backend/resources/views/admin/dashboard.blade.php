@@ -391,10 +391,10 @@
                         <div class="flex items-start justify-between gap-3">
                             <div>
                                 <h2 id="heading-tinjau" class="font-display text-lg font-semibold text-ink">
-                                    Perlu Ditinjau
+                                    Perlu Ditinjau &mdash; Penggunaan di Luar Jadwal
                                 </h2>
                                 <p class="text-xs text-primary/80">
-                                    Episode pemakaian ruangan yang terdeteksi di luar jadwal akademik resmi.
+                                    Episode pemakaian ruangan yang terdeteksi di luar jadwal akademik resmi beserta pencocokan data PENRU.
                                 </p>
                             </div>
                             <span class="inline-flex items-center rounded-[4px] bg-paper border border-line px-2.5 py-1 text-xs font-semibold text-ink tabular-nums">
@@ -441,6 +441,18 @@
                                         <p class="text-xs leading-relaxed text-ink/90">
                                             {{ $ep['penjelasan'] }}
                                         </p>
+
+                                        @if (! empty($ep['penru']))
+                                            <div class="inline-flex flex-wrap items-center gap-1.5 rounded-[6px] border border-ok-text/20 bg-ok-bg/60 px-2.5 py-1 text-xs font-medium text-ok-text">
+                                                <span aria-hidden="true">&#10003;</span>
+                                                <span>Terdaftar di PENRU: {{ $ep['penru']['keperluan'] }}</span>
+                                            </div>
+                                        @else
+                                            <div class="inline-flex flex-wrap items-center gap-1.5 rounded-[6px] border border-bad-text/25 bg-bad-bg/60 px-2.5 py-1 text-xs font-medium text-bad-text">
+                                                <span aria-hidden="true">!</span>
+                                                <span>Tidak tercatat di PENRU (penggunaan tanpa peminjaman)</span>
+                                            </div>
+                                        @endif
                                     </article>
                                 @endforeach
                             </div>

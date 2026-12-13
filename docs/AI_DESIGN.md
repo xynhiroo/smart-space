@@ -91,7 +91,7 @@ Frame digunakan untuk merepresentasikan entitas berstruktur dalam domain fisik d
    - *Slot:* `mata_kuliah` (String) $\rightarrow$ Pengetahuan kontekstual penggunaan.
 
 3. **`Ambang`**:
-   - *Slot:* `empty_min_occupied_minutes` $\rightarrow$ Batas toleransi menit minimum untuk membedakan sesi kosong vs terpakai (default: 10 menit).
+   - *Slot:* `empty_min_occupied_minutes` $\rightarrow$ Batas toleransi menit minimum untuk membedakan sesi kosong vs terpakai (default: 20 menit).
    - *Slot:* `outside_schedule_min_minutes` $\rightarrow$ Batas durasi minimum episode pemakaian di luar jadwal agar tidak dianggap *noise* (default: 30 menit).
    - *Slot:* `batas_rendah` & `batas_sedang` $\rightarrow$ Batas ambang kategori efisiensi pemanfaatan ruang (default: 40% dan 80%).
 

@@ -19,10 +19,10 @@
             <div class="w-full max-w-md space-y-6">
                 <div class="text-center space-y-2">
                     <a href="{{ url('/') }}" class="inline-flex items-center gap-2 mb-2 focus:outline-none focus:ring-2 focus:ring-primary rounded-[8px] p-1">
-                        <span class="flex h-10 w-10 items-center justify-center rounded-[8px] bg-ink text-surface font-display text-lg font-bold shadow-xs">
+                        <span class="flex h-10 w-10 items-center justify-center rounded-[8px] bg-ink text-surface font-display text-lg font-semibold shadow-xs">
                             S
                         </span>
-                        <span class="font-display text-xl font-bold tracking-tight text-ink">Smart Space</span>
+                        <span class="font-display text-xl font-semibold tracking-tight text-ink">Smart Space</span>
                     </a>
                     <h1 class="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
                         {{ $title ?? 'Masuk' }}

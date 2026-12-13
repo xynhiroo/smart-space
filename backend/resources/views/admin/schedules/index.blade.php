@@ -4,7 +4,7 @@
     <div class="space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-                <h1 class="text-2xl font-bold font-display text-ink tracking-tight">Kelola Jadwal</h1>
+                <h1 class="text-2xl font-semibold font-display text-ink tracking-tight">Kelola Jadwal</h1>
                 <p class="text-sm text-ink/70 mt-1">Kelola jadwal perkuliahan per ruangan dan hari.</p>
             </div>
             <div class="flex flex-wrap items-center gap-3">
@@ -18,7 +18,7 @@
                     </svg>
                     <span>Impor XLSX</span>
                 </button>
-                <a href="{{ route('admin.schedules.create') }}" class="inline-flex items-center justify-center gap-2 rounded-kontrol bg-primary px-4 py-2.5 text-sm font-medium text-white hover:bg-ink focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors min-h-[44px]">
+                <a href="{{ route('admin.schedules.create') }}" class="inline-flex items-center justify-center gap-2 rounded-kontrol bg-primary px-4 py-2.5 text-sm font-medium text-surface hover:bg-ink focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors min-h-[44px]">
                     Tambah jadwal
                 </a>
             </div>
@@ -55,7 +55,7 @@
                             <th scope="col" class="px-5 py-3.5 font-semibold text-xs uppercase tracking-wider text-right">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-line bg-white">
+                    <tbody class="divide-y divide-line bg-surface">
                         @forelse ($schedules as $schedule)
                             <tr class="hover:bg-paper/50 transition-colors">
                                 <td class="px-5 py-4 font-semibold text-ink">{{ $schedule->room?->nama_ruangan ?? '-' }}</td>

@@ -5,10 +5,10 @@
         <!-- Header -->
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-                <h1 class="text-2xl font-bold font-display text-ink tracking-tight">Data Ruangan</h1>
+                <h1 class="text-2xl font-semibold font-display text-ink tracking-tight">Data Ruangan</h1>
                 <p class="text-sm text-ink/70 mt-1">Kelola daftar master ruangan fisik perkuliahan dan laboratorium.</p>
             </div>
-            <a href="{{ route('admin.rooms.create') }}" class="inline-flex items-center justify-center gap-2 rounded-kontrol bg-primary px-4 py-2.5 text-sm font-medium text-white hover:bg-ink focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors min-h-[44px]">
+            <a href="{{ route('admin.rooms.create') }}" class="inline-flex items-center justify-center gap-2 rounded-kontrol bg-primary px-4 py-2.5 text-sm font-medium text-surface hover:bg-ink focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors min-h-[44px]">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
@@ -50,7 +50,7 @@
                             <th scope="col" class="px-5 py-3.5 font-semibold text-xs uppercase tracking-wider text-right">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-line bg-white">
+                    <tbody class="divide-y divide-line bg-surface">
                         @forelse ($rooms as $room)
                             <tr class="hover:bg-paper/50 transition-colors">
                                 <td class="px-5 py-4 font-semibold text-ink">

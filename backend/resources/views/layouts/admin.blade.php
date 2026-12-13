@@ -45,11 +45,11 @@
                     {{-- Logo & Brand --}}
                     <div class="flex items-center justify-between border-b border-line pb-4">
                         <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-3">
-                            <span class="flex h-10 w-10 items-center justify-center rounded-[8px] bg-ink text-surface font-display text-lg font-bold shadow-xs">
+                            <span class="flex h-10 w-10 items-center justify-center rounded-[8px] bg-ink text-surface font-display text-lg font-semibold shadow-xs">
                                 S
                             </span>
                             <div>
-                                <span class="font-display text-lg font-bold tracking-tight text-ink block leading-none">Smart Space</span>
+                                <span class="font-display text-lg font-semibold tracking-tight text-ink block leading-none">Smart Space</span>
                                 <span class="text-[11px] font-medium tracking-wider uppercase text-primary/70">Panel Admin</span>
                             </div>
                         </a>
@@ -68,72 +68,75 @@
                     {{-- 6 Menu Sidebar Sesuai Kartu SS3-01 --}}
                     <nav class="space-y-1.5" aria-label="Menu Admin">
                         @php
-                            $currentRoute = request()->route()?->getName();
                             $menus = [
                                 [
                                     'name' => 'Dashboard',
                                     'route' => 'admin.dashboard',
-                                    'url' => route('admin.dashboard'),
                                     'active' => request()->routeIs('admin.dashboard*'),
-                                    'icon' => '<svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>',
+                                    'icon' => 'dashboard',
                                 ],
                                 [
                                     'name' => 'Kelola Ruangan',
                                     'route' => 'admin.rooms.index',
-                                    'url' => route('admin.rooms.index'),
                                     'active' => request()->routeIs('admin.rooms*'),
-                                    'icon' => '<svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>',
+                                    'icon' => 'rooms',
                                 ],
                                 [
                                     'name' => 'Kelola Jadwal',
                                     'route' => 'admin.schedules.index',
-                                    'url' => Route::has('admin.schedules.index') ? route('admin.schedules.index') : '#',
                                     'active' => request()->routeIs('admin.schedules*'),
-                                    'badge' => 'Sprint 2',
-                                    'icon' => '<svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>',
+                                    'icon' => 'schedules',
                                 ],
                                 [
                                     'name' => 'Ambang Batas',
                                     'route' => 'admin.thresholds.index',
-                                    'url' => route('admin.thresholds.index'),
                                     'active' => request()->routeIs('admin.thresholds*'),
-                                    'icon' => '<svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>',
+                                    'icon' => 'thresholds',
                                 ],
                                 [
                                     'name' => 'Laporan',
                                     'route' => 'admin.reports.index',
-                                    'url' => Route::has('admin.reports.index') ? route('admin.reports.index') : '#',
                                     'active' => request()->routeIs('admin.reports*'),
-                                    'badge' => 'Sprint 2',
-                                    'icon' => '<svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>',
+                                    'icon' => 'reports',
                                 ],
                                 [
                                     'name' => 'Akun',
                                     'route' => 'admin.accounts.index',
-                                    'url' => Route::has('admin.accounts.index') ? route('admin.accounts.index') : '#',
                                     'active' => request()->routeIs('admin.accounts*'),
-                                    'badge' => 'Sprint 2',
-                                    'icon' => '<svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>',
+                                    'icon' => 'accounts',
                                 ],
                             ];
                         @endphp
 
                         @foreach ($menus as $item)
-                            <a
-                                href="{{ $item['url'] }}"
-                                class="flex items-center justify-between rounded-[8px] px-3.5 py-2.5 text-sm font-medium transition min-h-[44px] {{ $item['active'] ? 'bg-primary text-surface font-semibold shadow-xs' : 'text-ink/80 hover:bg-paper hover:text-ink' }}"
-                                @if($item['active']) aria-current="page" @endif
-                            >
-                                <div class="flex items-center gap-3">
-                                    {!! $item['icon'] !!}
-                                    <span>{{ $item['name'] }}</span>
-                                </div>
-                                @if (isset($item['badge']) && !$item['active'])
-                                    <span class="rounded-[4px] bg-paper px-2 py-0.5 text-[10px] font-medium text-primary/70 border border-line/60">
-                                        {{ $item['badge'] }}
+                            @php
+                                $routeExists = Route::has($item['route']);
+                            @endphp
+                            @if ($routeExists)
+                                <a
+                                    href="{{ route($item['route']) }}"
+                                    class="flex items-center justify-between rounded-[8px] px-3.5 py-2.5 text-sm font-medium transition min-h-[44px] {{ $item['active'] ? 'bg-primary text-surface font-semibold shadow-xs' : 'text-ink/80 hover:bg-paper hover:text-ink' }}"
+                                    @if($item['active']) aria-current="page" @endif
+                                >
+                                    <div class="flex items-center gap-3">
+                                        <x-icon :name="$item['icon']" class="w-5 h-5 shrink-0" />
+                                        <span>{{ $item['name'] }}</span>
+                                    </div>
+                                </a>
+                            @else
+                                <span
+                                    aria-disabled="true"
+                                    class="flex items-center justify-between rounded-[8px] px-3.5 py-2.5 text-sm font-medium text-ink/50 cursor-not-allowed min-h-[44px]"
+                                >
+                                    <span class="flex items-center gap-3">
+                                        <x-icon :name="$item['icon']" class="w-5 h-5 shrink-0" />
+                                        <span>{{ $item['name'] }}</span>
                                     </span>
-                                @endif
-                            </a>
+                                    <span class="rounded-[4px] bg-paper px-2 py-0.5 text-[10px] font-medium text-primary/70 border border-line/60">
+                                        Segera hadir
+                                    </span>
+                                </span>
+                            @endif
                         @endforeach
                     </nav>
                 </div>
@@ -179,12 +182,6 @@
                         </h1>
                     </div>
 
-                    <div class="flex items-center gap-3">
-                        <span class="hidden sm:inline-flex items-center rounded-[4px] bg-paper px-2.5 py-1 text-xs font-medium text-primary border border-line">
-                            <span class="mr-1.5 h-2 w-2 rounded-full bg-ok-text"></span>
-                            Sistem Aktif
-                        </span>
-                    </div>
                 </header>
 
                 {{-- Page Main Content --}}

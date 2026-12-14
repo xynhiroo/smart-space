@@ -16,8 +16,8 @@
                     <h1 class="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
                         Dashboard Admin
                     </h1>
-                    <span class="inline-flex items-center gap-1.5 rounded-[4px] border border-gold bg-gold/45 px-2.5 py-1 text-xs font-semibold text-ink">
-                        <svg class="h-3.5 w-3.5 shrink-0 text-ink" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                    <span class="inline-flex items-center gap-1.5 rounded-[4px] border border-[#E0C58F] bg-[#E0C58F]/40 px-2.5 py-1 text-xs font-semibold text-[#112250]">
+                        <svg class="h-3.5 w-3.5 shrink-0 text-[#112250]" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                         <span>Data simulasi</span>
@@ -56,6 +56,7 @@
                         type="submit"
                         variant="primary"
                         size="md"
+                        class="min-h-[44px] bg-[#112250] hover:bg-[#1B326E] text-white border-[#112250]"
                         ::disabled="reclassifying"
                     >
                         <span x-show="!reclassifying" class="inline-flex items-center gap-2">
@@ -75,7 +76,7 @@
                 </form>
 
                 <a href="{{ route('admin.rooms.index') }}">
-                    <x-button variant="secondary" size="md">
+                    <x-button variant="secondary" size="md" class="min-h-[44px]">
                         Kelola Ruangan
                     </x-button>
                 </a>

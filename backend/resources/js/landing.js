@@ -28,6 +28,29 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     gsap.ticker.lagSmoothing(0);
 
+    // Tautan jangkar halus untuk navigasi bagian landing (#tentang, #simulasi, #fitur, #pengembang)
+    document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+        anchor.addEventListener('click', (event) => {
+            const targetId = anchor.getAttribute('href');
+            if (!targetId || targetId === '#') {
+                return;
+            }
+            const targetEl = document.querySelector(targetId);
+            if (!targetEl) {
+                return;
+            }
+            event.preventDefault();
+            lenis.scrollTo(targetEl, {
+                offset: -84,
+                duration: 0.9,
+            });
+            if (typeof targetEl.focus === 'function') {
+                targetEl.setAttribute('tabindex', '-1');
+                targetEl.focus({ preventScroll: true });
+            }
+        });
+    });
+
     if (!matrixRoot) {
         return;
     }

@@ -224,13 +224,10 @@
                             <span class="font-display text-2xl font-semibold text-ink tabular-nums">
                                 {{ number_format($persenSesuaiJadwal, 1, ',', '.') }}%
                             </span>
-                            @if ($hasData)
-                                <span class="text-xs font-medium text-ok-text tabular-nums">
-                                    {{ number_format($ringkasan[\App\Support\StatusRuangan::SESUAI_JADWAL], 0, ',', '.') }} sesi
-                                </span>
-                            @endif
                         </dd>
-                        <p class="text-xs text-muted">Berjalan sesuai jadwal resmi</p>
+                        <p class="text-xs text-muted tabular-nums">
+                            {{ number_format($ringkasan[\App\Support\StatusRuangan::SESUAI_JADWAL], 0, ',', '.') }} sesi berjalan normal
+                        </p>
                     </div>
 
                     <div class="min-h-[44px] p-4 space-y-1">

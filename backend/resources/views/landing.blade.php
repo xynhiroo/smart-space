@@ -488,7 +488,7 @@
                 </h2>
                 <ol class="list-decimal pl-5 space-y-2 text-xs leading-relaxed text-muted max-w-[75ch]">
                     <li id="catatan-1">
-                        Data okupansi pada versi ini adalah <strong class="font-semibold text-ink">data simulasi</strong> untuk menguji perbandingan terhadap jadwal akademik resmi, tanpa perangkat sensor fisik atau kamera.
+                        Data okupansi pada versi ini adalah <strong class="font-semibold text-ink">data simulasi</strong> untuk menguji perbandingan terhadap jadwal akademik resmi, tanpa perangkat keras lapangan atau kamera.
                     </li>
                     <li id="catatan-2">
                         Peminjaman ruangan insidental melalui Tata Usaha (TU) tidak selalu terbedakan langsung dari pemakaian tanpa izin sebelum dicocokkan dengan catatan PENRU oleh Admin.

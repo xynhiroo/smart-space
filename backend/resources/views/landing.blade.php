@@ -255,10 +255,11 @@
 
             {{-- 3. Tentang Platform, Masalah, & Solusi --}}
             <section id="tentang" aria-labelledby="judul-tentang" class="scroll-mt-24 mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-                <div class="mb-6 space-y-1.5">
+                <div class="mb-6 space-y-2">
                     <h2 id="judul-tentang" class="font-editorial text-2xl font-medium tracking-[-0.02em] text-ink sm:text-3xl">
                         Tentang Platform, Masalah, dan Solusi
                     </h2>
+                    <div class="h-0.5 w-12 bg-[#E0C58F]" aria-hidden="true"></div>
                     <p class="max-w-[65ch] text-sm text-muted">
                         Konteks pengembangan sistem untuk audit pemanfaatan ruang kuliah dan laboratorium Program Studi Teknik Informatika.
                     </p>
@@ -299,10 +300,11 @@
                 @landing:reveal-r02.window="pilihSel(@js($defaultCell))"
             >
                 <div class="flex flex-col gap-4 pb-6 lg:flex-row lg:items-end lg:justify-between">
-                    <div class="space-y-1.5">
+                    <div class="space-y-2">
                         <h2 id="judul-jalur-waktu" class="font-editorial text-2xl font-medium tracking-[-0.02em] text-ink sm:text-3xl">
                             Peta Jalur Waktu Harian
                         </h2>
+                        <div class="h-0.5 w-12 bg-[#E0C58F]" aria-hidden="true"></div>
                         <p class="max-w-[62ch] text-sm text-muted">
                             Arahkan kursor, fokuskan papan ketik, atau ketuk sel berwarna pada kisi pukul <span class="tabular-nums">07.00–22.00</span> WIB untuk membaca aturan klasifikasi (<code class="font-mono text-xs text-ink">R01</code>, <code class="font-mono text-xs text-ink">R02</code>, <code class="font-mono text-xs text-ink">R03</code>).
                         </p>
@@ -470,10 +472,11 @@
 
             {{-- 5. Fitur Utama Platform (id="fitur") --}}
             <section id="fitur" aria-labelledby="judul-fitur" class="scroll-mt-24 mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-                <div class="mb-6 space-y-1.5">
+                <div class="mb-6 space-y-2">
                     <h2 id="judul-fitur" class="font-editorial text-2xl font-medium tracking-[-0.02em] text-ink sm:text-3xl">
                         Fitur Utama Platform
                     </h2>
+                    <div class="h-0.5 w-12 bg-[#E0C58F]" aria-hidden="true"></div>
                     <p class="max-w-[65ch] text-sm text-muted">
                         Kemampuan sistem dipisahkan sesuai peran operasional pengelola fasilitas dan kebutuhan informasi mahasiswa.
                     </p>
@@ -605,11 +608,11 @@
                 </div>
 
                 {{-- Catatan Keterbatasan Data Bernomor --}}
-                <div class="mt-10 border-t border-line pt-6">
-                    <h3 id="judul-catatan" class="text-sm font-semibold text-ink mb-3">
+                <div class="mt-10 border-l-4 border-[#E0C58F] bg-[#E0C58F]/18 px-5 py-4 text-[#112250]">
+                    <h3 id="judul-catatan" class="text-sm font-semibold text-[#112250] mb-2.5">
                         Catatan Keterbatasan Data Simulasi
                     </h3>
-                    <ol class="list-decimal pl-5 space-y-2 text-xs leading-relaxed text-muted max-w-[75ch]">
+                    <ol class="list-decimal pl-5 space-y-1.5 text-xs leading-relaxed text-[#112250] max-w-[75ch]">
                         <li id="catatan-1">
                             Data okupansi pada versi ini adalah <strong class="font-semibold text-ink">data simulasi</strong> untuk pengujian perbandingan terhadap jadwal akademik resmi, tanpa perangkat keras lapangan atau kamera.
                         </li>
@@ -626,10 +629,11 @@
 
             {{-- 7. Tim Pengembang & Identitas Akademik (id="pengembang") --}}
             <section id="pengembang" aria-labelledby="judul-pengembang" class="scroll-mt-24 mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-                <div class="mb-6 space-y-1.5">
+                <div class="mb-6 space-y-2">
                     <h2 id="judul-pengembang" class="font-editorial text-2xl font-medium tracking-[-0.02em] text-ink sm:text-3xl">
                         Tim Pengembang &amp; Identitas Akademik
                     </h2>
+                    <div class="h-0.5 w-12 bg-[#E0C58F]" aria-hidden="true"></div>
                     <p class="max-w-[65ch] text-sm text-muted">
                         Pelaksana Proyek Berbasis Masalah (PBL) Program Studi Teknik Informatika, Politeknik Negeri Batam.
                     </p>
@@ -668,7 +672,7 @@
 
             {{-- 8. CTA Penutup --}}
             <section aria-labelledby="judul-cta-penutup" class="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
-                <div class="border border-line bg-surface p-7 sm:p-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+                <div class="border border-line border-t-2 border-t-[#E0C58F] bg-surface p-7 sm:p-10 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
                     <div class="max-w-xl space-y-2">
                         <h2 id="judul-cta-penutup" class="font-editorial text-2xl font-medium tracking-[-0.02em] text-ink sm:text-3xl text-balance">
                             Siap Memantau Ketersediaan dan Pemanfaatan Ruang Kampus?
@@ -715,7 +719,7 @@
                         <p class="text-xs leading-relaxed text-muted">
                             Platform analitik pemanfaatan ruang kuliah dan laboratorium Program Studi Teknik Informatika Politeknik Negeri Batam.
                         </p>
-                        <span class="inline-flex items-center rounded-[4px] border border-line bg-paper px-2 py-0.5 font-mono text-[11px] font-semibold text-ink tabular-nums">
+                        <span class="inline-flex items-center rounded-[4px] border border-[#E0C58F] bg-[#E0C58F]/35 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#112250] tabular-nums">
                             PBLIF3-PD08
                         </span>
                     </div>

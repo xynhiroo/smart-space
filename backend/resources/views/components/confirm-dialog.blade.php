@@ -17,6 +17,7 @@
     aria-describedby="{{ $id }}-desc"
     class="w-full max-w-md p-0 rounded-[12px] border border-line bg-surface text-ink shadow-[var(--shadow-modal)] focus:outline-none"
 >
+    <div class="h-0.5 w-full bg-[#E0C58F]" aria-hidden="true"></div>
     <div class="p-6 space-y-4">
         <div class="flex items-start gap-4">
             @if ($type === 'danger')

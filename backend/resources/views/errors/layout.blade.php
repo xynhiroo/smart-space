@@ -20,24 +20,27 @@
                 <span class="font-display text-xl font-semibold tracking-tight text-ink">Smart Space</span>
             </div>
 
-            <div class="rounded-[12px] border border-line bg-surface p-8 sm:p-10 space-y-5">
-                <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-paper border border-line text-primary" aria-hidden="true">
-                    @yield('icon')
-                </div>
+            <div class="overflow-hidden rounded-[12px] border border-line bg-surface">
+                <div class="h-0.5 w-full bg-[#E0C58F]" aria-hidden="true"></div>
+                <div class="p-8 sm:p-10 space-y-5">
+                    <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-paper border border-line text-primary" aria-hidden="true">
+                        @yield('icon')
+                    </div>
 
-                <div class="space-y-2">
-                    <p class="font-display text-4xl font-semibold text-primary tabular-nums">@yield('code')</p>
-                    <h1 class="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-                        @yield('heading')
-                    </h1>
-                </div>
+                    <div class="space-y-2">
+                        <p class="font-display text-4xl font-semibold text-[#112250] tabular-nums">@yield('code')</p>
+                        <h1 class="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+                            @yield('heading')
+                        </h1>
+                    </div>
 
-                <p class="text-sm text-muted leading-relaxed max-w-md mx-auto">
-                    @yield('description')
-                </p>
+                    <p class="text-sm text-muted leading-relaxed max-w-md mx-auto">
+                        @yield('description')
+                    </p>
 
-                <div class="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
-                    @yield('actions')
+                    <div class="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
+                        @yield('actions')
+                    </div>
                 </div>
             </div>
 

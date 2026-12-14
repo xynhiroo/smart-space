@@ -64,14 +64,17 @@
                 </div>
 
                 {{-- Panel Utama Berbingkai Garis Tipis --}}
-                <section class="rounded-[12px] border border-line bg-surface p-6 sm:p-8">
-                    @yield('content')
+                <section class="overflow-hidden rounded-[12px] border border-line bg-surface">
+                    <div class="h-0.5 w-full bg-[#E0C58F]" aria-hidden="true"></div>
+                    <div class="p-6 sm:p-8">
+                        @yield('content')
 
-                    @hasSection('portal_switch')
-                        <div class="mt-6 border-t border-line pt-4 text-center">
-                            @yield('portal_switch')
-                        </div>
-                    @endif
+                        @hasSection('portal_switch')
+                            <div class="mt-6 border-t border-line pt-4 text-center">
+                                @yield('portal_switch')
+                            </div>
+                        @endif
+                    </div>
                 </section>
 
                 {{-- Tautan Kembali ke Beranda --}}

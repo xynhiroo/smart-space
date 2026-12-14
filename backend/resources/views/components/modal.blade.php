@@ -29,14 +29,15 @@
     @open-modal.window="if ($event.detail === '{{ $id }}') openModal()"
     @close-modal.window="if ($event.detail === '{{ $id }}') closeModal()"
 >
+    <div class="h-0.5 w-full bg-[#E0C58F]" aria-hidden="true"></div>
     <div class="p-6 space-y-4">
-        <div class="flex items-center justify-between border-b border-line pb-3">
+        <div class="flex items-center justify-between border-b border-[#E0C58F]/60 pb-3">
             <h2 id="{{ $id }}-title" class="font-display text-lg font-semibold text-ink">
                 {{ $title }}
             </h2>
             <button
                 type="button"
-                class="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[6px] p-1.5 text-primary/70 hover:bg-paper hover:text-ink focus:outline-none focus:ring-2 focus:ring-primary"
+                class="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[6px] p-1.5 text-muted hover:bg-paper hover:text-ink focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250]"
                 onclick="document.getElementById('{{ $id }}').close()"
                 aria-label="Tutup dialog"
             >

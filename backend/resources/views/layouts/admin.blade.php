@@ -125,7 +125,7 @@
                                 @if($item['active']) aria-current="page" @endif
                             >
                                 <span class="flex items-center gap-3">
-                                    <x-icon :name="$item['icon']" class="h-5 w-5 shrink-0 {{ $item['active'] ? 'text-[#E0C58F]' : 'text-white/75' }}" />
+                                    <x-icon :name="$item['icon']" class="h-5 w-5 shrink-0 {{ $item['active'] ? 'text-white' : 'text-white/75' }}" />
                                     <span>{{ $item['name'] }}</span>
                                 </span>
                                 @if ($item['active'])

@@ -109,7 +109,7 @@
                                     name="periode"
                                     value="{{ $kode }}"
                                     @click="periode = '{{ $kode }}'"
-                                    class="inline-flex min-h-[44px] items-center justify-center rounded-[8px] px-3.5 py-2 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 {{ $periodeAktif === $kode ? 'bg-primary text-surface border border-primary' : 'border border-line bg-paper text-ink hover:border-primary' }}"
+                                    class="inline-flex min-h-[44px] items-center justify-center rounded-[8px] px-3.5 py-2 text-xs font-medium transition focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250] {{ $periodeAktif === $kode ? 'bg-[#112250] text-white border border-[#E0C58F]/35' : 'border border-line bg-paper text-ink hover:border-[#112250]/40' }}"
                                     @if ($periodeAktif === $kode) aria-current="true" @endif
                                 >
                                     {{ $nama }}
@@ -118,8 +118,8 @@
                                 <button
                                     type="button"
                                     @click="periode = 'kustom'"
-                                    :class="periode === 'kustom' ? 'bg-primary text-surface border border-primary' : 'border border-line bg-paper text-ink hover:border-primary'"
-                                    class="inline-flex min-h-[44px] items-center justify-center rounded-[8px] px-3.5 py-2 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                    :class="periode === 'kustom' ? 'bg-[#112250] text-white border border-[#E0C58F]/35' : 'border border-line bg-paper text-ink hover:border-[#112250]/40'"
+                                    class="inline-flex min-h-[44px] items-center justify-center rounded-[8px] px-3.5 py-2 text-xs font-medium transition focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250]"
                                     :aria-expanded="(periode === 'kustom').toString()"
                                 >
                                     {{ $nama }}
@@ -366,7 +366,7 @@
                             class="max-h-[420px] overflow-auto rounded-[8px] border border-line focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                         >
                             <table class="min-w-full divide-y divide-line text-left text-sm text-ink">
-                                <thead class="sticky top-0 z-10 bg-paper text-xs font-semibold text-muted">
+                                <thead class="sticky top-0 z-10 bg-paper border-b-2 border-[#112250] text-xs font-semibold text-ink">
                                     <tr>
                                         <th scope="col" class="px-4 py-2.5 whitespace-nowrap">Ruangan</th>
                                         <th scope="col" class="px-4 py-2.5 text-right whitespace-nowrap">Terjadwal</th>
@@ -501,7 +501,7 @@
                             {{ $insight['sorotan_utilisasi'] }}
                         </p>
                     @endif
-                    <div class="rounded-[8px] border border-gold bg-gold/30 px-4 py-3 text-xs leading-relaxed text-ink">
+                    <div class="border-l-4 border-[#E0C58F] bg-[#E0C58F]/18 px-4 py-3 text-xs leading-relaxed text-[#112250]">
                         <strong class="font-semibold">Catatan:</strong> {{ $insight['catatan_keterbatasan'] }}
                     </div>
                 </section>

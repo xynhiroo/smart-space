@@ -7,7 +7,7 @@
     <div class="overflow-x-auto">
         <table class="min-w-full text-left text-sm text-ink divide-y divide-line">
             @if (!empty($headers))
-                <thead class="sticky top-0 z-10 bg-paper text-xs font-semibold text-muted">
+                <thead class="sticky top-0 z-10 bg-paper border-b-2 border-[#112250] text-xs font-semibold text-ink">
                     <tr>
                         @foreach ($headers as $header)
                             <th scope="col" class="px-4 py-2.5 whitespace-nowrap">{{ $header }}</th>

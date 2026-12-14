@@ -50,7 +50,7 @@
                             </span>
                             <div>
                                 <span class="font-display text-lg font-semibold tracking-tight text-ink block leading-none">Smart Space</span>
-                                <span class="text-[11px] font-medium tracking-wider uppercase text-primary/70">Panel Admin</span>
+                                <span class="text-xs font-medium text-muted">Panel Admin</span>
                             </div>
                         </a>
                         <button

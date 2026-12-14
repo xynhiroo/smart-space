@@ -20,7 +20,7 @@
         {{ $title }}
     </h3>
 
-    <p class="mt-1.5 max-w-sm text-sm text-primary/80">
+    <p class="mt-1.5 max-w-sm text-sm text-muted">
         {{ $description }}
     </p>
 

@@ -23,10 +23,10 @@
                         <span>Data simulasi</span>
                     </span>
                 </div>
-                <p class="text-sm text-primary/85 max-w-2xl">
+                <p class="text-sm text-muted max-w-2xl">
                     Selamat datang, <span class="font-semibold text-ink">{{ auth('admin')->user()?->nama ?? 'Admin' }}</span>. Evaluasi pemanfaatan ruang kuliah dan laboratorium berdasarkan hasil sistem pakar terhadap jadwal akademik resmi.
                 </p>
-                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-primary/75">
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
                     <span>
                         Periode aktif: <strong class="font-semibold text-ink tabular-nums">{{ $labelPeriode }}</strong>
                     </span>
@@ -83,7 +83,7 @@
         </div>
 
         {{-- Bilah Filter Periode --}}
-        <section aria-label="Filter periode analisis" class="rounded-[12px] border border-line bg-surface p-4 shadow-xs sm:p-5">
+        <section aria-label="Filter periode analisis" class="rounded-[12px] border border-line bg-surface p-4 sm:p-5">
             <form
                 method="GET"
                 action="{{ route('admin.dashboard') }}"
@@ -108,7 +108,7 @@
                                     name="periode"
                                     value="{{ $kode }}"
                                     @click="periode = '{{ $kode }}'"
-                                    class="inline-flex min-h-[44px] items-center justify-center rounded-[8px] px-3.5 py-2 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 {{ $periodeAktif === $kode ? 'bg-primary text-surface shadow-xs' : 'border border-line bg-paper text-ink hover:bg-line/40' }}"
+                                    class="inline-flex min-h-[44px] items-center justify-center rounded-[8px] px-3.5 py-2 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 {{ $periodeAktif === $kode ? 'bg-primary text-surface border border-primary' : 'border border-line bg-paper text-ink hover:border-primary' }}"
                                     @if ($periodeAktif === $kode) aria-current="true" @endif
                                 >
                                     {{ $nama }}
@@ -117,8 +117,8 @@
                                 <button
                                     type="button"
                                     @click="periode = 'kustom'"
-                                    :class="periode === 'kustom' ? 'bg-primary text-surface shadow-xs' : 'border border-line bg-paper text-ink hover:bg-line/40'"
-                                    class="inline-flex min-h-[44px] items-center justify-center rounded-[8px] px-3.5 py-2 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                                    :class="periode === 'kustom' ? 'bg-primary text-surface border border-primary' : 'border border-line bg-paper text-ink hover:border-primary'"
+                                    class="inline-flex min-h-[44px] items-center justify-center rounded-[8px] px-3.5 py-2 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                                     :aria-expanded="(periode === 'kustom').toString()"
                                 >
                                     {{ $nama }}
@@ -127,7 +127,7 @@
                         @endforeach
                     </div>
 
-                    <p class="text-xs text-primary/75 tabular-nums">
+                    <p class="text-xs text-muted tabular-nums">
                         Rentang aktif: <span class="font-medium text-ink">{{ $tanggalMulai }}</span> s.d. <span class="font-medium text-ink">{{ $tanggalSelesai }}</span>
                     </p>
                 </div>
@@ -207,33 +207,60 @@
 
         {{-- Konten Utama Dashboard --}}
         <div x-show="!loadingData && !reclassifying" class="space-y-6">
-            {{-- 4 Kartu Ringkasan Status --}}
-            <section aria-label="Ringkasan status klasifikasi">
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <x-stat-card
-                        title="Total Sesi"
-                        :value="number_format($ringkasan['total_sesi'], 0, ',', '.')"
-                        subtitle="Seluruh sesi & episode tercatat"
-                    />
-                    <x-stat-card
-                        title="Sesuai Jadwal"
-                        :value="number_format($persenSesuaiJadwal, 1, ',', '.') . '%'"
-                        :subtitle="number_format($ringkasan[\App\Support\StatusRuangan::SESUAI_JADWAL], 0, ',', '.') . ' sesi berjalan normal'"
-                        :trend="$hasData ? ['label' => $ringkasan[\App\Support\StatusRuangan::SESUAI_JADWAL] . ' sesi', 'positive' => true] : null"
-                    />
-                    <x-stat-card
-                        title="Kosong Meski Terjadwal"
-                        :value="number_format($ringkasan[\App\Support\StatusRuangan::KOSONG_MESKI_TERJADWAL], 0, ',', '.')"
-                        :subtitle="number_format($persenKosongTerjadwal, 1, ',', '.') . '% dari total sesi tercatat'"
-                        :trend="$ringkasan[\App\Support\StatusRuangan::KOSONG_MESKI_TERJADWAL] > 0 ? ['label' => number_format($persenKosongTerjadwal, 1, ',', '.') . '%', 'positive' => false] : null"
-                    />
-                    <x-stat-card
-                        title="Dipakai di Luar Jadwal"
-                        :value="number_format($ringkasan[\App\Support\StatusRuangan::DIPAKAI_DI_LUAR_JADWAL], 0, ',', '.')"
-                        subtitle="Episode perlu ditinjau admin"
-                        :trend="$ringkasan[\App\Support\StatusRuangan::DIPAKAI_DI_LUAR_JADWAL] > 0 ? ['label' => 'Perlu ditinjau', 'positive' => false] : ['label' => 'Bersih', 'positive' => true]"
-                    />
-                </div>
+            {{-- Strip Ringkasan Satu Baris (Grid 2 kolom di mobile, 4 kolom bersekat tipis di desktop) --}}
+            <section aria-label="Ringkasan status klasifikasi" class="overflow-hidden rounded-[12px] border border-line bg-surface">
+                <dl class="grid grid-cols-2 divide-x divide-y divide-line lg:grid-cols-4 lg:divide-y-0">
+                    <div class="min-h-[44px] p-4 space-y-1">
+                        <dt class="text-xs font-medium text-muted">Total Sesi</dt>
+                        <dd class="font-display text-2xl font-semibold text-ink tabular-nums">
+                            {{ number_format($ringkasan['total_sesi'], 0, ',', '.') }}
+                        </dd>
+                        <p class="text-xs text-muted">Seluruh sesi &amp; episode tercatat</p>
+                    </div>
+
+                    <div class="min-h-[44px] p-4 space-y-1">
+                        <dt class="text-xs font-medium text-muted">Sesuai Jadwal</dt>
+                        <dd class="flex items-baseline gap-2">
+                            <span class="font-display text-2xl font-semibold text-ink tabular-nums">
+                                {{ number_format($persenSesuaiJadwal, 1, ',', '.') }}%
+                            </span>
+                            @if ($hasData)
+                                <span class="text-xs font-medium text-ok-text tabular-nums">
+                                    {{ number_format($ringkasan[\App\Support\StatusRuangan::SESUAI_JADWAL], 0, ',', '.') }} sesi
+                                </span>
+                            @endif
+                        </dd>
+                        <p class="text-xs text-muted">Berjalan sesuai jadwal resmi</p>
+                    </div>
+
+                    <div class="min-h-[44px] p-4 space-y-1">
+                        <dt class="text-xs font-medium text-muted">Kosong Meski Terjadwal</dt>
+                        <dd class="flex items-baseline gap-2">
+                            <span class="font-display text-2xl font-semibold text-ink tabular-nums">
+                                {{ number_format($ringkasan[\App\Support\StatusRuangan::KOSONG_MESKI_TERJADWAL], 0, ',', '.') }}
+                            </span>
+                            @if ($ringkasan[\App\Support\StatusRuangan::KOSONG_MESKI_TERJADWAL] > 0)
+                                <span class="text-xs font-medium text-warn-text tabular-nums">
+                                    {{ number_format($persenKosongTerjadwal, 1, ',', '.') }}%
+                                </span>
+                            @endif
+                        </dd>
+                        <p class="text-xs text-muted">Terjadwal namun di bawah ambang</p>
+                    </div>
+
+                    <div class="min-h-[44px] p-4 space-y-1">
+                        <dt class="text-xs font-medium text-muted">Dipakai di Luar Jadwal</dt>
+                        <dd class="flex items-baseline gap-2">
+                            <span class="font-display text-2xl font-semibold text-ink tabular-nums">
+                                {{ number_format($ringkasan[\App\Support\StatusRuangan::DIPAKAI_DI_LUAR_JADWAL], 0, ',', '.') }}
+                            </span>
+                            <span class="text-xs font-medium {{ $ringkasan[\App\Support\StatusRuangan::DIPAKAI_DI_LUAR_JADWAL] > 0 ? 'text-bad-text' : 'text-ok-text' }}">
+                                {{ $ringkasan[\App\Support\StatusRuangan::DIPAKAI_DI_LUAR_JADWAL] > 0 ? 'Perlu ditinjau' : 'Bersih' }}
+                            </span>
+                        </dd>
+                        <p class="text-xs text-muted">Episode di luar jadwal kuliah</p>
+                    </div>
+                </dl>
             </section>
 
             @if (! $hasData)
@@ -246,13 +273,13 @@
                 />
             @else
                 {{-- Panel Jalur Waktu Matriks per Ruang per Hari (CSS Grid) --}}
-                <section aria-labelledby="heading-matriks" class="rounded-[12px] border border-line bg-surface p-5 shadow-xs space-y-4">
+                <section aria-labelledby="heading-matriks" class="rounded-[12px] border border-line bg-surface p-5 space-y-4">
                     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <h2 id="heading-matriks" class="font-display text-lg font-semibold text-ink">
                                 Jalur Waktu Matriks per Ruangan per Hari
                             </h2>
-                            <p class="text-xs text-primary/80">
+                            <p class="text-xs text-muted">
                                 Ringkasan status harian setiap ruangan pada periode terpilih. Geser ke samping bila jumlah hari melebihi lebar layar.
                             </p>
                         </div>
@@ -276,12 +303,12 @@
                         >
                             {{-- Header Tanggal --}}
                             <div class="contents font-semibold text-ink">
-                                <div class="sticky left-0 z-10 border-r border-line bg-paper px-3.5 py-2.5 uppercase tracking-wider text-primary">
+                                <div class="sticky left-0 z-10 border-r border-line bg-paper px-3.5 py-2.5 text-ink">
                                     Ruangan
                                 </div>
                                 @foreach ($matriksTanggal as $tgl)
-                                    <div class="bg-paper px-2.5 py-2.5 text-center border-r border-line/60 last:border-r-0">
-                                        <span class="block text-[11px] font-medium text-primary/75">{{ $tgl['day'] }}</span>
+                                    <div class="bg-paper px-2.5 py-2.5 text-center border-r border-line/70 last:border-r-0">
+                                        <span class="block text-[11px] font-medium text-muted">{{ $tgl['day'] }}</span>
                                         <span class="block font-semibold text-ink tabular-nums">{{ $tgl['label'] }}</span>
                                     </div>
                                 @endforeach
@@ -290,10 +317,10 @@
                             {{-- Baris Ruangan --}}
                             @foreach ($matriksBaris as $baris)
                                 <div class="contents">
-                                    <div class="sticky left-0 z-10 border-r border-line bg-surface px-3.5 py-3 flex flex-col justify-center">
+                                    <div class="sticky left-0 z-10 border-r border-line bg-surface px-3.5 py-2.5 flex flex-col justify-center">
                                         <span class="font-semibold text-ink">{{ $baris['nama_ruangan'] }}</span>
                                         @if ($baris['lokasi'])
-                                            <span class="text-[11px] text-primary/70">{{ $baris['lokasi'] }}</span>
+                                            <span class="text-[11px] text-muted">{{ $baris['lokasi'] }}</span>
                                         @endif
                                     </div>
 
@@ -302,13 +329,13 @@
                                             $sel = $baris['cells'][$tgl['date']] ?? ['status' => 'tanpa_sesi', 'count' => 0, 'detail' => 'Tidak ada sesi'];
                                         @endphp
                                         <div
-                                            class="flex items-center justify-center border-r border-line/60 last:border-r-0 px-2 py-2.5 bg-surface"
+                                            class="flex items-center justify-center border-r border-line/70 last:border-r-0 px-2 py-2 bg-surface min-h-[44px]"
                                             title="{{ $sel['detail'] }}"
                                         >
                                             @if (in_array($sel['status'], \App\Support\StatusRuangan::semua(), true))
                                                 <x-status-badge :status="$sel['status']" size="sm" />
                                             @else
-                                                <span class="inline-flex items-center gap-1 rounded-[4px] border border-line bg-paper px-2 py-1 text-[11px] text-primary/65">
+                                                <span class="inline-flex items-center gap-1 rounded-[4px] border border-line bg-paper px-2 py-1 text-[11px] text-muted">
                                                     <span aria-hidden="true">&ndash;</span>
                                                     <span>Libur/Kosong</span>
                                                 </span>
@@ -323,13 +350,13 @@
 
                 {{-- Grid 2 Kolom: Utilisasi per Ruang & Perlu Ditinjau --}}
                 <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
-                    {{-- Panel Utilisasi per Ruang --}}
-                    <section aria-labelledby="heading-utilisasi" class="xl:col-span-7 rounded-[12px] border border-line bg-surface p-5 shadow-xs space-y-4">
+                    {{-- Panel Utilisasi per Ruang (Tabel Rapat Gaya Linear) --}}
+                    <section aria-labelledby="heading-utilisasi" class="xl:col-span-7 rounded-[12px] border border-line bg-surface p-5 space-y-4">
                         <div>
                             <h2 id="heading-utilisasi" class="font-display text-lg font-semibold text-ink">
                                 Utilisasi per Ruangan
                             </h2>
-                            <p class="text-xs text-primary/80 tabular-nums">
+                            <p class="text-xs text-muted tabular-nums">
                                 Perbandingan jam terjadwal dengan jam terpakai pada sesi resmi (Rendah {{ $ambang['utilization_low_min'] }}–{{ $ambang['utilization_low_max'] }}%, Sedang {{ $ambang['utilization_medium_min'] }}–{{ $ambang['utilization_medium_max'] }}%, Tinggi {{ $ambang['utilization_high_min'] }}–{{ $ambang['utilization_high_max'] }}%).
                             </p>
                         </div>
@@ -338,43 +365,43 @@
                             tabindex="0"
                             role="region"
                             aria-labelledby="heading-utilisasi"
-                            class="overflow-x-auto rounded-[8px] border border-line focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            class="max-h-[420px] overflow-auto rounded-[8px] border border-line focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                         >
                             <table class="min-w-full divide-y divide-line text-left text-sm text-ink">
-                                <thead class="bg-paper text-xs font-semibold uppercase tracking-wider text-primary/90">
+                                <thead class="sticky top-0 z-10 bg-paper text-xs font-semibold text-muted">
                                     <tr>
-                                        <th scope="col" class="px-4 py-3">Ruangan</th>
-                                        <th scope="col" class="px-4 py-3 text-right">Terjadwal</th>
-                                        <th scope="col" class="px-4 py-3 text-right">Terpakai</th>
-                                        <th scope="col" class="px-4 py-3 text-right">Selisih</th>
-                                        <th scope="col" class="px-4 py-3">Kategori</th>
+                                        <th scope="col" class="px-4 py-2.5 whitespace-nowrap">Ruangan</th>
+                                        <th scope="col" class="px-4 py-2.5 text-right whitespace-nowrap">Terjadwal</th>
+                                        <th scope="col" class="px-4 py-2.5 text-right whitespace-nowrap">Terpakai</th>
+                                        <th scope="col" class="px-4 py-2.5 text-right whitespace-nowrap">Selisih</th>
+                                        <th scope="col" class="px-4 py-2.5 whitespace-nowrap">Kategori</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-line/70 bg-surface">
+                                <tbody class="divide-y divide-line/80 bg-surface">
                                     @foreach ($utilisasiRuangan as $ruang)
                                         @php
                                             $jamTerjadwal = round($ruang['menit_terjadwal'] / 60, 1);
                                             $jamTerpakai = round($ruang['menit_terpakai'] / 60, 1);
                                             $selisihJam = round($ruang['selisih_menit'] / 60, 1);
                                         @endphp
-                                        <tr class="hover:bg-paper/40 transition-colors">
-                                            <td class="px-4 py-3 font-semibold text-ink">
+                                        <tr class="h-11 hover:bg-paper/40 transition-colors">
+                                            <td class="px-4 py-2 font-semibold text-ink whitespace-nowrap">
                                                 {{ $ruang['nama_ruangan'] }}
                                             </td>
-                                            <td class="px-4 py-3 text-right tabular-nums text-ink/85">
+                                            <td class="px-4 py-2 text-right tabular-nums text-ink whitespace-nowrap">
                                                 {{ number_format($jamTerjadwal, 1, ',', '.') }} jam
                                             </td>
-                                            <td class="px-4 py-3 text-right tabular-nums text-ink">
+                                            <td class="px-4 py-2 text-right tabular-nums text-ink whitespace-nowrap">
                                                 {{ number_format($jamTerpakai, 1, ',', '.') }} jam
                                             </td>
-                                            <td class="px-4 py-3 text-right tabular-nums {{ $selisihJam > 0 ? 'text-warn-text font-medium' : 'text-ink/80' }}">
+                                            <td class="px-4 py-2 text-right tabular-nums whitespace-nowrap {{ $selisihJam > 0 ? 'text-warn-text font-medium' : 'text-muted' }}">
                                                 {{ number_format($selisihJam, 1, ',', '.') }} jam
                                             </td>
-                                            <td class="px-4 py-3">
+                                            <td class="px-4 py-2 whitespace-nowrap">
                                                 @if ($ruang['kategori'] !== null)
                                                     <x-utilization-badge :kategori="$ruang['kategori']" :pct="$ruang['utilisasi_pct']" />
                                                 @else
-                                                    <span class="inline-flex items-center rounded-[4px] border border-line bg-paper px-2.5 py-1 text-xs font-medium text-primary/70">
+                                                    <span class="inline-flex items-center rounded-[4px] border border-line bg-paper px-2 py-0.5 text-xs font-medium text-muted">
                                                         Belum Terjadwal
                                                     </span>
                                                 @endif
@@ -387,13 +414,13 @@
                     </section>
 
                     {{-- Panel 'Perlu Ditinjau' — Pemakaian di Luar Jadwal (FR-10) --}}
-                    <section aria-labelledby="heading-tinjau" class="xl:col-span-5 rounded-[12px] border border-line bg-surface p-5 shadow-xs space-y-4">
+                    <section aria-labelledby="heading-tinjau" class="xl:col-span-5 rounded-[12px] border border-line bg-surface p-5 space-y-4">
                         <div class="flex items-start justify-between gap-3">
                             <div>
                                 <h2 id="heading-tinjau" class="font-display text-lg font-semibold text-ink">
                                     Perlu Ditinjau &mdash; Penggunaan di Luar Jadwal
                                 </h2>
-                                <p class="text-xs text-primary/80">
+                                <p class="text-xs text-muted">
                                     Episode pemakaian ruangan yang terdeteksi di luar jadwal akademik resmi beserta pencocokan data PENRU.
                                 </p>
                             </div>
@@ -430,7 +457,7 @@
                                             </span>
                                         </div>
 
-                                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-primary/85 tabular-nums">
+                                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted tabular-nums">
                                             <span>{{ $ep['tanggal_label'] }}</span>
                                             <span aria-hidden="true">&bull;</span>
                                             <span>{{ $ep['waktu_mulai'] }} &ndash; {{ $ep['waktu_selesai'] }}</span>
@@ -438,7 +465,7 @@
                                             <strong class="text-ink">{{ $ep['durasi_menit'] }} menit</strong>
                                         </div>
 
-                                        <p class="text-xs leading-relaxed text-ink/90">
+                                        <p class="text-xs leading-relaxed text-ink">
                                             {{ $ep['penjelasan'] }}
                                         </p>
 
@@ -464,15 +491,15 @@
             {{-- Panel Insight & Cara Membaca Hasil --}}
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
                 {{-- Kesimpulan Analisis (Deterministik, siap disambung SS3-05) --}}
-                <section aria-labelledby="heading-insight" class="lg:col-span-7 rounded-[12px] border border-line bg-surface p-5 shadow-xs space-y-3">
+                <section aria-labelledby="heading-insight" class="lg:col-span-7 rounded-[12px] border border-line bg-surface p-5 space-y-3">
                     <h2 id="heading-insight" class="font-display text-lg font-semibold text-ink">
                         Kesimpulan Analisis
                     </h2>
-                    <p class="text-sm leading-relaxed text-ink/90 tabular-nums">
+                    <p class="text-sm leading-relaxed text-ink tabular-nums">
                         {{ $insight['ringkasan_utama'] }}
                     </p>
                     @if ($insight['sorotan_utilisasi'])
-                        <p class="text-sm leading-relaxed text-ink/85 tabular-nums">
+                        <p class="text-sm leading-relaxed text-muted tabular-nums">
                             {{ $insight['sorotan_utilisasi'] }}
                         </p>
                     @endif
@@ -482,12 +509,12 @@
                 </section>
 
                 {{-- Cara Membaca Hasil --}}
-                <section aria-labelledby="heading-panduan" class="lg:col-span-5 rounded-[12px] border border-line bg-surface p-5 shadow-xs space-y-3">
+                <section aria-labelledby="heading-panduan" class="lg:col-span-5 rounded-[12px] border border-line bg-surface p-5 space-y-3">
                     <h2 id="heading-panduan" class="font-display text-lg font-semibold text-ink">
                         Cara Membaca Hasil
                     </h2>
 
-                    <div class="space-y-2.5 text-xs text-ink/85">
+                    <div class="space-y-2.5 text-xs text-ink">
                         <div>
                             <p class="font-semibold text-ink mb-1">Tiga Status Klasifikasi</p>
                             <ul class="space-y-1 tabular-nums">

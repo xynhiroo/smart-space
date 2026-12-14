@@ -3,19 +3,19 @@
     'pagination' => null,
 ])
 
-<div {{ $attributes->merge(['class' => 'overflow-hidden rounded-[12px] border border-line bg-surface shadow-sm']) }}>
+<div {{ $attributes->merge(['class' => 'overflow-hidden rounded-[12px] border border-line bg-surface']) }}>
     <div class="overflow-x-auto">
         <table class="min-w-full text-left text-sm text-ink divide-y divide-line">
             @if (!empty($headers))
-                <thead class="bg-paper text-xs font-semibold uppercase tracking-wider text-primary/90">
+                <thead class="sticky top-0 z-10 bg-paper text-xs font-semibold text-muted">
                     <tr>
                         @foreach ($headers as $header)
-                            <th scope="col" class="px-5 py-3.5">{{ $header }}</th>
+                            <th scope="col" class="px-4 py-2.5 whitespace-nowrap">{{ $header }}</th>
                         @endforeach
                     </tr>
                 </thead>
             @endif
-            <tbody class="divide-y divide-line/70 bg-surface">
+            <tbody class="divide-y divide-line/80 bg-surface [&_td]:py-2.5 [&_td]:px-4">
                 {{ $slot }}
             </tbody>
         </table>

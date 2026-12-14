@@ -43,7 +43,7 @@
                 <h3 id="{{ $id }}-title" class="font-display text-lg font-semibold text-ink">
                     {{ $title }}
                 </h3>
-                <p id="{{ $id }}-desc" class="text-sm text-primary/80">
+                <p id="{{ $id }}-desc" class="text-sm text-muted">
                     {{ $message }}
                 </p>
             </div>

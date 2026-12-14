@@ -149,22 +149,56 @@
                     </x-alert>
                 @endif
 
-                {{-- Langkah 1: Unggah Berkas XLSX --}}
+                {{-- Langkah 1: Unggah Berkas XLSX (Zona Drag & Drop Interaktif) --}}
                 <form
                     method="POST"
                     action="{{ route('admin.schedules.import.preview') }}"
                     enctype="multipart/form-data"
                     class="space-y-4"
-                    x-data="{ fileName: '' }"
+                    x-data="{
+                        fileName: '',
+                        fileSizeLabel: '',
+                        isDragging: false,
+                        setFile(file) {
+                            if (!file) {
+                                this.fileName = '';
+                                this.fileSizeLabel = '';
+                                return;
+                            }
+                            this.fileName = file.name;
+                            const kb = file.size / 1024;
+                            this.fileSizeLabel = kb >= 1024 ? (kb / 1024).toFixed(2) + ' MB' : Math.max(1, Math.round(kb)) + ' KB';
+                        },
+                        handleDrop(event) {
+                            this.isDragging = false;
+                            const files = event.dataTransfer?.files;
+                            if (!files || files.length === 0) return;
+                            const input = this.$refs.fileInput;
+                            const dt = new DataTransfer();
+                            dt.items.add(files[0]);
+                            input.files = dt.files;
+                            this.setFile(files[0]);
+                        },
+                        clearFile() {
+                            this.$refs.fileInput.value = '';
+                            this.setFile(null);
+                        }
+                    }"
                 >
                     @csrf
-                    <div class="rounded-kontrol border border-dashed border-line bg-paper/60 p-5 space-y-3">
+                    <div
+                        @dragover.prevent="isDragging = true"
+                        @dragleave.prevent="isDragging = false"
+                        @drop.prevent="handleDrop($event)"
+                        :class="isDragging ? 'border-[#112250] bg-[#E0C58F]/20 ring-2 ring-[#E0C58F]' : 'border-line bg-paper/60'"
+                        class="rounded-kontrol border-2 border-dashed p-5 space-y-3 transition-colors duration-150"
+                    >
                         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                             <div>
                                 <label for="berkas_xlsx" class="block text-sm font-semibold text-ink">
-                                    Pilih berkas jadwal (.xlsx)
+                                    Pilih atau seret berkas jadwal (.xlsx) ke sini
                                 </label>
-                                <p class="text-xs text-ink/70 mt-0.5">
+                                <p class="text-xs text-muted mt-0.5">
                                     Jam operasional 07:00–23:00, kelipatan 10 menit, maksimal 2 MB.
                                 </p>
                             </div>
@@ -178,19 +212,37 @@
 
                         <div class="flex flex-col sm:flex-row sm:items-center gap-3">
                             <input
+                                x-ref="fileInput"
                                 id="berkas_xlsx"
                                 name="berkas_xlsx"
                                 type="file"
                                 accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                                 required
-                                @change="fileName = $event.target.files[0]?.name || ''"
+                                @change="setFile($event.target.files[0])"
                                 class="block w-full text-sm text-ink file:mr-4 file:rounded-kontrol file:border file:border-line file:bg-surface file:px-4 file:py-2 file:text-sm file:font-medium file:text-ink hover:file:bg-paper file:min-h-[44px]"
                             >
-                            <x-button type="submit" variant="secondary" size="md" class="shrink-0">
+                            <x-button type="submit" variant="primary" size="md" class="shrink-0">
                                 Pratinjau Berkas
                             </x-button>
                         </div>
-                        <p x-show="fileName" x-text="'Berkas dipilih: ' + fileName" class="text-xs font-medium text-primary" style="display: none;"></p>
+
+                        <div
+                            x-show="fileName"
+                            style="display: none;"
+                            class="flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-line bg-surface px-3 py-2 text-xs"
+                        >
+                            <span class="font-medium text-ink tabular-nums">
+                                <span x-text="fileName"></span>
+                                <span class="text-muted" x-text="' (' + fileSizeLabel + ')'"></span>
+                            </span>
+                            <button
+                                type="button"
+                                @click="clearFile()"
+                                class="inline-flex min-h-[44px] items-center rounded-[4px] px-2 text-xs font-medium text-error hover:bg-bad-bg focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250]"
+                            >
+                                Hapus berkas
+                            </button>
+                        </div>
                     </div>
                 </form>
 

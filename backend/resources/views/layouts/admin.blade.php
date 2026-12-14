@@ -19,6 +19,12 @@
         x-data="{ sidebarOpen: false }"
         @keydown.escape.window="sidebarOpen = false"
     >
+        {{-- Bilah Progres Navigasi Atas --}}
+        <div
+            id="top-nav-progress"
+            aria-hidden="true"
+            class="pointer-events-none fixed top-0 left-0 right-0 z-[60] h-[3px] origin-left scale-x-0 bg-gradient-to-r from-[#112250] via-[#3C507D] to-[#E0C58F] opacity-0 transition-[transform,opacity] duration-200 ease-out"
+        ></div>
         <div class="min-h-full flex flex-col">
             {{-- Mobile Sidebar Backdrop --}}
             <div
@@ -188,12 +194,21 @@
                     <div class="flex items-center gap-3">
                         <button
                             type="button"
-                            class="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] p-2 text-ink transition hover:bg-paper focus:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:hidden"
-                            @click="sidebarOpen = true"
+                            class="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] p-2 text-ink transition hover:bg-paper focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250] lg:hidden"
+                            @click="sidebarOpen = !sidebarOpen"
+                            :aria-expanded="sidebarOpen.toString()"
                             aria-label="Buka menu navigasi"
                         >
-                            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                            <svg
+                                class="h-6 w-6 transition-transform duration-200"
+                                :class="sidebarOpen ? 'rotate-90 scale-95' : 'rotate-0 scale-100'"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                                aria-hidden="true"
+                            >
+                                <path x-show="!sidebarOpen" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                                <path x-show="sidebarOpen" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" style="display: none;"/>
                             </svg>
                         </button>
                         <h1 class="font-display text-xl font-semibold text-ink sm:text-2xl">

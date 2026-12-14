@@ -6,8 +6,25 @@
         x-data="{
             periode: '{{ $periodeAktif }}',
             loadingData: false,
-            reclassifying: false
+            reclassifying: false,
+            initialLoading: false,
+            indicatorStyle: 'opacity: 0;',
+            init() {
+                if (!window.smartReducedMotion?.()) {
+                    this.initialLoading = true;
+                    setTimeout(() => { this.initialLoading = false; }, 280);
+                }
+                this.$nextTick(() => this.moveIndicator());
+            },
+            moveIndicator() {
+                const container = this.$refs.filterTabs;
+                if (!container) return;
+                const activeBtn = container.querySelector(`[data-periode='${this.periode}']`);
+                if (!activeBtn) return;
+                this.indicatorStyle = `width: ${activeBtn.offsetWidth}px; height: ${activeBtn.offsetHeight}px; transform: translate(${activeBtn.offsetLeft}px, ${activeBtn.offsetTop}px); opacity: 1;`;
+            }
         }"
+        @resize.window="moveIndicator()"
     >
         {{-- Header Halaman & Aksi Klasifikasi Ulang --}}
         <div class="flex flex-col gap-4 border-b border-line pb-5 lg:flex-row lg:items-start lg:justify-between">
@@ -92,7 +109,17 @@
                 class="space-y-4"
             >
                 <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Pilihan rentang periode">
+                    <div
+                        x-ref="filterTabs"
+                        class="relative flex flex-wrap items-center gap-2"
+                        role="group"
+                        aria-label="Pilihan rentang periode"
+                    >
+                        <span
+                            aria-hidden="true"
+                            class="pointer-events-none absolute top-0 left-0 rounded-[8px] bg-[#112250] border border-[#E0C58F]/35 transition-[transform,width,height,opacity] duration-200 ease-out"
+                            :style="indicatorStyle"
+                        ></span>
                         @php
                             $pilihanPeriode = [
                                 'hari_ini' => 'Hari Ini',
@@ -108,8 +135,10 @@
                                     type="submit"
                                     name="periode"
                                     value="{{ $kode }}"
-                                    @click="periode = '{{ $kode }}'"
-                                    class="inline-flex min-h-[44px] items-center justify-center rounded-[8px] px-3.5 py-2 text-xs font-medium transition focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250] {{ $periodeAktif === $kode ? 'bg-[#112250] text-white border border-[#E0C58F]/35' : 'border border-line bg-paper text-ink hover:border-[#112250]/40' }}"
+                                    data-periode="{{ $kode }}"
+                                    @click="periode = '{{ $kode }}'; $nextTick(() => moveIndicator())"
+                                    :class="periode === '{{ $kode }}' ? 'text-white' : 'border border-line bg-paper text-ink hover:border-[#112250]/40'"
+                                    class="relative z-10 inline-flex min-h-[44px] items-center justify-center rounded-[8px] px-3.5 py-2 text-xs font-medium transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250]"
                                     @if ($periodeAktif === $kode) aria-current="true" @endif
                                 >
                                     {{ $nama }}
@@ -117,9 +146,10 @@
                             @else
                                 <button
                                     type="button"
-                                    @click="periode = 'kustom'"
-                                    :class="periode === 'kustom' ? 'bg-[#112250] text-white border border-[#E0C58F]/35' : 'border border-line bg-paper text-ink hover:border-[#112250]/40'"
-                                    class="inline-flex min-h-[44px] items-center justify-center rounded-[8px] px-3.5 py-2 text-xs font-medium transition focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250]"
+                                    data-periode="kustom"
+                                    @click="periode = 'kustom'; $nextTick(() => moveIndicator())"
+                                    :class="periode === 'kustom' ? 'text-white' : 'border border-line bg-paper text-ink hover:border-[#112250]/40'"
+                                    class="relative z-10 inline-flex min-h-[44px] items-center justify-center rounded-[8px] px-3.5 py-2 text-xs font-medium transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250]"
                                     :aria-expanded="(periode === 'kustom').toString()"
                                 >
                                     {{ $nama }}
@@ -136,7 +166,12 @@
                 {{-- Form Rentang Kustom --}}
                 <div
                     x-show="periode === 'kustom'"
-                    x-transition
+                    x-transition:enter="transition ease-out duration-200"
+                    x-transition:enter-start="opacity-0 -translate-y-2"
+                    x-transition:enter-end="opacity-100 translate-y-0"
+                    x-transition:leave="transition ease-in duration-150"
+                    x-transition:leave-start="opacity-100 translate-y-0"
+                    x-transition:leave-end="opacity-0 -translate-y-2"
                     @if ($periodeAktif !== 'kustom') style="display: none;" @endif
                     class="grid grid-cols-1 gap-3 border-t border-line pt-4 sm:grid-cols-3 sm:items-end"
                 >
@@ -187,20 +222,15 @@
             </x-alert>
         @endif
 
-        {{-- Indikator Loading (Skeleton) saat filter atau klasifikasi ulang sedang dikirim --}}
+        {{-- Indikator Loading (Skeleton Shimmer) saat muat awal, filter, atau klasifikasi ulang --}}
         <div
-            x-show="loadingData || reclassifying"
+            x-show="initialLoading || loadingData || reclassifying"
             style="display: none;"
             aria-live="polite"
             aria-label="Memuat data analitik"
             class="space-y-4"
         >
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <x-skeleton type="card" />
-                <x-skeleton type="card" />
-                <x-skeleton type="card" />
-                <x-skeleton type="card" />
-            </div>
+            <x-skeleton type="summary-strip" />
             <div class="rounded-[12px] border border-line bg-surface p-5">
                 <x-skeleton type="text" />
             </div>
@@ -213,7 +243,10 @@
                 <dl class="grid grid-cols-2 divide-x divide-y divide-line lg:grid-cols-4 lg:divide-y-0">
                     <div class="min-h-[44px] p-4 space-y-1">
                         <dt class="text-xs font-medium text-muted">Total Sesi</dt>
-                        <dd class="font-display text-2xl font-semibold text-ink tabular-nums">
+                        <dd
+                            class="font-display text-2xl font-semibold text-ink tabular-nums"
+                            x-init="window.smartCountUp?.($el, {{ (int) $ringkasan['total_sesi'] }}, 0)"
+                        >
                             {{ number_format($ringkasan['total_sesi'], 0, ',', '.') }}
                         </dd>
                         <p class="text-xs text-muted">Seluruh sesi &amp; episode tercatat</p>
@@ -222,7 +255,10 @@
                     <div class="min-h-[44px] p-4 space-y-1">
                         <dt class="text-xs font-medium text-muted">Sesuai Jadwal</dt>
                         <dd class="flex items-baseline gap-2">
-                            <span class="font-display text-2xl font-semibold text-ink tabular-nums">
+                            <span
+                                class="font-display text-2xl font-semibold text-ink tabular-nums"
+                                x-init="window.smartCountUp?.($el, {{ (float) $persenSesuaiJadwal }}, 1, '%')"
+                            >
                                 {{ number_format($persenSesuaiJadwal, 1, ',', '.') }}%
                             </span>
                         </dd>
@@ -234,7 +270,10 @@
                     <div class="min-h-[44px] p-4 space-y-1">
                         <dt class="text-xs font-medium text-muted">Kosong Meski Terjadwal</dt>
                         <dd class="flex items-baseline gap-2">
-                            <span class="font-display text-2xl font-semibold text-ink tabular-nums">
+                            <span
+                                class="font-display text-2xl font-semibold text-ink tabular-nums"
+                                x-init="window.smartCountUp?.($el, {{ (int) $ringkasan[\App\Support\StatusRuangan::KOSONG_MESKI_TERJADWAL] }}, 0)"
+                            >
                                 {{ number_format($ringkasan[\App\Support\StatusRuangan::KOSONG_MESKI_TERJADWAL], 0, ',', '.') }}
                             </span>
                             @if ($ringkasan[\App\Support\StatusRuangan::KOSONG_MESKI_TERJADWAL] > 0)
@@ -249,7 +288,10 @@
                     <div class="min-h-[44px] p-4 space-y-1">
                         <dt class="text-xs font-medium text-muted">Dipakai di Luar Jadwal</dt>
                         <dd class="flex items-baseline gap-2">
-                            <span class="font-display text-2xl font-semibold text-ink tabular-nums">
+                            <span
+                                class="font-display text-2xl font-semibold text-ink tabular-nums"
+                                x-init="window.smartCountUp?.($el, {{ (int) $ringkasan[\App\Support\StatusRuangan::DIPAKAI_DI_LUAR_JADWAL] }}, 0)"
+                            >
                                 {{ number_format($ringkasan[\App\Support\StatusRuangan::DIPAKAI_DI_LUAR_JADWAL], 0, ',', '.') }}
                             </span>
                             <span class="text-xs font-medium {{ $ringkasan[\App\Support\StatusRuangan::DIPAKAI_DI_LUAR_JADWAL] > 0 ? 'text-bad-text' : 'text-ok-text' }}">
@@ -348,8 +390,37 @@
 
                 {{-- Grid 2 Kolom: Utilisasi per Ruang & Perlu Ditinjau --}}
                 <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
-                    {{-- Panel Utilisasi per Ruang (Tabel Rapat Gaya Linear) --}}
-                    <section aria-labelledby="heading-utilisasi" class="xl:col-span-7 rounded-[12px] border border-line bg-surface p-5 space-y-4">
+                    {{-- Panel Utilisasi per Ruang (Tabel Rapat Gaya Linear + Animated Sorting) --}}
+                    <section
+                        aria-labelledby="heading-utilisasi"
+                        class="xl:col-span-7 rounded-[12px] border border-line bg-surface p-5 space-y-4"
+                        x-data="{
+                            sortKey: null,
+                            sortAsc: true,
+                            sortBy(key) {
+                                if (this.sortKey === key) {
+                                    this.sortAsc = !this.sortAsc;
+                                } else {
+                                    this.sortKey = key;
+                                    this.sortAsc = true;
+                                }
+                                const tbody = this.$refs.utilisasiBody;
+                                if (!tbody) return;
+                                const rows = Array.from(tbody.querySelectorAll('tr'));
+                                rows.sort((a, b) => {
+                                    const va = a.dataset[key] ?? '';
+                                    const vb = b.dataset[key] ?? '';
+                                    if (key === 'ruang') {
+                                        return this.sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+                                    }
+                                    const na = parseFloat(va) || 0;
+                                    const nb = parseFloat(vb) || 0;
+                                    return this.sortAsc ? na - nb : nb - na;
+                                });
+                                rows.forEach((row) => tbody.appendChild(row));
+                            }
+                        }"
+                    >
                         <div>
                             <h2 id="heading-utilisasi" class="font-display text-lg font-semibold text-ink">
                                 Utilisasi per Ruangan
@@ -363,26 +434,52 @@
                             tabindex="0"
                             role="region"
                             aria-labelledby="heading-utilisasi"
-                            class="max-h-[420px] overflow-auto rounded-[8px] border border-line focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            class="max-h-[420px] overflow-auto rounded-[8px] border border-line focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250]"
                         >
                             <table class="min-w-full divide-y divide-line text-left text-sm text-ink">
                                 <thead class="sticky top-0 z-10 bg-paper border-b-2 border-[#112250] text-xs font-semibold text-ink">
                                     <tr>
-                                        <th scope="col" class="px-4 py-2.5 whitespace-nowrap">Ruangan</th>
-                                        <th scope="col" class="px-4 py-2.5 text-right whitespace-nowrap">Terjadwal</th>
-                                        <th scope="col" class="px-4 py-2.5 text-right whitespace-nowrap">Terpakai</th>
+                                        <th scope="col" class="px-4 py-2.5 whitespace-nowrap">
+                                            <button type="button" @click="sortBy('ruang')" class="inline-flex min-h-[36px] items-center gap-1 hover:text-primary focus:outline-none focus-visible:underline">
+                                                <span>Ruangan</span>
+                                                <svg class="h-3.5 w-3.5 transition-transform duration-200" :class="sortKey === 'ruang' ? (sortAsc ? 'rotate-0 text-ink' : 'rotate-180 text-ink') : 'opacity-40'" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/></svg>
+                                            </button>
+                                        </th>
+                                        <th scope="col" class="px-4 py-2.5 text-right whitespace-nowrap">
+                                            <button type="button" @click="sortBy('terjadwal')" class="inline-flex min-h-[36px] items-center justify-end gap-1 hover:text-primary focus:outline-none focus-visible:underline">
+                                                <span>Terjadwal</span>
+                                                <svg class="h-3.5 w-3.5 transition-transform duration-200" :class="sortKey === 'terjadwal' ? (sortAsc ? 'rotate-0 text-ink' : 'rotate-180 text-ink') : 'opacity-40'" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/></svg>
+                                            </button>
+                                        </th>
+                                        <th scope="col" class="px-4 py-2.5 text-right whitespace-nowrap">
+                                            <button type="button" @click="sortBy('terpakai')" class="inline-flex min-h-[36px] items-center justify-end gap-1 hover:text-primary focus:outline-none focus-visible:underline">
+                                                <span>Terpakai</span>
+                                                <svg class="h-3.5 w-3.5 transition-transform duration-200" :class="sortKey === 'terpakai' ? (sortAsc ? 'rotate-0 text-ink' : 'rotate-180 text-ink') : 'opacity-40'" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/></svg>
+                                            </button>
+                                        </th>
                                         <th scope="col" class="px-4 py-2.5 text-right whitespace-nowrap">Selisih</th>
-                                        <th scope="col" class="px-4 py-2.5 whitespace-nowrap">Kategori</th>
+                                        <th scope="col" class="px-4 py-2.5 whitespace-nowrap">
+                                            <button type="button" @click="sortBy('utilisasi')" class="inline-flex min-h-[36px] items-center gap-1 hover:text-primary focus:outline-none focus-visible:underline">
+                                                <span>Kategori</span>
+                                                <svg class="h-3.5 w-3.5 transition-transform duration-200" :class="sortKey === 'utilisasi' ? (sortAsc ? 'rotate-0 text-ink' : 'rotate-180 text-ink') : 'opacity-40'" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/></svg>
+                                            </button>
+                                        </th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-line/80 bg-surface">
+                                <tbody x-ref="utilisasiBody" class="divide-y divide-line/80 bg-surface">
                                     @foreach ($utilisasiRuangan as $ruang)
                                         @php
                                             $jamTerjadwal = round($ruang['menit_terjadwal'] / 60, 1);
                                             $jamTerpakai = round($ruang['menit_terpakai'] / 60, 1);
                                             $selisihJam = round($ruang['selisih_menit'] / 60, 1);
                                         @endphp
-                                        <tr class="h-11 hover:bg-paper/40 transition-colors">
+                                        <tr
+                                            class="h-11 hover:bg-paper/40 transition-colors"
+                                            data-ruang="{{ strtolower($ruang['nama_ruangan']) }}"
+                                            data-terjadwal="{{ $ruang['menit_terjadwal'] }}"
+                                            data-terpakai="{{ $ruang['menit_terpakai'] }}"
+                                            data-utilisasi="{{ $ruang['utilisasi_pct'] ?? -1 }}"
+                                        >
                                             <td class="px-4 py-2 font-semibold text-ink whitespace-nowrap">
                                                 {{ $ruang['nama_ruangan'] }}
                                             </td>
@@ -444,40 +541,67 @@
                             </div>
                         @else
                             <div class="space-y-3 max-h-[420px] overflow-y-auto pr-1">
-                                @foreach ($episodeLuarJadwal as $ep)
-                                    <article class="rounded-[8px] border border-bad-text/25 bg-paper/60 p-4 space-y-2">
-                                        <div class="flex flex-wrap items-center justify-between gap-2">
-                                            <h3 class="font-display text-sm font-semibold text-ink">
-                                                {{ $ep['nama_ruangan'] }}
-                                            </h3>
-                                            <span class="inline-flex items-center gap-1 rounded-[4px] border border-line bg-surface px-2 py-0.5 text-[11px] font-semibold text-primary tabular-nums">
-                                                Rule {{ $ep['rule_id'] }}
-                                            </span>
-                                        </div>
-
-                                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted tabular-nums">
-                                            <span>{{ $ep['tanggal_label'] }}</span>
-                                            <span aria-hidden="true">&bull;</span>
-                                            <span>{{ $ep['waktu_mulai'] }} &ndash; {{ $ep['waktu_selesai'] }}</span>
-                                            <span aria-hidden="true">&bull;</span>
-                                            <strong class="text-ink">{{ $ep['durasi_menit'] }} menit</strong>
-                                        </div>
-
-                                        <p class="text-xs leading-relaxed text-ink">
-                                            {{ $ep['penjelasan'] }}
-                                        </p>
-
-                                        @if (! empty($ep['penru']))
-                                            <div class="inline-flex flex-wrap items-center gap-1.5 rounded-[6px] border border-ok-text/20 bg-ok-bg/60 px-2.5 py-1 text-xs font-medium text-ok-text">
-                                                <span aria-hidden="true">&#10003;</span>
-                                                <span>Terdaftar di PENRU: {{ $ep['penru']['keperluan'] }}</span>
+                                @foreach ($episodeLuarJadwal as $idx => $ep)
+                                    <article
+                                        x-data="{ expanded: {{ $idx === 0 ? 'true' : 'false' }} }"
+                                        class="rounded-[8px] border border-bad-text/25 bg-paper/60 transition-colors hover:border-bad-text/45"
+                                    >
+                                        <button
+                                            type="button"
+                                            @click="expanded = !expanded"
+                                            :aria-expanded="expanded.toString()"
+                                            class="flex min-h-[44px] w-full items-center justify-between gap-2 p-4 text-left focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250] rounded-[8px]"
+                                        >
+                                            <div class="space-y-1 min-w-0">
+                                                <div class="flex flex-wrap items-center gap-2">
+                                                    <h3 class="font-display text-sm font-semibold text-ink">
+                                                        {{ $ep['nama_ruangan'] }}
+                                                    </h3>
+                                                    <span class="inline-flex items-center gap-1 rounded-[4px] border border-line bg-surface px-2 py-0.5 text-[11px] font-semibold text-primary tabular-nums">
+                                                        Rule {{ $ep['rule_id'] }}
+                                                    </span>
+                                                </div>
+                                                <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted tabular-nums">
+                                                    <span>{{ $ep['tanggal_label'] }}</span>
+                                                    <span aria-hidden="true">&bull;</span>
+                                                    <span>{{ $ep['waktu_mulai'] }} &ndash; {{ $ep['waktu_selesai'] }}</span>
+                                                    <span aria-hidden="true">&bull;</span>
+                                                    <strong class="text-ink">{{ $ep['durasi_menit'] }} menit</strong>
+                                                </div>
                                             </div>
-                                        @else
-                                            <div class="inline-flex flex-wrap items-center gap-1.5 rounded-[6px] border border-bad-text/25 bg-bad-bg/60 px-2.5 py-1 text-xs font-medium text-bad-text">
-                                                <span aria-hidden="true">!</span>
-                                                <span>Tidak tercatat di PENRU (penggunaan tanpa peminjaman)</span>
+                                            <svg
+                                                class="h-4 w-4 shrink-0 text-muted transition-transform duration-200"
+                                                :class="expanded ? 'rotate-180 text-ink' : 'rotate-0'"
+                                                fill="none"
+                                                viewBox="0 0 24 24"
+                                                stroke="currentColor"
+                                                aria-hidden="true"
+                                            >
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                            </svg>
+                                        </button>
+
+                                        <div class="expand-grid" :data-open="expanded ? 'true' : 'false'">
+                                            <div class="overflow-hidden">
+                                                <div class="border-t border-line/70 px-4 pb-4 pt-3 space-y-2.5">
+                                                    <p class="text-xs leading-relaxed text-ink">
+                                                        {{ $ep['penjelasan'] }}
+                                                    </p>
+
+                                                    @if (! empty($ep['penru']))
+                                                        <div class="inline-flex flex-wrap items-center gap-1.5 rounded-[6px] border border-ok-text/20 bg-ok-bg/60 px-2.5 py-1 text-xs font-medium text-ok-text">
+                                                            <span aria-hidden="true">&#10003;</span>
+                                                            <span>Terdaftar di PENRU: {{ $ep['penru']['keperluan'] }}</span>
+                                                        </div>
+                                                    @else
+                                                        <div class="inline-flex flex-wrap items-center gap-1.5 rounded-[6px] border border-bad-text/25 bg-bad-bg/60 px-2.5 py-1 text-xs font-medium text-bad-text">
+                                                            <span aria-hidden="true">!</span>
+                                                            <span>Tidak tercatat di PENRU (penggunaan tanpa peminjaman)</span>
+                                                        </div>
+                                                    @endif
+                                                </div>
                                             </div>
-                                        @endif
+                                        </div>
                                     </article>
                                 @endforeach
                             </div>

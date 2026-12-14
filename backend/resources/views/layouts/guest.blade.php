@@ -15,6 +15,11 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="min-h-full flex flex-col bg-paper font-sans text-ink antialiased">
+        <div
+            id="top-nav-progress"
+            aria-hidden="true"
+            class="pointer-events-none fixed top-0 left-0 right-0 z-[60] h-[3px] origin-left scale-x-0 bg-gradient-to-r from-[#112250] via-[#3C507D] to-[#E0C58F] opacity-0 transition-[transform,opacity] duration-200 ease-out"
+        ></div>
         <main class="flex flex-1 items-center justify-center px-4 py-10 sm:px-6 lg:px-8">
             <div class="w-full max-w-md space-y-6">
                 {{-- Identitas Brand Smart Space --}}

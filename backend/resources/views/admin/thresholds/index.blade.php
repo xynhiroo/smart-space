@@ -20,6 +20,15 @@
             lowMax: {{ $lowMaxValue }},
             mediumMax: {{ $mediumMaxValue }},
             saving: false,
+            initialLoading: false,
+            undoHighlight: false,
+            prevValues: null,
+            init() {
+                if (!window.smartReducedMotion?.()) {
+                    this.initialLoading = true;
+                    setTimeout(() => { this.initialLoading = false; }, 260);
+                }
+            },
             get isEdited() {
                 return Number(this.emptyMin) !== this.initialEmptyMin
                     || Number(this.outsideMin) !== this.initialOutsideMin
@@ -27,10 +36,40 @@
                     || Number(this.mediumMax) !== this.initialMediumMax;
             },
             restoreDefaults() {
+                this.prevValues = {
+                    emptyMin: this.emptyMin,
+                    outsideMin: this.outsideMin,
+                    lowMax: this.lowMax,
+                    mediumMax: this.mediumMax,
+                };
                 this.emptyMin = {{ $defaults['empty_min_occupied_minutes'] }};
                 this.outsideMin = {{ $defaults['outside_schedule_min_minutes'] }};
                 this.lowMax = {{ $defaults['utilization_low_max'] }};
                 this.mediumMax = {{ $defaults['utilization_medium_max'] }};
+                this.flashHighlight();
+                window.dispatchEvent(new CustomEvent('smart-toast', {
+                    detail: {
+                        type: 'warning',
+                        important: true,
+                        duration: 6000,
+                        message: 'Nilai acuan awal diterapkan pada formulir. Anda dapat membatalkan dalam 6 detik.',
+                        undoLabel: 'Batalkan (Undo)',
+                        undoEvent: 'undo-threshold-restore',
+                    },
+                }));
+            },
+            undoRestore() {
+                if (!this.prevValues) return;
+                this.emptyMin = this.prevValues.emptyMin;
+                this.outsideMin = this.prevValues.outsideMin;
+                this.lowMax = this.prevValues.lowMax;
+                this.mediumMax = this.prevValues.mediumMax;
+                this.prevValues = null;
+                this.flashHighlight();
+            },
+            flashHighlight() {
+                this.undoHighlight = true;
+                setTimeout(() => { this.undoHighlight = false; }, 900);
             },
             get mediumMin() {
                 const v = Number(this.lowMax);
@@ -45,6 +84,7 @@
             }
         }"
         @restore-threshold-defaults.window="restoreDefaults()"
+        @undo-threshold-restore.window="undoRestore()"
     >
         {{-- Header & Konteks Halaman --}}
         <div class="flex flex-col gap-3 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between">
@@ -111,8 +151,15 @@
             </x-alert>
         @endif
 
+        {{-- Skeleton Shimmer singkat saat muat awal / simpan --}}
+        <div x-show="initialLoading || saving" style="display: none;" aria-live="polite" class="space-y-4">
+            <x-skeleton type="card" />
+            <x-skeleton type="card" />
+        </div>
+
         {{-- Form Konfigurasi Terstruktur --}}
         <form
+            x-show="!saving"
             method="POST"
             action="{{ route('admin.thresholds.update') }}"
             aria-labelledby="form-thresholds-heading"
@@ -124,7 +171,10 @@
             <h2 id="form-thresholds-heading" class="sr-only">Formulir Pengaturan Ambang Batas</h2>
 
             {{-- Kelompok 1: Ambang Klasifikasi Status Sesi (Menit) --}}
-            <fieldset class="rounded-[12px] border border-line bg-surface p-5 sm:p-6 space-y-5">
+            <fieldset
+                class="rounded-[12px] border border-line bg-surface p-5 sm:p-6 space-y-5 transition-all duration-300"
+                :class="undoHighlight ? 'ring-2 ring-[#E0C58F] border-[#112250]' : ''"
+            >
                 <legend class="px-2 font-display text-base font-semibold text-ink">
                     1. Ambang Klasifikasi Status Sesi (Menit)
                 </legend>
@@ -204,7 +254,10 @@
             </fieldset>
 
             {{-- Kelompok 2: Batas Kategori Utilisasi Ruangan (%) --}}
-            <fieldset class="rounded-[12px] border border-line bg-surface p-5 sm:p-6 space-y-5">
+            <fieldset
+                class="rounded-[12px] border border-line bg-surface p-5 sm:p-6 space-y-5 transition-all duration-300"
+                :class="undoHighlight ? 'ring-2 ring-[#E0C58F] border-[#112250]' : ''"
+            >
                 <legend class="px-2 font-display text-base font-semibold text-ink">
                     2. Batas Kategori Utilisasi Ruangan (%)
                 </legend>

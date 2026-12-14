@@ -1,4 +1,18 @@
-@extends('layouts.guest', ['title' => 'Masuk Mahasiswa', 'portal' => 'Portal Mahasiswa', 'subtitle' => 'Lihat Ketersediaan & Jadwal Ruang Kampus'])
+@extends('layouts.guest', [
+    'pageTitle' => 'Masuk Mahasiswa',
+    'title' => 'Masuk Portal Mahasiswa',
+    'subtitle' => 'Periksa status ketersediaan ruang kelas dan laboratorium menggunakan akun simulasi Learning (NIM dan kata sandi).',
+])
+
+@section('portal_badge')
+    <span class="inline-flex items-center gap-1.5 rounded-[6px] bg-[#3C507D] px-3 py-1 text-xs font-medium text-white">
+        <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 14l9-5-9-5-9 5 9 5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 12v5c3 2.5 9 2.5 12 0v-5" />
+        </svg>
+        <span>Portal Mahasiswa</span>
+    </span>
+@endsection
 
 @section('content')
     @php
@@ -41,7 +55,7 @@
 
                 if (diff <= 0) {
                     this.clearTimer();
-                    this.statusMessage = 'Silakan coba lagi.';
+                    this.statusMessage = 'Batas tunggu selesai. Silakan coba masuk kembali.';
                     this.$nextTick(() => {
                         document.getElementById('password')?.focus();
                     });
@@ -69,7 +83,7 @@
     >
         @csrf
 
-        {{-- Rate limit countdown status message --}}
+        {{-- Pesan status selesai hitung mundur batas percobaan --}}
         <div
             x-show="statusMessage"
             x-transition
@@ -85,10 +99,10 @@
                 <div x-show="remaining > 0">
                     <x-alert>
                         <p class="flex items-center gap-2">
-                            <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                             </svg>
-                            <span>Terlalu banyak percobaan. Coba lagi dalam </span><span aria-hidden="true" x-text="remaining">{{ $retryAfter }}</span><span class="sr-only">{{ $retryAfter }}</span><span> detik.</span>
+                            <span>Terlalu banyak percobaan. Coba lagi dalam </span><span class="tabular-nums font-semibold" aria-hidden="true" x-text="remaining">{{ $retryAfter }}</span><span class="sr-only">{{ $retryAfter }}</span><span> detik.</span>
                         </p>
                     </x-alert>
                 </div>
@@ -116,12 +130,13 @@
             required
             autofocus
             inputmode="numeric"
+            class="tabular-nums"
         />
 
         <div class="space-y-1.5">
             <div class="flex items-center justify-between">
                 <label for="password" class="block text-sm font-medium text-ink">
-                    Password
+                    Kata Sandi
                     <span class="text-error" aria-hidden="true">*</span>
                     <span class="sr-only">(wajib diisi)</span>
                 </label>
@@ -134,29 +149,35 @@
                     :type="showPassword ? 'text' : 'password'"
                     autocomplete="current-password"
                     required
-                    placeholder="Masukkan password mahasiswa"
+                    placeholder="Masukkan kata sandi mahasiswa"
                     aria-invalid="{{ $errors->has('password') ? 'true' : 'false' }}"
-                    class="block w-full min-h-[44px] rounded-[8px] border bg-surface px-3.5 py-2.5 pr-11 text-sm text-ink placeholder:text-muted transition duration-150 focus:outline-none focus:ring-2 disabled:bg-paper disabled:text-muted {{ $errors->has('password') ? 'border-error text-error focus:ring-error/20' : 'border-line focus:border-primary focus:ring-primary/20' }}"
+                    @if ($errors->has('password')) aria-describedby="password-error" @endif
+                    class="block w-full min-h-[44px] rounded-[8px] border bg-surface px-3.5 py-2.5 pr-12 text-sm text-ink placeholder:text-muted transition duration-150 focus:outline-none focus:ring-2 disabled:bg-paper disabled:text-muted {{ $errors->has('password') ? 'border-error text-error focus:ring-error/20' : 'border-line focus:border-primary focus:ring-primary/20' }}"
                 >
 
                 <button
                     type="button"
-                    class="absolute inset-y-0 right-0 flex items-center px-3 text-muted hover:text-ink focus:outline-none focus:ring-2 focus:ring-primary rounded-r-[8px] min-h-[44px]"
+                    class="absolute inset-y-0 right-0 flex min-h-[44px] min-w-[44px] items-center justify-center rounded-r-[8px] px-3 text-muted transition hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     @click="showPassword = !showPassword"
-                    :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'"
+                    :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
                 >
-                    <svg x-show="!showPassword" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg x-show="!showPassword" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                     </svg>
-                    <svg x-show="showPassword" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="display: none;">
+                    <svg x-show="showPassword" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="display: none;" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
                     </svg>
                 </button>
             </div>
 
             @error('password')
-                <p class="text-xs font-medium text-error mt-1">{{ $message }}</p>
+                <p id="password-error" class="mt-1 flex items-center gap-1 text-xs font-medium text-error" role="alert">
+                    <svg class="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                    <span>{{ $message }}</span>
+                </p>
             @enderror
         </div>
 
@@ -165,11 +186,20 @@
                 type="submit"
                 variant="primary"
                 size="md"
-                class="w-full justify-center text-base"
+                class="w-full min-h-[44px] justify-center bg-[#3C507D] hover:bg-[#2C3D62] text-base"
                 ::loading="submitting"
             >
                 Masuk Mahasiswa
             </x-button>
         </div>
     </form>
+@endsection
+
+@section('portal_switch')
+    <a
+        href="{{ route('admin.login') }}"
+        class="inline-flex min-h-[44px] items-center justify-center rounded-lg px-3 text-xs font-medium text-muted transition hover:text-ink hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+    >
+        Pengelola fasilitas? Masuk ke Portal Admin
+    </a>
 @endsection

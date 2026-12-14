@@ -3,6 +3,12 @@
 @section('content')
     @php
         $retryAfter = (int) session('retry_after', 0);
+        $hasNimError = $errors->has('nim');
+        $hasPasswordError = $errors->has('password');
+        $isCredentialError = $hasNimError && ! $hasPasswordError && $errors->first('nim') === 'NIM atau password salah';
+        $validationErrorCount = ($hasNimError && ! $isCredentialError ? 1 : 0) + ($hasPasswordError ? 1 : 0);
+        $showTopAlert = $errors->any() && ($retryAfter > 0 || $isCredentialError || $validationErrorCount >= 2);
+        $showNimInlineError = $hasNimError && ! $isCredentialError && $retryAfter <= 0;
     @endphp
 
     <form
@@ -74,7 +80,7 @@
             <span x-text="statusMessage"></span>
         </div>
 
-        @if ($errors->any())
+        @if ($showTopAlert)
             @if ($retryAfter > 0)
                 <div x-show="remaining > 0">
                     <x-alert>
@@ -105,7 +111,8 @@
             name="nim"
             value="{{ old('nim') }}"
             autocomplete="username"
-            placeholder="Contoh: 3312501036 (10 digit)"
+            placeholder="Masukkan NIM Anda"
+            :show-error="$showNimInlineError"
             required
             autofocus
             inputmode="numeric"

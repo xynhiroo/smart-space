@@ -3,6 +3,12 @@
 @section('content')
     @php
         $retryAfter = (int) session('retry_after', 0);
+        $hasEmailError = $errors->has('email');
+        $hasPasswordError = $errors->has('password');
+        $isCredentialError = $hasEmailError && ! $hasPasswordError && $errors->first('email') === 'Email atau password salah';
+        $validationErrorCount = ($hasEmailError && ! $isCredentialError ? 1 : 0) + ($hasPasswordError ? 1 : 0);
+        $showTopAlert = $errors->any() && ($retryAfter > 0 || $isCredentialError || $validationErrorCount >= 2);
+        $showEmailInlineError = $hasEmailError && ! $isCredentialError && $retryAfter <= 0;
     @endphp
 
     <form
@@ -74,7 +80,7 @@
             <span x-text="statusMessage"></span>
         </div>
 
-        @if ($errors->any())
+        @if ($showTopAlert)
             @if ($retryAfter > 0)
                 <div x-show="remaining > 0">
                     <x-alert>
@@ -106,7 +112,8 @@
             type="email"
             value="{{ old('email') }}"
             autocomplete="username"
-            placeholder="admin@smartspace.polibatam.ac.id"
+            placeholder="email@polibatam.ac.id"
+            :show-error="$showEmailInlineError"
             required
             autofocus
         />

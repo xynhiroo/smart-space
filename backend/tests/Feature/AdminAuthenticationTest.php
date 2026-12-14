@@ -220,6 +220,44 @@ class AdminAuthenticationTest extends TestCase
             ->assertStatus(429);
     }
 
+    public function test_login_page_uses_generic_placeholder_without_leaking_admin_email(): void
+    {
+        $this->get(route('admin.login'))
+            ->assertOk()
+            ->assertSee('placeholder="email@polibatam.ac.id"', false)
+            ->assertDontSee(self::EMAIL, false);
+    }
+
+    public function test_single_column_validation_error_renders_inline_only_without_top_alert(): void
+    {
+        $response = $this->followingRedirects()
+            ->from(route('admin.login'))
+            ->post(route('admin.login.store'), [
+                'email' => 'ajhxkha@kjaksjd',
+                'password' => 'admin12345',
+            ]);
+
+        $response->assertOk()
+            ->assertSee('id="email-error"', false)
+            ->assertSee('Format email tidak valid')
+            ->assertDontSee('<ul class="space-y-1">', false);
+    }
+
+    public function test_wrong_credentials_renders_top_alert_without_duplicate_inline_error(): void
+    {
+        $response = $this->followingRedirects()
+            ->from(route('admin.login'))
+            ->post(route('admin.login.store'), [
+                'email' => self::EMAIL,
+                'password' => 'password-salah',
+            ]);
+
+        $response->assertOk()
+            ->assertSee('<ul class="space-y-1">', false)
+            ->assertSee('Email atau password salah')
+            ->assertDontSee('id="email-error"', false);
+    }
+
     private function rateLimitKey(string $email): string
     {
         return 'admin-login:'.strtolower(trim($email)).'|127.0.0.1';

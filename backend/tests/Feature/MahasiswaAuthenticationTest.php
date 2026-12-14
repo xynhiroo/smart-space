@@ -204,6 +204,44 @@ class MahasiswaAuthenticationTest extends TestCase
             ->assertStatus(429);
     }
 
+    public function test_login_page_uses_generic_nim_placeholder_without_leaking_seeder_nim(): void
+    {
+        $this->get(route('mahasiswa.login'))
+            ->assertOk()
+            ->assertSee('placeholder="Masukkan NIM Anda"', false)
+            ->assertDontSee('3312501036', false);
+    }
+
+    public function test_single_column_validation_error_renders_inline_only_without_top_alert(): void
+    {
+        $response = $this->followingRedirects()
+            ->from(route('mahasiswa.login'))
+            ->post(route('mahasiswa.login.store'), [
+                'nim' => 'abc123',
+                'password' => 'password123',
+            ]);
+
+        $response->assertOk()
+            ->assertSee('id="nim-error"', false)
+            ->assertSee('NIM harus terdiri dari tepat 10 digit angka.')
+            ->assertDontSee('<ul class="space-y-1">', false);
+    }
+
+    public function test_wrong_credentials_renders_top_alert_without_duplicate_inline_error(): void
+    {
+        $response = $this->followingRedirects()
+            ->from(route('mahasiswa.login'))
+            ->post(route('mahasiswa.login.store'), [
+                'nim' => '3312501036',
+                'password' => 'password-salah',
+            ]);
+
+        $response->assertOk()
+            ->assertSee('<ul class="space-y-1">', false)
+            ->assertSee('NIM atau password salah')
+            ->assertDontSee('id="nim-error"', false);
+    }
+
     private function rateLimitKey(string $nim): string
     {
         return 'mahasiswa-login:'.$nim.'|127.0.0.1';

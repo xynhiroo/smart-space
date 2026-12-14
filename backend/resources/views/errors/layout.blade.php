@@ -13,15 +13,15 @@
     </head>
     <body class="min-h-full flex flex-col items-center justify-center bg-paper px-4 py-12 text-ink font-sans antialiased sm:px-6 lg:px-8">
         <div class="w-full max-w-lg text-center space-y-6">
-            <div class="inline-flex items-center gap-2 mb-2">
-                <span class="flex h-10 w-10 items-center justify-center rounded-[8px] bg-ink text-surface font-display text-lg font-semibold shadow-xs">
+            <div class="inline-flex items-center gap-2.5 mb-2">
+                <span class="flex h-9 w-9 items-center justify-center rounded-[6px] border border-ink bg-ink text-surface font-display text-base font-semibold">
                     S
                 </span>
                 <span class="font-display text-xl font-semibold tracking-tight text-ink">Smart Space</span>
             </div>
 
-            <div class="rounded-[16px] border border-line bg-surface p-8 shadow-[var(--shadow-modal)] sm:p-10 space-y-5">
-                <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-paper border border-line text-primary" aria-hidden="true">
+            <div class="rounded-[12px] border border-line bg-surface p-8 sm:p-10 space-y-5">
+                <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-paper border border-line text-primary" aria-hidden="true">
                     @yield('icon')
                 </div>
 
@@ -32,7 +32,7 @@
                     </h1>
                 </div>
 
-                <p class="text-sm text-primary/80 leading-relaxed max-w-md mx-auto">
+                <p class="text-sm text-muted leading-relaxed max-w-md mx-auto">
                     @yield('description')
                 </p>
 
@@ -41,8 +41,8 @@
                 </div>
             </div>
 
-            <p class="text-xs text-primary/70">
-                &copy; {{ date('Y') }} Smart Space Analytics Platform &bull; Politeknik Negeri Batam
+            <p class="text-xs text-muted">
+                &copy; {{ date('Y') }} Smart Space Analytics Platform &middot; Politeknik Negeri Batam
             </p>
         </div>
     </body>

@@ -18,26 +18,33 @@
         <main class="flex flex-1 items-center justify-center px-4 py-10 sm:px-6 lg:px-8">
             <div class="w-full max-w-md space-y-6">
                 <div class="text-center space-y-2">
-                    <a href="{{ url('/') }}" class="inline-flex items-center gap-2 mb-2 focus:outline-none focus:ring-2 focus:ring-primary rounded-[8px] p-1">
-                        <span class="flex h-10 w-10 items-center justify-center rounded-[8px] bg-ink text-surface font-display text-lg font-semibold shadow-xs">
+                    <a href="{{ url('/') }}" class="inline-flex min-h-[44px] items-center gap-2.5 mb-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-[8px] px-2">
+                        <span class="flex h-9 w-9 items-center justify-center rounded-[6px] border border-ink bg-ink text-surface font-display text-base font-semibold">
                             S
                         </span>
                         <span class="font-display text-xl font-semibold tracking-tight text-ink">Smart Space</span>
                     </a>
+                    @if (isset($portal))
+                        <div>
+                            <span class="inline-flex items-center rounded-[4px] border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-ink">
+                                {{ $portal }}
+                            </span>
+                        </div>
+                    @endif
                     <h1 class="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
                         {{ $title ?? 'Masuk' }}
                     </h1>
                     @if (isset($subtitle))
-                        <p class="text-sm text-primary/80">{{ $subtitle }}</p>
+                        <p class="text-sm text-muted">{{ $subtitle }}</p>
                     @endif
                 </div>
 
-                <section class="rounded-[12px] border border-line bg-surface p-6 shadow-[var(--shadow-modal)] sm:p-8">
+                <section class="rounded-[12px] border border-line bg-surface p-6 sm:p-8">
                     @yield('content')
                 </section>
 
-                <div class="text-center text-xs text-primary/70">
-                    <a href="{{ url('/') }}" class="hover:text-ink hover:underline">
+                <div class="text-center text-xs text-muted">
+                    <a href="{{ url('/') }}" class="inline-flex min-h-[44px] items-center px-3 hover:text-ink hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-[8px]">
                         &larr; Kembali ke Beranda
                     </a>
                 </div>

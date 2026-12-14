@@ -1,4 +1,4 @@
-@extends('layouts.guest', ['title' => 'Masuk Admin', 'subtitle' => 'Portal Pengelola Fasilitas & Analitik Ruang'])
+@extends('layouts.guest', ['title' => 'Masuk Admin', 'portal' => 'Portal Admin', 'subtitle' => 'Pengelola Fasilitas & Analitik Ruang'])
 
 @section('content')
     @php
@@ -129,12 +129,12 @@
                     required
                     placeholder="Masukkan password admin"
                     aria-invalid="{{ $errors->has('password') ? 'true' : 'false' }}"
-                    class="block w-full min-h-[44px] rounded-[8px] border bg-surface px-3.5 py-2.5 pr-11 text-sm text-ink placeholder:text-primary/50 transition duration-150 focus:outline-none focus:ring-2 disabled:bg-paper disabled:text-ink/50 {{ $errors->has('password') ? 'border-error text-error focus:ring-error/20' : 'border-line focus:border-primary focus:ring-primary/20' }}"
+                    class="block w-full min-h-[44px] rounded-[8px] border bg-surface px-3.5 py-2.5 pr-11 text-sm text-ink placeholder:text-muted transition duration-150 focus:outline-none focus:ring-2 disabled:bg-paper disabled:text-muted {{ $errors->has('password') ? 'border-error text-error focus:ring-error/20' : 'border-line focus:border-primary focus:ring-primary/20' }}"
                 >
 
                 <button
                     type="button"
-                    class="absolute inset-y-0 right-0 flex items-center px-3 text-primary/70 hover:text-ink focus:outline-none focus:ring-2 focus:ring-primary rounded-r-[8px] min-h-[44px]"
+                    class="absolute inset-y-0 right-0 flex items-center px-3 text-muted hover:text-ink focus:outline-none focus:ring-2 focus:ring-primary rounded-r-[8px] min-h-[44px]"
                     @click="showPassword = !showPassword"
                     :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'"
                 >

@@ -14,10 +14,10 @@
     <body class="min-h-full flex flex-col items-center justify-center bg-paper px-4 py-12 text-ink font-sans antialiased sm:px-6 lg:px-8">
         <div class="w-full max-w-lg text-center space-y-6">
             <div class="inline-flex items-center gap-2 mb-2">
-                <span class="flex h-10 w-10 items-center justify-center rounded-[8px] bg-ink text-surface font-display text-lg font-bold shadow-xs">
+                <span class="flex h-10 w-10 items-center justify-center rounded-[8px] bg-ink text-surface font-display text-lg font-semibold shadow-xs">
                     S
                 </span>
-                <span class="font-display text-xl font-bold tracking-tight text-ink">Smart Space</span>
+                <span class="font-display text-xl font-semibold tracking-tight text-ink">Smart Space</span>
             </div>
 
             <div class="rounded-[16px] border border-line bg-surface p-8 shadow-[var(--shadow-modal)] sm:p-10 space-y-5">
@@ -26,7 +26,7 @@
                 </div>
 
                 <div class="space-y-2">
-                    <p class="font-display text-4xl font-bold text-primary tabular-nums">@yield('code')</p>
+                    <p class="font-display text-4xl font-semibold text-primary tabular-nums">@yield('code')</p>
                     <h1 class="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
                         @yield('heading')
                     </h1>

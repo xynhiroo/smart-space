@@ -85,7 +85,7 @@ Kartu AI yang sekarang berkode SS-S1-07 sampai 14 sebenarnya Sprint 2 menurut la
 1. SS3-05 (insight otomatis) dinaikkan dari Could menjadi Must: manpro dan pengembang Eco-Light menyebut kesimpulan analisis sebagai output yang paling berguna, dan dosen penguji kesulitan memahami output proyek. Isinya deskriptif dan tidak menyarankan perubahan jadwal.
 2. Prediksi risiko ML tidak ditampilkan di dashboard karena belum melampaui baseline (F1 0,423 berbanding 0,405); tetap dilaporkan jujur.
 3. Laravel membaca langsung `classification_results` dan `occupancy_logs`; FastAPI dipakai untuk memicu klasifikasi (DATA_CONTRACT bagian 3).
-4. Ambang bawaan tetap 10 dan 30 menit sampai manpro menyetujui; evaluasi 20 menit pada set test dilaporkan sebagai keterbatasan metodologis.
+4. Ambang bawaan tetap 10 dan 30 menit sampai manpro menyetujui (kini 20 menit, disetujui manpro 30 Nov 2026); evaluasi 20 menit pada set test dilaporkan sebagai keterbatasan metodologis.
 5. Status Mahasiswa memakai slot okupansi terkini dari data semester penuh (7 Sep 2026 sampai 22 Jan 2027).
 6. Deployment ke VPS pribadi tanpa biaya tambahan. Opsi hosting gratis dibahas setelah versi lokal siap.
 7. Di luar backlog sampai manpro memutuskan: saran dosen penguji soal data mahasiswa dan fitur relokasi jadwal dari hasil AI. SS1-06 sudah menyediakan fondasinya (cek bentrok, sumber jadwal, jejak perubahan).
@@ -501,12 +501,12 @@ Sebagai Admin, saya ingin mengatur ambang klasifikasi dan kategori utilisasi, su
 
 Acceptance Criteria:
 
-- Form empat nilai: empty_min_occupied_minutes (bawaan 10), outside_schedule_min_minutes (30), utilization_low_max (40), utilization_medium_max (80).
+- Form empat nilai: empty_min_occupied_minutes (bawaan 20), outside_schedule_min_minutes (30), utilization_low_max (40), utilization_medium_max (80).
 - Validasi: bilangan bulat positif; batas rendah lebih kecil dari batas sedang dan tidak lebih dari 100; dua durasi berkelipatan 10 menit.
 - Tombol kembalikan ke nilai bawaan; dua durasi diberi keterangan 'asumsi tim, menunggu validasi manpro'.
 - Perubahan tersimpan di threshold_settings beserta pencatatan siapa dan kapan.
 - Setelah simpan tampil pemberitahuan untuk menjalankan ulang klasifikasi; test integrasi membuktikan perubahan nilai mengubah hasil.
-- Nilai bawaan tetap 10 menit sampai manpro menyetujui perubahan (laporan 4.2.4 dan 4.1.6).
+- Nilai bawaan tetap 10 menit sampai manpro menyetujui perubahan (laporan 4.2.4 dan 4.1.6); kini 20 menit (disetujui manpro 30 Nov 2026).
 - State mengikuti frame AmbangBatas (edited, error bilangan bulat, error rentang, reset, saving).
 
 Batas minimum bila waktu habis: Hanya dua ambang durasi.

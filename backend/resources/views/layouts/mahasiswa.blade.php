@@ -5,7 +5,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ $title ?? 'Ketersediaan Ruang' }} | {{ config('app.name', 'Smart Space') }}</title>
+        <title>{{ $title ?? 'Ketersediaan Ruangan' }} | {{ config('app.name', 'Smart Space') }}</title>
 
         <!-- Google Fonts: Bricolage Grotesque & Hanken Grotesk -->
         <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,11 +19,11 @@
         <header class="sticky top-0 z-30 border-b border-line bg-surface/95 px-4 backdrop-blur-xs sm:px-6 lg:px-8">
             <div class="mx-auto flex max-w-5xl items-center justify-between gap-4 py-3 sm:py-4">
                 <a href="{{ route('mahasiswa.home') }}" class="flex items-center gap-2.5">
-                    <span class="flex h-9 w-9 items-center justify-center rounded-[8px] bg-primary text-surface font-display text-base font-bold shadow-xs">
+                    <span class="flex h-9 w-9 items-center justify-center rounded-[8px] bg-primary text-surface font-display text-base font-semibold shadow-xs">
                         S
                     </span>
                     <div>
-                        <span class="font-display text-base font-bold text-ink block leading-none">Smart Space</span>
+                        <span class="font-display text-base font-semibold text-ink block leading-none">Smart Space</span>
                         <span class="text-[11px] font-medium text-primary/70">Ketersediaan Ruangan</span>
                     </div>
                 </a>

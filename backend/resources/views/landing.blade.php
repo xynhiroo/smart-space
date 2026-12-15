@@ -17,11 +17,11 @@
         <header class="sticky top-0 z-40 border-b border-line bg-surface/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
             <div class="mx-auto flex max-w-6xl items-center justify-between py-4">
                 <a href="{{ url('/') }}" class="flex items-center gap-3">
-                    <span class="flex h-10 w-10 items-center justify-center rounded-[8px] bg-ink text-surface font-display text-lg font-bold shadow-xs">
+                    <span class="flex h-10 w-10 items-center justify-center rounded-[8px] bg-ink text-surface font-display text-lg font-semibold shadow-xs">
                         S
                     </span>
                     <div>
-                        <span class="font-display text-lg font-bold tracking-tight text-ink block leading-none">Smart Space</span>
+                        <span class="font-display text-lg font-semibold tracking-tight text-ink block leading-none">Smart Space</span>
                         <span class="text-[11px] font-medium text-primary/70">Politeknik Negeri Batam</span>
                     </div>
                 </a>
@@ -57,7 +57,7 @@
                             </h1>
 
                             <p class="text-base text-primary/80 sm:text-lg max-w-2xl mx-auto lg:mx-0">
-                                Smart Space menghubungkan data jadwal resmi dengan sensor kehadiran ruangan. Menghadirkan transparansi pemakaian ruang, deteksi sesi kosong, dan analisis efisiensi fasilitas secara objektif.
+                                Smart Space membandingkan jadwal resmi ruang dengan data okupansi untuk menunjukkan ruang mana yang dipakai sesuai jadwal, kosong, atau dipakai di luar jadwal. Data okupansi pada versi ini adalah simulasi.
                             </p>
 
                             <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
@@ -98,32 +98,32 @@
                         {{-- Mockup Visual Cards --}}
                         <div class="lg:col-span-5">
                             <div class="relative rounded-[16px] border border-line bg-surface p-6 shadow-[var(--shadow-modal)] space-y-4">
-                                <div class="flex items-center justify-between border-b border-line pb-3">
-                                    <span class="font-display text-sm font-semibold text-ink">Status Ruangan Terkini</span>
-                                    <span class="rounded-[4px] bg-ok-bg px-2 py-0.5 text-xs font-medium text-ok-text">Pemantauan Terkini</span>
+                                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+                                    <span class="font-display text-sm font-semibold text-ink">Status Ruangan</span>
+                                    <span class="rounded-[4px] border border-gold bg-gold/45 px-2 py-0.5 text-xs font-medium text-ink">Contoh ilustrasi, data simulasi</span>
                                 </div>
 
                                 <div class="space-y-3">
                                     <div class="rounded-[8px] border border-line bg-paper/60 p-3.5 flex items-center justify-between">
                                         <div>
-                                            <p class="font-semibold text-sm text-ink">Lab RPL (TA 201)</p>
-                                            <p class="text-xs text-primary/70">08.00 - 11.40 &bull; Pemrograman Web</p>
+                                            <p class="font-semibold text-sm text-ink">GU 701</p>
+                                            <p class="text-xs text-primary/70 tabular-nums">08.00 - 11.40 &bull; Pemrograman Web</p>
                                         </div>
                                         <x-status-badge status="sesuai_jadwal" size="sm" />
                                     </div>
 
                                     <div class="rounded-[8px] border border-line bg-paper/60 p-3.5 flex items-center justify-between">
                                         <div>
-                                            <p class="font-semibold text-sm text-ink">Lab Jaringan (TA 202)</p>
-                                            <p class="text-xs text-primary/70">13.00 - 16.40 &bull; Jaringan Komputer</p>
+                                            <p class="font-semibold text-sm text-ink">TA 10.3</p>
+                                            <p class="text-xs text-primary/70 tabular-nums">13.00 - 16.40 &bull; Jaringan Komputer</p>
                                         </div>
                                         <x-status-badge status="kosong_meski_terjadwal" size="sm" />
                                     </div>
 
                                     <div class="rounded-[8px] border border-line bg-paper/60 p-3.5 flex items-center justify-between">
                                         <div>
-                                            <p class="font-semibold text-sm text-ink">Open Space Lantai 2</p>
-                                            <p class="text-xs text-primary/70">Di luar jam kuliah resmi</p>
+                                            <p class="font-semibold text-sm text-ink">TA 11.5A</p>
+                                            <p class="text-xs text-primary/70">Di luar jadwal kuliah resmi</p>
                                         </div>
                                         <x-status-badge status="dipakai_di_luar_jadwal" size="sm" />
                                     </div>
@@ -157,19 +157,19 @@
                             </div>
                             <h3 class="font-display text-lg font-semibold text-ink">Sistem Pakar Otomatis</h3>
                             <p class="text-xs text-primary/80 leading-relaxed">
-                                Logika inferensi deterministik mengelompokkan status pemakaian ruang ke dalam 3 kelas standar dengan penjelasan logis (*explanation facility*).
+                                Aturan inferensi mengelompokkan status pemakaian ruang ke dalam 3 kelas standar dengan penjelasan alasan klasifikasi.
                             </p>
                         </div>
 
                         <div class="rounded-[12px] border border-line bg-paper/50 p-6 space-y-3">
                             <div class="rounded-[8px] bg-warn-bg p-3 text-warn-text w-fit">
-                                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                                 </svg>
                             </div>
-                            <h3 class="font-display text-lg font-semibold text-ink">Prediksi Risiko Kosong</h3>
+                            <h3 class="font-display text-lg font-semibold text-ink">Kesimpulan Analisis Otomatis</h3>
                             <p class="text-xs text-primary/80 leading-relaxed">
-                                Model Machine Learning memberikan peringatan dini sesi berisiko tidak digunakan, memungkinkan pengalihan ruangan secara cepat.
+                                Ringkasan tingkat utilisasi ruangan dan daftar pemakaian di luar jadwal tersaji di dashboard beserta pencocokan data peminjaman PENRU.
                             </p>
                         </div>
 

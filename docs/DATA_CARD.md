@@ -167,3 +167,22 @@ Sesuai ketentuan isolasi pengujian, dataset test dibangkitkan secara independen 
 3. **Ground Truth Berbasis Definisi Tetap**: Label `status_benar` diturunkan secara deterministik dari definisi operasional DATA_CONTRACT Bagian 7.3 dan 7.4 (ambang batas bawaan 20 menit untuk sesi setelah persetujuan Manajer Proyek 30 November 2026, dan 30 menit untuk episode), bukan observasi fisik mata manusia.
 4. **Kerentanan Ambang Batas Awal 10 Menit terhadap Noise (Teruji di SS1-12)**:
    Dengan adanya noise salah deteksi 1% dan missing slot 2%, ambang awal 10 menit membuat sesi yang sebenarnya kosong terisi 1 slot (10 menit) akibat noise positif tunggal, sehingga terklasifikasi sebagai `sesuai_jadwal`. Temuan ini dikonfirmasi pada validasi SS1-12 dan dimitigasi dengan menaikkan ambang bawaan menjadi 20 menit (disetujui Manajer Proyek 30 November 2026).
+
+---
+
+## 8. Spesifikasi Data Riil TA 2025/2026 (TU & PENRU) dan Mitigasi Plan B
+
+Menindaklanjuti hasil bimbingan Manajer Proyek (8 Desember 2026, PRD v1.3), evaluasi AI ditingkatkan untuk mendukung data riil Tahun Akademik 2025/2026 sebagai pelengkap dataset simulasi:
+
+1. **Sumber Data Riil**:
+   - **Rekap Absensi Perkuliahan TU (TA 2025/2026)**: Catatan kehadiran perkuliahan per sesi dan ruangan sebagai bukti okupansi riil perkuliahan terjadwal.
+   - **Data Peminjaman Ruangan PENRU (TA 2025/2026)**: Catatan peminjaman ruangan resmi di luar jadwal kuliah reguler maupun pengganti untuk memperkaya identifikasi kategori `dipakai_di_luar_jadwal` dan skenario ruang dipinjam kegiatan lain.
+2. **Anonimisasi dan Kepatuhan Privasi (NFR-04 / UU PDP)**:
+   - Seluruh kolom identitas individu (**NIM** dan **nama mahasiswa**) wajib dihapus pada tahap *cleaning* sebelum data masuk ke pipeline evaluasi. Data hasil proses hanya menyimpan agregat keterisian ruang dan waktu sesi.
+3. **Kebijakan Penyimpanan & Git Ignore**:
+   - Berkas CSV data riil maupun hasil *reprocessing* **dilarang** dimasukkan ke repositori Git. Direktori `ai-service/data/` tetap diabaikan melalui `.gitignore`.
+4. **Pemetaan ke Skema Evaluasi**:
+   - Skrip adaptor memproses ulang (*reprocessing*) data TU dan PENRU ke skema *ground truth* yang sama persis dengan dataset simulasi (`tanggal`, `room_id`, `schedule_id`, `waktu_mulai`, `waktu_selesai`, `status_benar`, `penyebab`) serta slot `occupancy_logs` 10 menit.
+   - Pembagian set evaluasi dilakukan secara kronologis antar semester: **Ganjil TA 2025/2026** sebagai set latih (*train*) dan **Genap TA 2025/2026** sebagai set uji (*test*).
+5. **Aturan Mitigasi Plan B (Batas Go/No-Go: 16 Desember 2026)**:
+   - Apabila data riil TU dan PENRU belum diterima hingga **16 Desember 2026**, proyek tetap melakukan rilis sesuai jadwal menggunakan arsitektur modular dengan dataset simulasi (`dev` seed `1001` dan `test` seed `2002`).

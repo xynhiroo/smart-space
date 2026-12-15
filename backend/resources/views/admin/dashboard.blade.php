@@ -9,12 +9,34 @@
             reclassifying: false,
             initialLoading: false,
             indicatorStyle: 'opacity: 0;',
+            highlightedRoomId: {{ $sorotRuang ? (int) $sorotRuang : 'null' }},
+            highlightTimer: null,
+            matrixScrollHint: true,
             init() {
                 if (!window.smartReducedMotion?.()) {
                     this.initialLoading = true;
                     setTimeout(() => { this.initialLoading = false; }, 280);
                 }
-                this.$nextTick(() => this.moveIndicator());
+                this.$nextTick(() => {
+                    this.moveIndicator();
+                    if (this.highlightedRoomId) {
+                        this.scrollToMatriks(this.highlightedRoomId);
+                    }
+                });
+            },
+            scrollToMatriks(roomId) {
+                if (this.highlightTimer) clearTimeout(this.highlightTimer);
+                this.highlightedRoomId = roomId;
+                const matriksEl = document.getElementById('matriks-jalur-waktu');
+                if (matriksEl) {
+                    matriksEl.scrollIntoView({
+                        behavior: window.smartReducedMotion?.() ? 'auto' : 'smooth',
+                        block: 'center',
+                    });
+                }
+                this.highlightTimer = setTimeout(() => {
+                    this.highlightedRoomId = null;
+                }, 2500);
             },
             moveIndicator() {
                 const container = this.$refs.filterTabs;
@@ -39,6 +61,11 @@
                         </svg>
                         <span>Data simulasi</span>
                     </span>
+                    @if ($terakhirDiperbarui)
+                        <span class="text-xs text-muted tabular-nums">
+                            Diperbarui {{ \Carbon\Carbon::parse($terakhirDiperbarui)->timezone('Asia/Jakarta')->locale('id')->isoFormat('D MMM YYYY, HH.mm') }} WIB
+                        </span>
+                    @endif
                 </div>
                 <p class="text-sm text-muted max-w-2xl">
                     Selamat datang, <span class="font-semibold text-ink">{{ auth('admin')->user()?->nama ?? 'Admin' }}</span>. Evaluasi pemanfaatan ruang kuliah dan laboratorium berdasarkan hasil sistem pakar terhadap jadwal akademik resmi.
@@ -331,11 +358,21 @@
                         </div>
                     </div>
 
+                    <p
+                        class="md:hidden text-xs text-muted transition-opacity duration-200"
+                        :class="matrixScrollHint ? 'opacity-100' : 'opacity-0 pointer-events-none'"
+                        aria-hidden="true"
+                    >
+                        Geser tabel ke samping untuk melihat pukul 07.00–22.00 WIB &rarr;
+                    </p>
+
                     <div
+                        id="matriks-jalur-waktu"
                         tabindex="0"
                         role="region"
                         aria-labelledby="heading-matriks"
-                        class="overflow-x-auto rounded-[8px] border border-line focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        @scroll.passive="if ($el.scrollLeft > 8) matrixScrollHint = false"
+                        class="overflow-x-auto rounded-[8px] border border-line focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250]"
                     >
                         <div
                             class="grid min-w-max divide-y divide-line text-xs"
@@ -356,8 +393,11 @@
 
                             {{-- Baris Ruangan --}}
                             @foreach ($matriksBaris as $baris)
-                                <div class="contents">
-                                    <div class="sticky left-0 z-10 border-r border-line bg-surface px-3.5 py-2.5 flex flex-col justify-center">
+                                <div class="contents" data-room-row="{{ $baris['room_id'] }}">
+                                    <div
+                                        :class="highlightedRoomId === {{ (int) $baris['room_id'] }} ? 'bg-[#E0C58F]/25 ring-2 ring-inset ring-[#E0C58F]' : 'bg-surface'"
+                                        class="sticky left-0 z-10 border-r border-line px-3.5 py-2.5 flex flex-col justify-center transition-colors duration-300"
+                                    >
                                         <span class="font-semibold text-ink">{{ $baris['nama_ruangan'] }}</span>
                                         @if ($baris['lokasi'])
                                             <span class="text-[11px] text-muted">{{ $baris['lokasi'] }}</span>
@@ -369,7 +409,8 @@
                                             $sel = $baris['cells'][$tgl['date']] ?? ['status' => 'tanpa_sesi', 'count' => 0, 'detail' => 'Tidak ada sesi'];
                                         @endphp
                                         <div
-                                            class="flex items-center justify-center border-r border-line/70 last:border-r-0 px-2 py-2 bg-surface min-h-[44px]"
+                                            :class="highlightedRoomId === {{ (int) $baris['room_id'] }} ? 'bg-[#E0C58F]/20' : 'bg-surface'"
+                                            class="flex items-center justify-center border-r border-line/70 last:border-r-0 px-2 py-2 min-h-[44px] transition-colors duration-300"
                                             title="{{ $sel['detail'] }}"
                                         >
                                             @if (in_array($sel['status'], \App\Support\StatusRuangan::semua(), true))
@@ -540,8 +581,14 @@
                                 </p>
                             </div>
                         @else
+                            @php
+                                $tanggalMatriksAktif = collect($matriksTanggal)->pluck('date')->all();
+                            @endphp
                             <div class="space-y-3 max-h-[420px] overflow-y-auto pr-1">
                                 @foreach ($episodeLuarJadwal as $idx => $ep)
+                                    @php
+                                        $adaDiMatriks = in_array($ep['tanggal'], $tanggalMatriksAktif, true);
+                                    @endphp
                                     <article
                                         x-data="{ expanded: {{ $idx === 0 ? 'true' : 'false' }} }"
                                         class="rounded-[8px] border border-bad-text/25 bg-paper/60 transition-colors hover:border-bad-text/45"
@@ -599,6 +646,27 @@
                                                             <span>Tidak tercatat di PENRU (penggunaan tanpa peminjaman)</span>
                                                         </div>
                                                     @endif
+
+                                                    <div class="pt-1">
+                                                        @if ($adaDiMatriks)
+                                                            <button
+                                                                type="button"
+                                                                @click="scrollToMatriks({{ (int) $ep['room_id'] }})"
+                                                                class="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink transition hover:border-[#112250] hover:bg-paper focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250]"
+                                                            >
+                                                                <span>Lihat di Matriks</span>
+                                                                <span aria-hidden="true">&uarr;</span>
+                                                            </button>
+                                                        @else
+                                                            <a
+                                                                href="{{ route('admin.dashboard', ['periode' => 'kustom', 'tanggal_mulai' => $ep['tanggal'], 'tanggal_selesai' => $ep['tanggal'], 'tanggal_matriks' => $ep['tanggal'], 'sorot_ruang' => $ep['room_id']]) }}"
+                                                                class="inline-flex min-h-[44px] items-center gap-1.5 rounded-[6px] border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink transition hover:border-[#112250] hover:bg-paper focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250]"
+                                                            >
+                                                                <span>Lihat di Matriks</span>
+                                                                <span aria-hidden="true">&rarr;</span>
+                                                            </a>
+                                                        @endif
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>

@@ -198,8 +198,8 @@
                                 <label for="berkas_xlsx" class="block text-sm font-semibold text-ink">
                                     Pilih atau seret berkas jadwal (.xlsx) ke sini
                                 </label>
-                                <p class="text-xs text-muted mt-0.5">
-                                    Jam operasional 07:00–23:00, kelipatan 10 menit, maksimal 2 MB.
+                                <p class="text-xs text-muted mt-0.5 leading-relaxed">
+                                    Gunakan penulisan hari <code class="font-mono text-ink">Jum'at</code> memakai tanda petik, jam kelipatan <span class="tabular-nums font-medium text-ink">10</span> menit dalam rentang <span class="tabular-nums font-medium text-ink">07.00–23.00</span> WIB, serta tidak melewati jeda <span class="tabular-nums font-medium text-ink">17.00–17.10</span> WIB (maksimal 2 MB).
                                 </p>
                             </div>
                             <a
@@ -320,7 +320,7 @@
                                                     {{ $badgeLabel }}
                                                 </span>
                                             </td>
-                                            <td class="px-3 py-2.5 text-ink/80">{{ $baris['pesan'] }}</td>
+                                            <td class="px-3 py-2.5 text-ink font-medium">{{ $baris['pesan'] }}</td>
                                         </tr>
                                     @endforeach
                                 </tbody>

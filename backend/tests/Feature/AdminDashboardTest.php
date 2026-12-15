@@ -374,6 +374,34 @@ class AdminDashboardTest extends TestCase
             ->assertSee('Tinggi (76–100%)');
     }
 
+    public function test_dashboard_displays_last_updated_timestamp_and_matrix_room_highlight(): void
+    {
+        $this->insertClassificationRow([
+            'room_id' => $this->roomB->id,
+            'schedule_id' => null,
+            'tanggal' => '2026-10-06',
+            'waktu_mulai' => '19:00:00',
+            'waktu_selesai' => '20:00:00',
+            'status' => 'dipakai_di_luar_jadwal',
+            'menit_terjadwal' => 0,
+            'menit_terpakai' => 60,
+            'utilisasi_pct' => null,
+            'rule_id' => 'R3',
+            'penjelasan' => 'Terdeteksi pemakaian 60 menit di luar jadwal resmi.',
+            'computed_at' => Carbon::create(2026, 10, 6, 20, 15, 0, 'Asia/Jakarta'),
+        ]);
+
+        $response = $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.dashboard', ['sorot_ruang' => $this->roomB->id]))
+            ->assertOk();
+
+        $response->assertSee('Diperbarui')
+            ->assertSee('WIB')
+            ->assertSee('Lihat di Matriks')
+            ->assertSee('highlightedRoomId: ' . $this->roomB->id, false)
+            ->assertSee('Panduan Cepat Smart Space');
+    }
+
     /**
      * Helper untuk menyisipkan baris uji pada tabel read-only classification_results.
      *

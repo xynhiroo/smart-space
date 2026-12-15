@@ -56,6 +56,8 @@ class DashboardController extends Controller
             ? round(($ringkasan[StatusRuangan::KOSONG_MESKI_TERJADWAL] * 100) / $ringkasan['total_sesi'], 1)
             : 0.0;
 
+        $sorotRuang = $request->query('sorot_ruang');
+
         return view('admin.dashboard', [
             'periodeAktif' => $periodeParam,
             'tanggalMulai' => $tanggalMulai,
@@ -71,6 +73,9 @@ class DashboardController extends Controller
             'episodeLuarJadwal' => $data['episodeLuarJadwal'],
             'insight' => $data['insight'],
             'terakhirKomputasi' => $data['terakhirKomputasi'],
+            'terakhirDiperbarui' => $data['terakhirKomputasi'],
+            'sorotRuang' => $sorotRuang !== null && is_numeric($sorotRuang) ? (int) $sorotRuang : null,
+            'tanggalMatriks' => $request->query('tanggal_matriks'),
             'hasData' => $ringkasan['total_sesi'] > 0,
         ]);
     }

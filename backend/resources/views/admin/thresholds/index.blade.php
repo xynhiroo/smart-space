@@ -23,11 +23,22 @@
             initialLoading: false,
             undoHighlight: false,
             prevValues: null,
+            pendingHref: '',
             init() {
                 if (!window.smartReducedMotion?.()) {
                     this.initialLoading = true;
                     setTimeout(() => { this.initialLoading = false; }, 260);
                 }
+                document.addEventListener('click', (event) => {
+                    if (!this.isEdited || this.saving) return;
+                    const link = event.target.closest('aside a[href], header a[href]');
+                    if (!link) return;
+                    const href = link.getAttribute('href') || '';
+                    if (!href || href.startsWith('#')) return;
+                    event.preventDefault();
+                    this.pendingHref = link.href;
+                    document.getElementById('confirm-leave-thresholds')?.showModal();
+                });
             },
             get isEdited() {
                 return Number(this.emptyMin) !== this.initialEmptyMin
@@ -390,7 +401,7 @@
                     type="submit"
                     variant="primary"
                     size="md"
-                    ::disabled="saving"
+                    ::disabled="saving || rangeInvalid"
                 >
                     <span x-show="!saving">Simpan Perubahan</span>
                     <span x-show="saving" style="display: none;" class="inline-flex items-center gap-2">
@@ -414,5 +425,45 @@
             cancelLabel="Batal"
             onConfirm="window.dispatchEvent(new CustomEvent('restore-threshold-defaults'))"
         />
+
+        {{-- Dialog Konfirmasi Tinggalkan Halaman Saat Ada Perubahan Belum Disimpan --}}
+        <dialog
+            id="confirm-leave-thresholds"
+            aria-labelledby="confirm-leave-thresholds-title"
+            aria-describedby="confirm-leave-thresholds-desc"
+            class="w-full max-w-md p-0 rounded-[12px] border border-line bg-surface text-ink shadow-[var(--shadow-modal)] focus:outline-none"
+        >
+            <div class="h-0.5 w-full bg-[#E0C58F]" aria-hidden="true"></div>
+            <div class="p-6 space-y-4">
+                <div class="space-y-1.5">
+                    <h3 id="confirm-leave-thresholds-title" class="font-display text-lg font-semibold text-ink">
+                        Perubahan Belum Disimpan
+                    </h3>
+                    <p id="confirm-leave-thresholds-desc" class="text-sm text-muted">
+                        Yakin ingin meninggalkan halaman ini tanpa menyimpan? Perubahan nilai ambang batas yang belum disimpan akan hilang.
+                    </p>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-4 border-t border-line">
+                    <x-button
+                        type="button"
+                        variant="primary"
+                        size="md"
+                        autofocus
+                        onclick="document.getElementById('confirm-leave-thresholds').close()"
+                    >
+                        Tetap di Halaman
+                    </x-button>
+                    <x-button
+                        type="button"
+                        variant="secondary"
+                        size="md"
+                        @click="document.getElementById('confirm-leave-thresholds').close(); if (pendingHref) window.location.href = pendingHref;"
+                    >
+                        Tinggalkan Halaman
+                    </x-button>
+                </div>
+            </div>
+        </dialog>
     </div>
 @endsection

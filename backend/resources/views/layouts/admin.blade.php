@@ -215,6 +215,16 @@
                             {{ $title ?? 'Smart Space Admin' }}
                         </h1>
                     </div>
+
+                    <button
+                        type="button"
+                        onclick="document.getElementById('admin-quick-guide-dialog').showModal()"
+                        aria-label="Buka panduan singkat sistem"
+                        title="Panduan Cepat Smart Space"
+                        class="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-line bg-paper text-sm font-semibold text-[#112250] transition hover:border-[#112250] hover:bg-[#E0C58F]/35 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250]"
+                    >
+                        ?
+                    </button>
                 </header>
 
                 {{-- Page Main Content --}}
@@ -225,6 +235,39 @@
                 </main>
             </div>
         </div>
+
+        {{-- Modal Panduan Cepat Smart Space (?) --}}
+        <x-modal id="admin-quick-guide-dialog" title="Panduan Cepat Smart Space" maxWidth="xl">
+            <div class="divide-y divide-line text-sm">
+                <section class="pb-4 space-y-2">
+                    <h3 class="font-display text-sm font-semibold text-ink">1. Arti Tiga Status Klasifikasi</h3>
+                    <ul class="space-y-1.5 text-xs text-muted leading-relaxed">
+                        <li><strong class="font-mono text-ink">R01</strong> &middot; <strong class="text-ok-text">Sesuai Jadwal:</strong> Ruang terjadwal resmi dan terisi memenuhi ambang minimal sesi.</li>
+                        <li><strong class="font-mono text-ink">R02</strong> &middot; <strong class="text-warn-text">Kosong Meski Terjadwal:</strong> Ruang terjadwal namun okupansinya berada di bawah ambang minimal.</li>
+                        <li><strong class="font-mono text-ink">R03</strong> &middot; <strong class="text-bad-text">Dipakai di Luar Jadwal:</strong> Ruang terisi tanpa jadwal kuliah aktif dan perlu ditinjau terhadap data PENRU.</li>
+                    </ul>
+                </section>
+
+                <section class="py-4 space-y-2">
+                    <h3 class="font-display text-sm font-semibold text-ink">2. Skala Utilisasi &amp; Data Simulasi</h3>
+                    <p class="text-xs text-muted leading-relaxed tabular-nums">
+                        Kategori utilisasi dibagi menjadi <strong class="text-bad-text">Rendah (0–40%)</strong>, <strong class="text-warn-text">Sedang (41–80%)</strong>, dan <strong class="text-ok-text">Tinggi (81–100%)</strong>. Data okupansi menggunakan simulasi biner per slot 10 menit untuk menguji analitik kesesuaian jadwal.
+                    </p>
+                </section>
+
+                <section class="pt-4 space-y-2">
+                    <h3 class="font-display text-sm font-semibold text-ink">3. Aturan Akses Ruang Kampus</h3>
+                    <p class="text-xs text-muted leading-relaxed">
+                        Ruang <em class="not-italic font-medium text-ink">open-space</em> (<span class="tabular-nums font-medium text-ink">GU 701</span>, <span class="tabular-nums font-medium text-ink">GU 705</span>, <span class="tabular-nums font-medium text-ink">GU 707</span>) dapat diakses untuk belajar mandiri sesuai ketersediaan, sedangkan ruang kelas dan laboratorium reguler memerlukan pencatatan peminjaman melalui PENRU atau Tata Usaha (TU).
+                    </p>
+                </section>
+            </div>
+            <x-slot:footer>
+                <x-button type="button" variant="primary" size="md" onclick="document.getElementById('admin-quick-guide-dialog').close()">
+                    Tutup Panduan
+                </x-button>
+            </x-slot:footer>
+        </x-modal>
 
         {{-- Toast notification flash --}}
         <x-toast />

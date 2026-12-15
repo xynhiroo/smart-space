@@ -16,6 +16,16 @@ class AnalitikService
     public const KATEGORI_SEDANG = 'sedang';
     public const KATEGORI_TINGGI = 'tinggi';
 
+    public function __construct(
+        private ?PenruService $penruService = null,
+    ) {
+    }
+
+    private function penru(): PenruService
+    {
+        return $this->penruService ??= app(PenruService::class);
+    }
+
     /**
      * Mengambil ambang batas utilisasi (utilization_low_max dan utilization_medium_max)
      * dari tabel threshold_settings secara dinamis.
@@ -374,11 +384,18 @@ class AnalitikService
             ->values()
             ->map(function (object $row) use ($roomsById): array {
                 $room = $roomsById->get($row->room_id);
+                $namaRuangan = $room?->nama_ruangan ?? "Ruang #{$row->room_id}";
                 $tanggalFormatted = Carbon::parse($row->tanggal)->locale('id')->isoFormat('D MMM YYYY');
+                $penruMatch = $this->penru()->cariPeminjamanSah(
+                    $namaRuangan,
+                    (string) $row->tanggal,
+                    (string) $row->waktu_mulai,
+                    (string) $row->waktu_selesai
+                );
 
                 return [
                     'room_id' => $row->room_id,
-                    'nama_ruangan' => $room?->nama_ruangan ?? "Ruang #{$row->room_id}",
+                    'nama_ruangan' => $namaRuangan,
                     'lokasi' => $room?->lokasi,
                     'tanggal' => $row->tanggal,
                     'tanggal_label' => $tanggalFormatted,
@@ -387,6 +404,7 @@ class AnalitikService
                     'durasi_menit' => (int) $row->menit_terpakai,
                     'rule_id' => $row->rule_id,
                     'penjelasan' => $row->penjelasan,
+                    'penru' => $penruMatch,
                 ];
             })
             ->all();

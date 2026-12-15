@@ -143,8 +143,8 @@ class AdminDashboardTest extends TestCase
 
         // Label wajib & tanpa prediksi risiko ML
         $response->assertSee('Data simulasi')
-            ->assertSee('Jalur Waktu Matriks per Ruang per Hari')
-            ->assertSee('Utilisasi per Ruang')
+            ->assertSee('Jalur Waktu Matriks per Ruangan per Hari')
+            ->assertSee('Utilisasi per Ruangan')
             ->assertSee('Perlu Ditinjau')
             ->assertSee('Kesimpulan Analisis')
             ->assertSee('Cara Membaca Hasil')

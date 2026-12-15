@@ -4,7 +4,7 @@
 
 Platform analitik pemanfaatan dan utilisasi ruang kelas/lab berbasis arsitektur **Hybrid**:
 - **Backend Utama**: Laravel (REST API, CRUD Master Data Ruangan, Jadwal, Threshold, dan Autentikasi Multi-Guard).
-- **AI & Analytics Engine**: Python FastAPI (Rule engine klasifikasi okupansi, generator data dummy sensor, analisis utilisasi).
+- **AI & Analytics Engine**: Python FastAPI (Rule engine klasifikasi okupansi, generator data okupansi simulasi, analisis utilisasi).
 - **Database**: MySQL (Shared database untuk kedua service).
 
 ---

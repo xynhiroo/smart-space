@@ -27,7 +27,7 @@ Generator dummy -> occupancy_logs (slot 10 menit) -> Sistem pakar (aturan + amba
 | No | Hal | Keputusan |
 |---|---|---|
 | 1 | Penilaian ATS | Dianggap menilai AI yang sudah berjalan; hasil dimaksimalkan (lihat bagian 1) |
-| 2 | Definisi "kosong meski terjadwal" | Sesi dinilai setelah jam terjadwal berakhir. Kosong bila menit terisi < `empty_min_occupied_minutes` (awal 10 menit). Nilai awal adalah asumsi tim dan dapat diubah Admin |
+| 2 | Definisi "kosong meski terjadwal" | Sesi dinilai setelah jam terjadwal berakhir. Kosong bila menit terisi < `empty_min_occupied_minutes` (awal 10 menit; kini 20 menit, disetujui manpro 30 Nov 2026). Nilai awal adalah asumsi tim dan dapat diubah Admin |
 | 3 | Ruang terjadwal kosong yang dipinjam lewat TU | Tidak menambah kategori status (sesuai FR-13). Tanpa data PENRU, pemakaian seperti itu tampak sebagai terisi. Dicatat sebagai keterbatasan, disimulasikan di generator, dan penjelasan status kosong menyebut ruang berpotensi dimanfaatkan lewat peminjaman di TU (informasi saja, bukan booking) |
 | 4 | Pemakaian di luar jadwal | Ditandai bila episode okupansi di luar jadwal berdurasi >= `outside_schedule_min_minutes` (awal 30 menit), agar noise sensor tidak membanjiri Admin. Asumsi tim |
 | 5 | Granularitas `classification_results` | Satu baris per ruang per sesi per tanggal; episode di luar jadwal menjadi baris dengan `schedule_id` kosong; utilisasi periode dihitung saat query |

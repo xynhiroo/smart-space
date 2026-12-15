@@ -50,7 +50,7 @@
         value="{{ old('mata_kuliah', $schedule?->mata_kuliah) }}"
         maxlength="255"
         required
-        placeholder="Contoh: Mata Kuliah Uji"
+        placeholder="Contoh: Pemrograman Web"
     />
 
     <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">

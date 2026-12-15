@@ -13,6 +13,7 @@ Route::middleware('guest:mahasiswa')->group(function (): void {
 
 Route::middleware(['auth:mahasiswa', 'prevent-back-history'])->group(function (): void {
     Route::get('/ruangan', [RuanganController::class, 'index'])->name('mahasiswa.home');
+    Route::get('/ruangan/daftar', [RuanganController::class, 'daftar'])->name('mahasiswa.ruangan.daftar');
 
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('mahasiswa.logout');
 });

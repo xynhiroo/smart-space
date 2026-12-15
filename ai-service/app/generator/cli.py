@@ -67,6 +67,12 @@ def parse_args(args: Sequence[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="Izinkan penulisan ke database di luar daftar dev/test (bypass pengaman aktif).",
     )
+    parser.add_argument(
+        "--database",
+        type=str,
+        default=None,
+        help="Override nama database target (misal: smart_space untuk deployment).",
+    )
 
     return parser.parse_args(args)
 
@@ -95,6 +101,7 @@ def run_generator(args: argparse.Namespace) -> int:
         db_url, active_db = resolve_database_url(
             target_set=args.set,
             allow_any_database=args.allow_any_database,
+            override_db_name=args.database,
         )
     except ValueError as e:
         print(f"Error Konfigurasi Database: {e}", file=sys.stderr)

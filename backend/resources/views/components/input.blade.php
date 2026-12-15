@@ -22,7 +22,7 @@
     if ($helper) $describedBy[] = $helperId;
     $ariaDescribedBy = !empty($describedBy) ? implode(' ', $describedBy) : null;
 
-    $baseClasses = 'block w-full min-h-[44px] rounded-[8px] border bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-primary/50 transition duration-150 focus:outline-none focus:ring-2 disabled:bg-paper disabled:text-ink/50 disabled:cursor-not-allowed';
+    $baseClasses = 'block w-full min-h-[44px] rounded-[8px] border bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-muted transition duration-150 focus:outline-none focus:ring-2 disabled:bg-paper disabled:text-muted disabled:cursor-not-allowed';
     $stateClasses = $hasError
         ? 'border-error text-error focus:border-error focus:ring-error/20'
         : 'border-line focus:border-primary focus:ring-primary/20';
@@ -57,7 +57,7 @@
     </div>
 
     @if ($helper)
-        <p id="{{ $helperId }}" class="text-xs text-primary/80">{{ $helper }}</p>
+        <p id="{{ $helperId }}" class="text-xs text-muted">{{ $helper }}</p>
     @endif
 
     @if ($showError && $hasError)

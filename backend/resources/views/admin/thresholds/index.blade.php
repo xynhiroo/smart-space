@@ -20,6 +20,26 @@
             lowMax: {{ $lowMaxValue }},
             mediumMax: {{ $mediumMaxValue }},
             saving: false,
+            initialLoading: false,
+            undoHighlight: false,
+            prevValues: null,
+            pendingHref: '',
+            init() {
+                if (!window.smartReducedMotion?.()) {
+                    this.initialLoading = true;
+                    setTimeout(() => { this.initialLoading = false; }, 260);
+                }
+                document.addEventListener('click', (event) => {
+                    if (!this.isEdited || this.saving) return;
+                    const link = event.target.closest('aside a[href], header a[href]');
+                    if (!link) return;
+                    const href = link.getAttribute('href') || '';
+                    if (!href || href.startsWith('#')) return;
+                    event.preventDefault();
+                    this.pendingHref = link.href;
+                    document.getElementById('confirm-leave-thresholds')?.showModal();
+                });
+            },
             get isEdited() {
                 return Number(this.emptyMin) !== this.initialEmptyMin
                     || Number(this.outsideMin) !== this.initialOutsideMin
@@ -27,10 +47,40 @@
                     || Number(this.mediumMax) !== this.initialMediumMax;
             },
             restoreDefaults() {
+                this.prevValues = {
+                    emptyMin: this.emptyMin,
+                    outsideMin: this.outsideMin,
+                    lowMax: this.lowMax,
+                    mediumMax: this.mediumMax,
+                };
                 this.emptyMin = {{ $defaults['empty_min_occupied_minutes'] }};
                 this.outsideMin = {{ $defaults['outside_schedule_min_minutes'] }};
                 this.lowMax = {{ $defaults['utilization_low_max'] }};
                 this.mediumMax = {{ $defaults['utilization_medium_max'] }};
+                this.flashHighlight();
+                window.dispatchEvent(new CustomEvent('smart-toast', {
+                    detail: {
+                        type: 'warning',
+                        important: true,
+                        duration: 6000,
+                        message: 'Nilai acuan awal diterapkan pada formulir. Anda dapat membatalkan dalam 6 detik.',
+                        undoLabel: 'Batalkan (Undo)',
+                        undoEvent: 'undo-threshold-restore',
+                    },
+                }));
+            },
+            undoRestore() {
+                if (!this.prevValues) return;
+                this.emptyMin = this.prevValues.emptyMin;
+                this.outsideMin = this.prevValues.outsideMin;
+                this.lowMax = this.prevValues.lowMax;
+                this.mediumMax = this.prevValues.mediumMax;
+                this.prevValues = null;
+                this.flashHighlight();
+            },
+            flashHighlight() {
+                this.undoHighlight = true;
+                setTimeout(() => { this.undoHighlight = false; }, 900);
             },
             get mediumMin() {
                 const v = Number(this.lowMax);
@@ -45,6 +95,7 @@
             }
         }"
         @restore-threshold-defaults.window="restoreDefaults()"
+        @undo-threshold-restore.window="undoRestore()"
     >
         {{-- Header & Konteks Halaman --}}
         <div class="flex flex-col gap-3 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between">
@@ -52,13 +103,13 @@
                 <h1 class="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
                     Pengaturan Ambang Batas
                 </h1>
-                <p class="text-sm text-primary/85 max-w-2xl">
+                <p class="text-sm text-muted max-w-2xl">
                     Atur parameter sistem pakar untuk klasifikasi status sesi perkuliahan dan batas kategori utilisasi ruangan.
                 </p>
             </div>
 
             @if ($lastUpdated)
-                <p class="text-xs text-primary/80 text-left sm:text-right max-w-xs">
+                <p class="text-xs text-muted text-left sm:text-right max-w-xs">
                     Terakhir diperbarui
                     @if ($lastUpdatedBy)
                         oleh <strong class="font-semibold text-ink">{{ $lastUpdatedBy }}</strong>
@@ -72,7 +123,7 @@
         </div>
 
         {{-- Pemberitahuan Efek Perubahan --}}
-        <div class="rounded-[12px] border border-gold bg-gold/30 px-4 py-3.5 text-xs leading-relaxed text-ink">
+        <div class="border-l-4 border-[#E0C58F] bg-[#E0C58F]/18 px-4 py-3.5 text-xs leading-relaxed text-[#112250]">
             <strong class="font-semibold">Catatan:</strong> Menyimpan ambang batas baru tidak mengubah atau menghapus data historis klasifikasi yang sudah tersimpan. Jalankan ulang klasifikasi di <a href="{{ route('admin.dashboard') }}" class="font-semibold underline hover:text-primary">Dashboard Admin</a> bila ingin menghitung ulang hasil analisis dengan aturan baru.
         </div>
 
@@ -111,8 +162,15 @@
             </x-alert>
         @endif
 
+        {{-- Skeleton Shimmer singkat saat muat awal / simpan --}}
+        <div x-show="initialLoading || saving" style="display: none;" aria-live="polite" class="space-y-4">
+            <x-skeleton type="card" />
+            <x-skeleton type="card" />
+        </div>
+
         {{-- Form Konfigurasi Terstruktur --}}
         <form
+            x-show="!saving"
             method="POST"
             action="{{ route('admin.thresholds.update') }}"
             aria-labelledby="form-thresholds-heading"
@@ -124,11 +182,14 @@
             <h2 id="form-thresholds-heading" class="sr-only">Formulir Pengaturan Ambang Batas</h2>
 
             {{-- Kelompok 1: Ambang Klasifikasi Status Sesi (Menit) --}}
-            <fieldset class="rounded-[12px] border border-line bg-surface p-5 shadow-xs sm:p-6 space-y-5">
+            <fieldset
+                class="rounded-[12px] border border-line bg-surface p-5 sm:p-6 space-y-5 transition-all duration-300"
+                :class="undoHighlight ? 'ring-2 ring-[#E0C58F] border-[#112250]' : ''"
+            >
                 <legend class="px-2 font-display text-base font-semibold text-ink">
                     1. Ambang Klasifikasi Status Sesi (Menit)
                 </legend>
-                <p class="text-xs text-primary/80 -mt-2">
+                <p class="text-xs text-muted -mt-2">
                     Parameter durasi kelipatan 10 menit yang digunakan sistem pakar saat membandingkan estimasi okupansi dengan jadwal resmi ruangan.
                 </p>
 
@@ -155,9 +216,9 @@
                                 aria-describedby="{{ $errors->has('empty_min_occupied_minutes') ? 'empty_min_occupied_minutes-error empty_min_occupied_minutes-helper' : 'empty_min_occupied_minutes-helper' }}"
                                 class="block w-full min-h-[44px] rounded-[8px] border bg-surface px-3.5 py-2.5 pr-16 text-sm text-ink tabular-nums transition duration-150 focus:outline-none focus:ring-2 {{ $errors->has('empty_min_occupied_minutes') ? 'border-error text-error focus:border-error focus:ring-error/20' : 'border-line focus:border-primary focus:ring-primary/20' }}"
                             >
-                            <span class="pointer-events-none absolute right-3.5 text-xs font-medium text-primary/75">menit</span>
+                            <span class="pointer-events-none absolute right-3.5 text-xs font-medium text-muted">menit</span>
                         </div>
-                        <p id="empty_min_occupied_minutes-helper" class="text-xs text-primary/80 leading-relaxed">
+                        <p id="empty_min_occupied_minutes-helper" class="text-xs text-muted leading-relaxed">
                             Acuan awal sistem: <strong class="text-ink tabular-nums">{{ $defaults['empty_min_occupied_minutes'] }} menit</strong> (kelipatan <span class="tabular-nums">10</span>, rentang <span class="tabular-nums">10–120</span>; <em>asumsi tim, menunggu validasi manpro</em>). Sesi terjadwal dengan total durasi terisi di bawah angka ini ditandai sebagai <strong class="text-warn-text">Kosong Meski Terjadwal</strong>.
                         </p>
                         @error('empty_min_occupied_minutes')
@@ -189,9 +250,9 @@
                                 aria-describedby="{{ $errors->has('outside_schedule_min_minutes') ? 'outside_schedule_min_minutes-error outside_schedule_min_minutes-helper' : 'outside_schedule_min_minutes-helper' }}"
                                 class="block w-full min-h-[44px] rounded-[8px] border bg-surface px-3.5 py-2.5 pr-16 text-sm text-ink tabular-nums transition duration-150 focus:outline-none focus:ring-2 {{ $errors->has('outside_schedule_min_minutes') ? 'border-error text-error focus:border-error focus:ring-error/20' : 'border-line focus:border-primary focus:ring-primary/20' }}"
                             >
-                            <span class="pointer-events-none absolute right-3.5 text-xs font-medium text-primary/75">menit</span>
+                            <span class="pointer-events-none absolute right-3.5 text-xs font-medium text-muted">menit</span>
                         </div>
-                        <p id="outside_schedule_min_minutes-helper" class="text-xs text-primary/80 leading-relaxed">
+                        <p id="outside_schedule_min_minutes-helper" class="text-xs text-muted leading-relaxed">
                             Acuan awal sistem: <strong class="text-ink tabular-nums">{{ $defaults['outside_schedule_min_minutes'] }} menit</strong> (kelipatan <span class="tabular-nums">10</span>, rentang <span class="tabular-nums">10–180</span>; <em>asumsi tim, menunggu validasi manpro</em>). Menyaring jeda singkat atau noise pembacaan sesaat agar hanya pemakaian berkelanjutan yang muncul sebagai <strong class="text-bad-text">Dipakai di Luar Jadwal</strong>.
                         </p>
                         @error('outside_schedule_min_minutes')
@@ -204,11 +265,14 @@
             </fieldset>
 
             {{-- Kelompok 2: Batas Kategori Utilisasi Ruangan (%) --}}
-            <fieldset class="rounded-[12px] border border-line bg-surface p-5 shadow-xs sm:p-6 space-y-5">
+            <fieldset
+                class="rounded-[12px] border border-line bg-surface p-5 sm:p-6 space-y-5 transition-all duration-300"
+                :class="undoHighlight ? 'ring-2 ring-[#E0C58F] border-[#112250]' : ''"
+            >
                 <legend class="px-2 font-display text-base font-semibold text-ink">
                     2. Batas Kategori Utilisasi Ruangan (%)
                 </legend>
-                <p class="text-xs text-primary/80 -mt-2">
+                <p class="text-xs text-muted -mt-2">
                     Menentukan pembagian kategori utilisasi dari rasio total menit terpakai terhadap total menit terjadwal resmi.
                 </p>
 
@@ -235,9 +299,9 @@
                                 aria-describedby="{{ $errors->has('utilization_low_max') ? 'utilization_low_max-error utilization_low_max-helper' : 'utilization_low_max-helper' }}"
                                 class="block w-full min-h-[44px] rounded-[8px] border bg-surface px-3.5 py-2.5 pr-12 text-sm text-ink tabular-nums transition duration-150 focus:outline-none focus:ring-2 {{ $errors->has('utilization_low_max') ? 'border-error text-error focus:border-error focus:ring-error/20' : 'border-line focus:border-primary focus:ring-primary/20' }}"
                             >
-                            <span class="pointer-events-none absolute right-3.5 text-xs font-medium text-primary/75">%</span>
+                            <span class="pointer-events-none absolute right-3.5 text-xs font-medium text-muted">%</span>
                         </div>
-                        <p id="utilization_low_max-helper" class="text-xs text-primary/80">
+                        <p id="utilization_low_max-helper" class="text-xs text-muted">
                             Acuan awal: <strong class="text-ink tabular-nums">{{ $defaults['utilization_low_max'] }}%</strong> (rentang <span class="tabular-nums">1–98%</span>). Kategori Rendah berlaku untuk <span class="tabular-nums">0%</span> sampai angka ini.
                         </p>
                         @error('utilization_low_max')
@@ -269,9 +333,9 @@
                                 aria-describedby="{{ $errors->has('utilization_medium_max') ? 'utilization_medium_max-error utilization_medium_max-helper' : 'utilization_medium_max-helper' }}"
                                 class="block w-full min-h-[44px] rounded-[8px] border bg-surface px-3.5 py-2.5 pr-12 text-sm text-ink tabular-nums transition duration-150 focus:outline-none focus:ring-2 {{ $errors->has('utilization_medium_max') ? 'border-error text-error focus:border-error focus:ring-error/20' : 'border-line focus:border-primary focus:ring-primary/20' }}"
                             >
-                            <span class="pointer-events-none absolute right-3.5 text-xs font-medium text-primary/75">%</span>
+                            <span class="pointer-events-none absolute right-3.5 text-xs font-medium text-muted">%</span>
                         </div>
-                        <p id="utilization_medium_max-helper" class="text-xs text-primary/80">
+                        <p id="utilization_medium_max-helper" class="text-xs text-muted">
                             Acuan awal: <strong class="text-ink tabular-nums">{{ $defaults['utilization_medium_max'] }}%</strong> (harus lebih besar dari batas Rendah, maksimal <span class="tabular-nums">99%</span>).
                         </p>
                         @error('utilization_medium_max')
@@ -284,7 +348,7 @@
 
                 {{-- Pratinjau Rentang Dinamis --}}
                 <div class="rounded-[8px] border border-line bg-paper/70 p-4 space-y-3" aria-live="polite">
-                    <p class="text-xs font-semibold uppercase tracking-wider text-primary">
+                    <p class="text-xs font-semibold text-ink">
                         Pratinjau Rentang Kategori Utilisasi
                     </p>
 
@@ -337,7 +401,7 @@
                     type="submit"
                     variant="primary"
                     size="md"
-                    ::disabled="saving"
+                    ::disabled="saving || rangeInvalid"
                 >
                     <span x-show="!saving">Simpan Perubahan</span>
                     <span x-show="saving" style="display: none;" class="inline-flex items-center gap-2">
@@ -361,5 +425,45 @@
             cancelLabel="Batal"
             onConfirm="window.dispatchEvent(new CustomEvent('restore-threshold-defaults'))"
         />
+
+        {{-- Dialog Konfirmasi Tinggalkan Halaman Saat Ada Perubahan Belum Disimpan --}}
+        <dialog
+            id="confirm-leave-thresholds"
+            aria-labelledby="confirm-leave-thresholds-title"
+            aria-describedby="confirm-leave-thresholds-desc"
+            class="w-full max-w-md p-0 rounded-[12px] border border-line bg-surface text-ink shadow-[var(--shadow-modal)] focus:outline-none"
+        >
+            <div class="h-0.5 w-full bg-[#E0C58F]" aria-hidden="true"></div>
+            <div class="p-6 space-y-4">
+                <div class="space-y-1.5">
+                    <h3 id="confirm-leave-thresholds-title" class="font-display text-lg font-semibold text-ink">
+                        Perubahan Belum Disimpan
+                    </h3>
+                    <p id="confirm-leave-thresholds-desc" class="text-sm text-muted">
+                        Yakin ingin meninggalkan halaman ini tanpa menyimpan? Perubahan nilai ambang batas yang belum disimpan akan hilang.
+                    </p>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-4 border-t border-line">
+                    <x-button
+                        type="button"
+                        variant="primary"
+                        size="md"
+                        autofocus
+                        onclick="document.getElementById('confirm-leave-thresholds').close()"
+                    >
+                        Tetap di Halaman
+                    </x-button>
+                    <x-button
+                        type="button"
+                        variant="secondary"
+                        size="md"
+                        @click="document.getElementById('confirm-leave-thresholds').close(); if (pendingHref) window.location.href = pendingHref;"
+                    >
+                        Tinggalkan Halaman
+                    </x-button>
+                </div>
+            </div>
+        </dialog>
     </div>
 @endsection

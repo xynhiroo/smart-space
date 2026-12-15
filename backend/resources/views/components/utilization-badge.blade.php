@@ -25,7 +25,7 @@
         default => [
             'label' => ucfirst($key),
             'bg' => 'bg-surface text-ink border border-line',
-            'icon' => '<span class="w-2 h-2 rounded-full bg-primary/50"></span>',
+            'icon' => '<span class="w-2 h-2 rounded-full bg-muted"></span>',
         ],
     };
 @endphp

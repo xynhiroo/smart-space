@@ -6,13 +6,15 @@
 @source '../**/*.js';
 
 @theme {
-    /* Tipografi: Bricolage Grotesque & Hanken Grotesk */
+    /* Tipografi: Bricolage Grotesque & Hanken Grotesk (+ Newsreader untuk Landing) */
     --font-display: 'Bricolage Grotesque', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-editorial: 'Newsreader', Georgia, 'Times New Roman', serif;
     --font-sans: 'Hanken Grotesk', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
     /* Palette Warna: SG Fondasi Design Tokens */
     --color-ink: #112250;
     --color-primary: #3C507D;
+    --color-muted: #4E5B73;
     --color-gold: #E0C58F;
     --color-paper: #F5F0E9;
     --color-surface: #FFFFFF;
@@ -65,7 +67,49 @@
         font-variant-numeric: tabular-nums;
     }
 
-    /* Panduan Modern Web: dialog:modal overscroll containment */
+    /* Panduan Modern Web: dialog terpusat & top-layer transitions */
+    dialog {
+        position: fixed;
+        inset: 0;
+        margin: auto;
+        max-height: calc(100dvh - 2rem);
+        max-width: calc(100vw - 2rem);
+        overscroll-behavior: contain;
+        opacity: 0;
+        transition-property: opacity, transform, display, overlay;
+        transition-duration: 0.22s;
+        transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+        transition-behavior: allow-discrete;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        dialog {
+            transform: scale(0.96);
+        }
+    }
+
+    dialog[open] {
+        opacity: 1;
+    }
+
+    @starting-style {
+        dialog[open] {
+            opacity: 0;
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        dialog[open] {
+            transform: scale(1);
+        }
+
+        @starting-style {
+            dialog[open] {
+                transform: scale(0.96);
+            }
+        }
+    }
+
     dialog:modal {
         overscroll-behavior: contain;
     }
@@ -73,7 +117,124 @@
     dialog::backdrop {
         overflow: hidden;
         overscroll-behavior: contain;
-        background-color: rgba(17, 34, 80, 0.4);
+        background-color: rgba(17, 34, 80, 0);
         backdrop-filter: blur(2px);
+        transition-property: background-color, display, overlay;
+        transition-duration: 0.22s;
+        transition-timing-function: ease-out;
+        transition-behavior: allow-discrete;
+    }
+
+    dialog[open]::backdrop {
+        background-color: rgba(17, 34, 80, 0.45);
+    }
+
+    @starting-style {
+        dialog[open]::backdrop {
+            background-color: rgba(17, 34, 80, 0);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        dialog,
+        dialog::backdrop {
+            transition-duration: 0.01s;
+        }
+    }
+
+    ::selection {
+        background-color: var(--color-gold);
+        color: var(--color-ink);
+    }
+}
+
+@keyframes smart-shimmer {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+@keyframes smart-attention-once {
+    0%, 100% {
+        transform: scale(1);
+    }
+    45% {
+        transform: scale(1.12);
+    }
+}
+
+@layer utilities {
+    .skeleton-shimmer {
+        background-color: rgba(217, 203, 194, 0.42);
+        background-image: linear-gradient(
+            90deg,
+            rgba(217, 203, 194, 0.42) 0%,
+            rgba(245, 240, 233, 0.9) 50%,
+            rgba(217, 203, 194, 0.42) 100%
+        );
+        background-size: 200% 100%;
+        animation: smart-shimmer 1.4s ease-in-out infinite;
+    }
+
+    .animate-attention-once {
+        animation: smart-attention-once 0.55s cubic-bezier(0.22, 1, 0.36, 1) 1;
+    }
+
+    .expand-grid {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition: grid-template-rows 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .expand-grid[data-open='true'] {
+        grid-template-rows: 1fr;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .skeleton-shimmer {
+            animation: none;
+        }
+
+        .animate-attention-once {
+            animation: none;
+        }
+
+        .expand-grid {
+            transition: none;
+        }
+    }
+    .font-editorial {
+        font-family: var(--font-editorial);
+    }
+
+    /* Pola arsiran diagonal untuk kolom jeda 17.00 pada jalur waktu */
+    .bg-jeda-hatch {
+        background-color: var(--color-paper);
+        background-image: repeating-linear-gradient(
+            -45deg,
+            transparent,
+            transparent 4px,
+            rgba(217, 203, 194, 0.55) 4px,
+            rgba(217, 203, 194, 0.55) 5px
+        );
+    }
+
+    /* Pola pembeda non-warna untuk sel status pada jalur waktu */
+    .pattern-r02-dots {
+        background-image: radial-gradient(rgba(122, 79, 12, 0.16) 1px, transparent 1px);
+        background-size: 6px 6px;
+    }
+
+    .pattern-r03-hatch {
+        background-image: repeating-linear-gradient(
+            45deg,
+            transparent,
+            transparent 5px,
+            rgba(140, 29, 24, 0.1) 5px,
+            rgba(140, 29, 24, 0.1) 6px
+        );
     }
 }

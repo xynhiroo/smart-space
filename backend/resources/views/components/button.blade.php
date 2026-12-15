@@ -7,7 +7,7 @@
 ])
 
 @php
-    $baseClasses = 'inline-flex items-center justify-center font-medium transition-colors duration-150 rounded-[8px] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary focus-visible:ring-offset-paper disabled:opacity-50 disabled:cursor-not-allowed select-none';
+    $baseClasses = 'inline-flex items-center justify-center font-medium transition-all duration-150 motion-safe:active:scale-[0.98] rounded-[8px] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250] disabled:opacity-50 disabled:cursor-not-allowed select-none';
 
     $sizeClasses = [
         'sm' => 'min-h-[44px] px-3 py-1.5 text-xs gap-1.5',
@@ -25,9 +25,9 @@
     };
 
     $variantClasses = [
-        'primary' => 'bg-primary text-surface hover:bg-ink active:bg-ink shadow-sm',
-        'secondary' => 'bg-surface text-ink border border-line hover:bg-paper active:bg-line/40 shadow-sm',
-        'danger' => 'bg-error text-surface hover:bg-bad-text active:bg-bad-text shadow-sm',
+        'primary' => 'bg-[#112250] text-white border border-[#E0C58F]/25 hover:bg-[#1B326E] active:bg-[#0B1635]',
+        'secondary' => 'bg-surface text-ink border border-line hover:bg-paper hover:border-[#112250]/40 active:bg-line/40',
+        'danger' => 'bg-error text-surface hover:bg-bad-text active:bg-bad-text',
         'ghost' => 'bg-transparent text-primary hover:bg-line/30 active:bg-line/50',
     ][$normalizedVariant];
 

@@ -44,7 +44,7 @@
         default => [
             'label' => ucfirst(str_replace('_', ' ', $key)),
             'bg' => 'bg-surface text-ink border border-line',
-            'icon' => '<span class="inline-block w-2 h-2 rounded-full bg-primary/60"></span>',
+            'icon' => '<span class="inline-block w-2 h-2 rounded-full bg-muted"></span>',
         ],
     };
 @endphp

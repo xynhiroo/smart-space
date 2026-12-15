@@ -14,7 +14,7 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email', 'max:100'],
+            'email' => ['required', 'string', 'email', 'regex:/^[^@\s]+@[^@\s]+\.[^@\s]+$/', 'max:100'],
             'password' => ['required', 'string'],
         ];
     }
@@ -24,6 +24,7 @@ class LoginRequest extends FormRequest
         return [
             'email.required' => 'Email wajib diisi',
             'email.email' => 'Format email tidak valid',
+            'email.regex' => 'Format email tidak valid',
             'password.required' => 'Password wajib diisi',
         ];
     }

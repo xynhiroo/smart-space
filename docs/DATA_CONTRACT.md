@@ -489,4 +489,5 @@ Butir yang menambah atau memperjelas PRD v1.1 (untuk disetujui reviewer):
 | 1.0 | 16 Okt 2026 | Draf awal SS1-07 |
 | 1.1 | 18 Okt 2026 | Sinkronisasi keputusan pemisahan dev/test DB, rentang semester penuh, antarmuka nyata SS1-10 (utilization.py), normalisasi hari, perlindungan master ruangan, dan penyesuaian status implementasi |
 | 1.2 | 30 Nov 2026 | Pembaruan ambang `empty_min_occupied_minutes` menjadi 20 menit sesuai persetujuan Manajer Proyek; `outside_schedule_min_minutes` tetap 30 menit |
+| 1.3 | 8 Des 2026 | Data riil TU dan PENRU TA 2025/2026 (dianonimkan tanpa NIM/nama mahasiswa) dipetakan ke skema tabel evaluasi *ground truth* yang sudah ada melalui skrip adaptor tanpa mengubah struktur kontrak tabel |
  

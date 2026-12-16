@@ -15,6 +15,11 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="min-h-full flex flex-col bg-paper font-sans text-ink antialiased">
+        <div
+            id="top-nav-progress"
+            aria-hidden="true"
+            class="pointer-events-none fixed top-0 left-0 right-0 z-[60] h-[3px] origin-left scale-x-0 bg-gradient-to-r from-[#112250] via-[#3C507D] to-[#E0C58F] opacity-0 transition-[transform,opacity] duration-200 ease-out"
+        ></div>
         {{-- Header Mobile-First --}}
         <header class="sticky top-0 z-30 border-b border-line bg-surface/95 px-4 backdrop-blur-xs sm:px-6 lg:px-8">
             <div class="mx-auto flex max-w-5xl items-center justify-between gap-4 py-3 sm:py-4">

@@ -38,26 +38,9 @@ window.smartCountUp = (el, target, decimals = 0, suffix = '') => {
     requestAnimationFrame(step);
 };
 
-// Bilah progres navigasi atas global + overlay skeleton halus
+// Bilah progres navigasi atas global
 document.addEventListener('DOMContentLoaded', () => {
     const bar = document.getElementById('top-nav-progress');
-    const overlay = document.getElementById('page-loading-overlay');
-
-    const showOverlay = () => {
-        if (!overlay || window.smartReducedMotion()) return;
-        overlay.classList.remove('hidden', 'opacity-0');
-        overlay.classList.add('opacity-100');
-    };
-
-    const hideOverlay = () => {
-        if (!overlay) return;
-        overlay.classList.add('hidden');
-        overlay.classList.remove('opacity-100');
-    };
-
-    window.addEventListener('pageshow', hideOverlay);
-    hideOverlay();
-
     if (!bar) return;
 
     const startProgress = () => {
@@ -67,7 +50,6 @@ document.addEventListener('DOMContentLoaded', () => {
         requestAnimationFrame(() => {
             bar.style.transform = 'scaleX(0.78)';
         });
-        showOverlay();
     };
 
     const finishProgress = () => {

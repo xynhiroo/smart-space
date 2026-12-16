@@ -76,10 +76,8 @@
             </x-error-state>
         </div>
 
-        <div x-show="memuat" style="display: none;" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
-            <x-skeleton type="card" />
-            <x-skeleton type="card" />
-            <x-skeleton type="card" />
+        <div x-show="memuat" style="display: none;" aria-hidden="true">
+            <x-skeleton type="mahasiswa-cards" />
         </div>
 
         <div x-ref="isi" aria-live="polite" x-bind:aria-busy="memuat ? 'true' : 'false'" x-show="!memuat">

@@ -62,7 +62,7 @@ class ScheduleManagementTest extends TestCase
             ->assertSee('GU 101')
             ->assertSee('Mata Kuliah Uji 1')
             ->assertSee('08:00 - 10:00')
-            ->assertDontSee('Dosen Karangan Satu');
+            ->assertDontSee('<th scope="col" class="px-5 py-3.5 font-semibold text-xs uppercase tracking-wider">Dosen</th>', false);
     }
 
     public function test_admin_sees_empty_state_when_there_are_no_schedules(): void
@@ -349,6 +349,36 @@ class ScheduleManagementTest extends TestCase
         $this->assertEquals(1, DB::table('classification_results')->count());
         $sesudah = DB::table('classification_results')->where('schedule_id', $schedule->id)->first();
         $this->assertEquals($sebelum, $sesudah);
+    }
+
+    public function test_admin_can_search_filter_and_view_schedule_detail_dialog(): void
+    {
+        $roomA = $this->room(['nama_ruangan' => 'GU 702']);
+        $roomB = $this->room(['nama_ruangan' => 'TA 10.3']);
+
+        $jadwalA = $this->schedule($roomA, [
+            'hari' => 'Senin',
+            'mata_kuliah' => 'Basis Data Lanjut',
+            'kelas' => 'IF-3A',
+            'dosen' => 'Dosen BD',
+        ]);
+        $this->schedule($roomB, [
+            'hari' => 'Selasa',
+            'mata_kuliah' => 'Jaringan Komputer',
+            'kelas' => 'IF-3B',
+            'dosen' => 'Dosen JK',
+        ]);
+
+        $this->actingAs($this->admin(), 'admin')
+            ->get(route('admin.schedules.index', [
+                'cari' => 'Basis Data',
+                'room_id' => $roomA->id,
+                'hari' => 'Senin',
+            ]))
+            ->assertOk()
+            ->assertSee('Basis Data Lanjut')
+            ->assertSee("Detail Jadwal: {$jadwalA->mata_kuliah}")
+            ->assertDontSee('Jaringan Komputer');
     }
 
     public function test_index_shows_the_rerun_classification_note(): void

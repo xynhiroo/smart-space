@@ -25,15 +25,6 @@
             aria-hidden="true"
             class="pointer-events-none fixed top-0 left-0 right-0 z-[60] h-[3px] origin-left scale-x-0 bg-gradient-to-r from-[#112250] via-[#3C507D] to-[#E0C58F] opacity-0 transition-[transform,opacity] duration-200 ease-out"
         ></div>
-        <div
-            id="page-loading-overlay"
-            aria-hidden="true"
-            class="pointer-events-none fixed inset-0 z-40 hidden flex items-center justify-center bg-paper/90 px-4 backdrop-blur-[2px] transition-opacity duration-150"
-        >
-            <div class="w-full max-w-md rounded-[12px] border border-line bg-surface p-6 sm:p-8">
-                <x-skeleton type="text" />
-            </div>
-        </div>
         <main class="flex flex-1 items-center justify-center px-4 py-10 sm:px-6 lg:px-8">
             <div class="w-full max-w-md space-y-6">
                 {{-- Identitas Brand Smart Space --}}

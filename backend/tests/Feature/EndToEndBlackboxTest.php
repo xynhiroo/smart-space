@@ -383,6 +383,23 @@ class EndToEndBlackboxTest extends TestCase
             ->assertDontSee('Dosen Rahasia PII');
     }
 
+    public function test_bb14b_mahasiswa_fallback_slot_okupansi_terbaru_saat_slot_ini_kosong(): void
+    {
+        DB::table('occupancy_logs')->insert([
+            'room_id' => $this->room->id,
+            'slot_mulai' => now('Asia/Jakarta')->subDay()->setTime(10, 0, 0)->format('Y-m-d H:i:s'),
+            'is_occupied' => true,
+            'created_at' => now(),
+        ]);
+
+        $layanan = app(\App\Services\StatusRuangService::class);
+        $hasil = $layanan->daftar(now('Asia/Jakarta')->setTime(14, 15, 0));
+        $baris = $hasil['ruang']->firstWhere('id', $this->room->id);
+
+        $this->assertNotNull($baris);
+        $this->assertSame('terisi', $baris['status']);
+    }
+
     public function test_bb15_halaman_error_404_dan_403_berbahasa_indonesia(): void
     {
         $this->get('/halaman-yang-tidak-pernah-ada-xyz')

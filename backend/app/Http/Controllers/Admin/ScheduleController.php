@@ -12,6 +12,7 @@ use App\Services\JadwalAuditService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -26,18 +27,61 @@ class ScheduleController extends Controller
         private readonly ImporJadwalXlsxService $imporService,
     ) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
+        $cari = trim((string) $request->query('cari', ''));
+        $roomId = $request->query('room_id');
+        $hari = trim((string) $request->query('hari', ''));
+
+        $hariNormal = $hari !== '' ? Schedule::normalisasiHari($hari) : null;
+
         $schedules = Schedule::query()
             ->select('schedules.*')
             ->join('rooms', 'rooms.id', '=', 'schedules.room_id')
             ->with('room')
+            ->when($cari !== '', function ($query) use ($cari): void {
+                $escaped = '%'.addcslashes($cari, '%_\\').'%';
+                $query->where(function ($sub) use ($escaped): void {
+                    $sub->where('schedules.mata_kuliah', 'like', $escaped)
+                        ->orWhere('schedules.kelas', 'like', $escaped)
+                        ->orWhere('schedules.dosen', 'like', $escaped)
+                        ->orWhere('rooms.nama_ruangan', 'like', $escaped);
+                });
+            })
+            ->when($roomId !== null && $roomId !== '' && is_numeric($roomId), function ($query) use ($roomId): void {
+                $query->where('schedules.room_id', (int) $roomId);
+            })
+            ->when($hariNormal !== null, function ($query) use ($hariNormal): void {
+                $query->whereIn('schedules.hari', Schedule::hariSetara($hariNormal));
+            })
             ->orderBy('rooms.nama_ruangan')
             ->orderByRaw('FIELD(schedules.hari, ?, ?, ?, ?, ?)', Schedule::HARI)
             ->orderBy('schedules.jam_mulai')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        return view('admin.schedules.index', compact('schedules'));
+        $scheduleIds = $schedules->pluck('id')->all();
+
+        $riwayatPerubahan = $scheduleIds === []
+            ? collect()
+            : DB::table('schedule_changes')
+                ->leftJoin('admin_accounts', 'admin_accounts.id', '=', 'schedule_changes.admin_id')
+                ->whereIn('schedule_changes.schedule_id', $scheduleIds)
+                ->orderByDesc('schedule_changes.created_at')
+                ->get(['schedule_changes.*', 'admin_accounts.nama as admin_nama'])
+                ->groupBy('schedule_id');
+
+        $roomsFilter = Room::orderBy('nama_ruangan')->get(['id', 'nama_ruangan']);
+
+        return view('admin.schedules.index', [
+            'schedules' => $schedules,
+            'cari' => $cari,
+            'roomIdFilter' => $roomId !== null && is_numeric($roomId) ? (int) $roomId : null,
+            'hariFilter' => $hariNormal ?? '',
+            'roomsFilter' => $roomsFilter,
+            'hariPilihan' => Schedule::HARI,
+            'riwayatPerubahan' => $riwayatPerubahan,
+        ]);
     }
 
     public function create(): View

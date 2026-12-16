@@ -1,7 +1,7 @@
 @extends('layouts.admin', ['title' => 'Kelola Jadwal'])
 
 @section('content')
-    <div class="space-y-6">
+    <div class="space-y-6" x-data="{ loadingFilter: false }">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
                 <h1 class="text-2xl font-semibold font-display text-ink tracking-tight">Kelola Jadwal</h1>
@@ -42,7 +42,72 @@
             </div>
         @endif
 
-        <div class="overflow-hidden rounded-panel border border-line bg-surface shadow-xs">
+        {{-- Pencarian & Filter Jadwal --}}
+        <form
+            method="GET"
+            action="{{ route('admin.schedules.index') }}"
+            @submit="loadingFilter = true"
+            class="rounded-panel border border-line bg-surface p-4 shadow-xs"
+        >
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end">
+                <x-input
+                    label="Cari mata kuliah, kelas, dosen, atau ruang"
+                    name="cari"
+                    type="search"
+                    :value="$cari ?? ''"
+                    placeholder="Contoh: Basis Data atau GU 702"
+                    autocomplete="off"
+                />
+
+                <div class="space-y-1.5">
+                    <label for="filter-room-jadwal" class="block text-sm font-medium text-ink">Ruangan</label>
+                    <select
+                        id="filter-room-jadwal"
+                        name="room_id"
+                        class="block w-full min-h-[44px] rounded-[8px] border border-line bg-surface px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:border-primary focus:ring-primary/20"
+                    >
+                        <option value="">Semua Ruangan</option>
+                        @foreach ($roomsFilter ?? [] as $rFilter)
+                            <option value="{{ $rFilter->id }}" @selected(($roomIdFilter ?? null) === $rFilter->id)>{{ $rFilter->nama_ruangan }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="filter-hari-jadwal" class="block text-sm font-medium text-ink">Hari</label>
+                    <select
+                        id="filter-hari-jadwal"
+                        name="hari"
+                        class="block w-full min-h-[44px] rounded-[8px] border border-line bg-surface px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:border-primary focus:ring-primary/20"
+                    >
+                        <option value="">Semua Hari</option>
+                        @foreach ($hariPilihan ?? \App\Models\Schedule::HARI as $hPilihan)
+                            <option value="{{ $hPilihan }}" @selected(($hariFilter ?? '') === $hPilihan)>{{ $hPilihan }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <x-button type="submit" variant="primary" size="md" ::loading="loadingFilter">
+                        Terapkan
+                    </x-button>
+                    @if (($cari ?? '') !== '' || ($roomIdFilter ?? null) !== null || ($hariFilter ?? '') !== '')
+                        <a
+                            href="{{ route('admin.schedules.index') }}"
+                            class="inline-flex min-h-[44px] items-center rounded-kontrol px-3 text-sm font-medium text-primary hover:text-ink hover:underline"
+                        >
+                            Atur ulang
+                        </a>
+                    @endif
+                </div>
+            </div>
+        </form>
+
+        <div x-show="loadingFilter" style="display: none;" aria-hidden="true">
+            <x-skeleton type="schedules-table" count="6" />
+        </div>
+
+        <div x-show="!loadingFilter" class="overflow-hidden rounded-panel border border-line bg-surface shadow-xs">
             <div class="overflow-x-auto">
                 <table class="min-w-full text-left text-sm divide-y divide-line">
                     <thead class="bg-paper text-ink">
@@ -64,14 +129,21 @@
                                 <td class="px-5 py-4 text-ink">{{ $schedule->mata_kuliah }}</td>
                                 <td class="px-5 py-4 text-ink/80">{{ $schedule->kelas ?? '-' }}</td>
                                 <td class="px-5 py-4 text-right">
-                                    <div class="inline-flex items-center justify-end gap-3">
-                                        <a href="{{ route('admin.schedules.edit', $schedule) }}" class="inline-flex items-center text-sm font-medium text-primary hover:text-ink focus:outline-none focus:underline p-1 min-h-[44px] min-w-[44px] justify-center">
+                                    <div class="inline-flex items-center justify-end gap-2">
+                                        <button
+                                            type="button"
+                                            onclick="document.getElementById('detail-schedule-{{ $schedule->id }}').showModal()"
+                                            class="inline-flex items-center text-sm font-medium text-ink hover:text-primary focus:outline-none focus:underline px-2 min-h-[44px] min-w-[44px] justify-center"
+                                        >
+                                            Detail
+                                        </button>
+                                        <a href="{{ route('admin.schedules.edit', $schedule) }}" class="inline-flex items-center text-sm font-medium text-primary hover:text-ink focus:outline-none focus:underline px-2 min-h-[44px] min-w-[44px] justify-center">
                                             Ubah
                                         </a>
                                         <button
                                             type="button"
                                             onclick="document.getElementById('delete-schedule-{{ $schedule->id }}').showModal()"
-                                            class="inline-flex items-center text-sm font-medium text-error hover:text-bad-text focus:outline-none focus:underline p-1 min-h-[44px] min-w-[44px] justify-center"
+                                            class="inline-flex items-center text-sm font-medium text-error hover:text-bad-text focus:outline-none focus:underline px-2 min-h-[44px] min-w-[44px] justify-center"
                                         >
                                             Hapus
                                         </button>
@@ -98,6 +170,110 @@
         @endif
 
         @foreach ($schedules as $schedule)
+            @php
+                $mulaiDetik = strtotime($schedule->jam_mulai);
+                $selesaiDetik = strtotime($schedule->jam_selesai);
+                $durasiMenit = ($mulaiDetik !== false && $selesaiDetik !== false && $selesaiDetik > $mulaiDetik)
+                    ? (int) round(($selesaiDetik - $mulaiDetik) / 60)
+                    : 0;
+                $changes = ($riwayatPerubahan ?? collect())->get($schedule->id, collect());
+            @endphp
+            <dialog
+                id="detail-schedule-{{ $schedule->id }}"
+                aria-labelledby="detail-schedule-title-{{ $schedule->id }}"
+                onclick="if (event.target === this) this.close()"
+                class="w-full max-w-2xl p-0 rounded-panel border border-line bg-surface text-ink shadow-[var(--shadow-modal)] focus:outline-none backdrop:bg-ink/50"
+            >
+                <div class="p-6 space-y-5">
+                    <div class="flex items-start justify-between gap-4 border-b border-line pb-4">
+                        <div>
+                            <h2 id="detail-schedule-title-{{ $schedule->id }}" class="font-display text-lg font-semibold text-ink">
+                                Detail Jadwal: {{ $schedule->mata_kuliah }}
+                            </h2>
+                            <p class="text-xs text-muted mt-0.5">
+                                {{ $schedule->room?->nama_ruangan ?? '-' }} &middot; {{ $schedule->hari }}, {{ substr($schedule->jam_mulai, 0, 5) }}–{{ substr($schedule->jam_selesai, 0, 5) }} WIB
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onclick="document.getElementById('detail-schedule-{{ $schedule->id }}').close()"
+                            aria-label="Tutup detail jadwal"
+                            class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] text-muted hover:bg-paper hover:text-ink"
+                        >
+                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                        <div class="rounded-[8px] border border-line bg-paper/60 p-3">
+                            <dt class="text-xs text-muted">Ruangan &amp; Lokasi</dt>
+                            <dd class="mt-0.5 font-semibold text-ink">
+                                {{ $schedule->room?->nama_ruangan ?? '-' }}
+                                <span class="block text-xs font-normal text-muted">
+                                    {{ $schedule->room?->lokasi ?? 'Lokasi belum diisi' }} &middot; {{ $schedule->room?->kapasitas ? $schedule->room->kapasitas . ' Kursi' : '-' }}
+                                </span>
+                            </dd>
+                        </div>
+                        <div class="rounded-[8px] border border-line bg-paper/60 p-3">
+                            <dt class="text-xs text-muted">Hari, Jam &amp; Durasi</dt>
+                            <dd class="mt-0.5 font-semibold text-ink tabular-nums">
+                                {{ $schedule->hari }}, {{ substr($schedule->jam_mulai, 0, 5) }}–{{ substr($schedule->jam_selesai, 0, 5) }} WIB
+                                <span class="block text-xs font-normal text-muted">{{ $durasiMenit }} menit</span>
+                            </dd>
+                        </div>
+                        <div class="rounded-[8px] border border-line bg-paper/60 p-3">
+                            <dt class="text-xs text-muted">Mata Kuliah</dt>
+                            <dd class="mt-0.5 font-semibold text-ink">{{ $schedule->mata_kuliah }}</dd>
+                        </div>
+                        <div class="rounded-[8px] border border-line bg-paper/60 p-3">
+                            <dt class="text-xs text-muted">Kelas &amp; Shift</dt>
+                            <dd class="mt-0.5 font-medium text-ink">
+                                {{ $schedule->kelas ?? '-' }} &middot; {{ $schedule->shift ?? '-' }}
+                            </dd>
+                        </div>
+                        <div class="rounded-[8px] border border-line bg-paper/60 p-3">
+                            <dt class="text-xs text-muted">Dosen Pengampu</dt>
+                            <dd class="mt-0.5 font-medium text-ink">{{ $schedule->dosen ?? '-' }}</dd>
+                        </div>
+                        <div class="rounded-[8px] border border-line bg-paper/60 p-3">
+                            <dt class="text-xs text-muted">Sumber Data</dt>
+                            <dd class="mt-0.5 font-semibold text-ink">
+                                {{ $schedule->isOverride() ? 'Override Admin' : 'Seed' }}
+                            </dd>
+                        </div>
+                    </dl>
+
+                    <div class="rounded-[8px] border border-line bg-paper p-4 space-y-2">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Riwayat Perubahan</h3>
+                        @if ($changes->isNotEmpty())
+                            <ul class="divide-y divide-line text-xs">
+                                @foreach ($changes->take(5) as $chg)
+                                    <li class="py-2 flex flex-wrap items-center justify-between gap-2">
+                                        <span class="font-medium text-ink capitalize">{{ $chg->aksi }} oleh {{ $chg->admin_nama ?? 'Admin' }}</span>
+                                        <span class="text-muted tabular-nums">{{ $chg->created_at }}</span>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @else
+                            <p class="text-xs text-muted">Belum ada catatan perubahan manual untuk jadwal ini.</p>
+                        @endif
+                    </div>
+
+                    <div class="flex justify-end border-t border-line pt-4">
+                        <x-button
+                            type="button"
+                            variant="secondary"
+                            size="md"
+                            onclick="document.getElementById('detail-schedule-{{ $schedule->id }}').close()"
+                        >
+                            Tutup
+                        </x-button>
+                    </div>
+                </div>
+            </dialog>
+
             <x-confirm-dialog
                 :id="'delete-schedule-' . $schedule->id"
                 title="Hapus Jadwal"

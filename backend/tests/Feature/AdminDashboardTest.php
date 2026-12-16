@@ -402,6 +402,35 @@ class AdminDashboardTest extends TestCase
             ->assertSee('Panduan Cepat Smart Space');
     }
 
+    public function test_dashboard_ajax_partial_period_reload_returns_analytics_partial_without_layout(): void
+    {
+        $this->insertClassificationRow([
+            'room_id' => $this->roomA->id,
+            'schedule_id' => $this->scheduleA->id,
+            'tanggal' => now('Asia/Jakarta')->toDateString(),
+        ]);
+
+        $response = $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.dashboard', ['periode' => 'hari_ini']), [
+                'X-Requested-With' => 'XMLHttpRequest',
+            ])
+            ->assertOk();
+
+        $response->assertSee('data-periode="hari_ini"', false)
+            ->assertDontSee('<aside', false);
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.dashboard', [
+                'periode' => 'kustom',
+                'tanggal_mulai' => '2026-10-10',
+                'tanggal_selesai' => '2026-10-05',
+            ]), [
+                'X-Requested-With' => 'XMLHttpRequest',
+            ])
+            ->assertStatus(422)
+            ->assertJsonStructure(['message', 'errors']);
+    }
+
     /**
      * Helper untuk menyisipkan baris uji pada tabel read-only classification_results.
      *

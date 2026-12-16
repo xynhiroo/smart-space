@@ -250,6 +250,30 @@ class RoomManagementTest extends TestCase
         $this->assertEquals(2, DB::table('schedules')->where('room_id', $room->id)->count());
     }
 
+    public function test_admin_can_search_filter_and_view_room_detail_dialog(): void
+    {
+        $tersedia = Room::create([
+            'nama_ruangan' => 'GU 702',
+            'kapasitas' => 40,
+            'lokasi' => 'Gedung Utama Lantai 7',
+            'status' => 'tersedia',
+        ]);
+
+        Room::create([
+            'nama_ruangan' => 'Lab Jaringan',
+            'kapasitas' => 25,
+            'lokasi' => 'Gedung RTF Lantai 2',
+            'status' => 'tidak_tersedia',
+        ]);
+
+        $this->actingAs($this->admin(), 'admin')
+            ->get(route('admin.rooms.index', ['cari' => 'GU 702', 'status' => 'tersedia']))
+            ->assertOk()
+            ->assertSee('GU 702')
+            ->assertSee("Detail Ruangan: {$tersedia->nama_ruangan}")
+            ->assertDontSee('Lab Jaringan');
+    }
+
     public function test_room_with_occupancy_logs_cannot_be_deleted(): void
     {
         $room = $this->room();

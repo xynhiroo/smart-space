@@ -9,20 +9,31 @@
             reclassifying: false,
             initialLoading: false,
             indicatorStyle: 'opacity: 0;',
+            tabObserver: null,
             highlightedRoomId: {{ $sorotRuang ? (int) $sorotRuang : 'null' }},
             highlightTimer: null,
             matrixScrollHint: true,
             init() {
                 if (!window.smartReducedMotion?.()) {
                     this.initialLoading = true;
-                    setTimeout(() => { this.initialLoading = false; }, 280);
+                    setTimeout(() => { this.initialLoading = false; }, 220);
                 }
                 this.$nextTick(() => {
                     this.moveIndicator();
+                    if (document.fonts?.ready) {
+                        document.fonts.ready.then(() => this.moveIndicator());
+                    }
+                    if (typeof ResizeObserver !== 'undefined' && this.$refs.filterTabs) {
+                        this.tabObserver = new ResizeObserver(() => this.moveIndicator());
+                        this.tabObserver.observe(this.$refs.filterTabs);
+                    }
                     if (this.highlightedRoomId) {
                         this.scrollToMatriks(this.highlightedRoomId);
                     }
                 });
+            },
+            destroy() {
+                this.tabObserver?.disconnect();
             },
             scrollToMatriks(roomId) {
                 if (this.highlightTimer) clearTimeout(this.highlightTimer);
@@ -138,7 +149,7 @@
                 <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                     <div
                         x-ref="filterTabs"
-                        class="relative flex flex-wrap items-center gap-2"
+                        class="relative inline-flex flex-wrap items-center gap-1 rounded-[10px] border border-line bg-paper p-1"
                         role="group"
                         aria-label="Pilihan rentang periode"
                     >
@@ -164,8 +175,8 @@
                                     value="{{ $kode }}"
                                     data-periode="{{ $kode }}"
                                     @click="periode = '{{ $kode }}'; $nextTick(() => moveIndicator())"
-                                    :class="periode === '{{ $kode }}' ? 'text-white' : 'border border-line bg-paper text-ink hover:border-[#112250]/40'"
-                                    class="relative z-10 inline-flex min-h-[44px] items-center justify-center rounded-[8px] px-3.5 py-2 text-xs font-medium transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250]"
+                                    :class="periode === '{{ $kode }}' ? 'text-white' : 'text-ink hover:text-[#112250]'"
+                                    class="relative z-10 inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-[8px] px-3.5 py-2 text-xs font-medium transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250]"
                                     @if ($periodeAktif === $kode) aria-current="true" @endif
                                 >
                                     {{ $nama }}
@@ -175,8 +186,8 @@
                                     type="button"
                                     data-periode="kustom"
                                     @click="periode = 'kustom'; $nextTick(() => moveIndicator())"
-                                    :class="periode === 'kustom' ? 'text-white' : 'border border-line bg-paper text-ink hover:border-[#112250]/40'"
-                                    class="relative z-10 inline-flex min-h-[44px] items-center justify-center rounded-[8px] px-3.5 py-2 text-xs font-medium transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250]"
+                                    :class="periode === 'kustom' ? 'text-white' : 'text-ink hover:text-[#112250]'"
+                                    class="relative z-10 inline-flex min-h-[44px] items-center justify-center whitespace-nowrap rounded-[8px] px-3.5 py-2 text-xs font-medium transition-colors duration-150 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250]"
                                     :aria-expanded="(periode === 'kustom').toString()"
                                 >
                                     {{ $nama }}
@@ -249,22 +260,26 @@
             </x-alert>
         @endif
 
-        {{-- Indikator Loading (Skeleton Shimmer) saat muat awal, filter, atau klasifikasi ulang --}}
-        <div
-            x-show="initialLoading || loadingData || reclassifying"
-            style="display: none;"
-            aria-live="polite"
-            aria-label="Memuat data analitik"
-            class="space-y-4"
-        >
-            <x-skeleton type="summary-strip" />
-            <div class="rounded-[12px] border border-line bg-surface p-5">
-                <x-skeleton type="text" />
+        {{-- Konten Utama Dashboard + Overlay Skeleton Shimmer Halus --}}
+        <div class="relative space-y-6">
+            <div
+                x-show="initialLoading || loadingData || reclassifying"
+                x-transition:enter="transition-opacity duration-150 ease-out"
+                x-transition:enter-start="opacity-0"
+                x-transition:enter-end="opacity-100"
+                x-transition:leave="transition-opacity duration-200 ease-in"
+                x-transition:leave-start="opacity-100"
+                x-transition:leave-end="opacity-0"
+                style="display: none;"
+                aria-live="polite"
+                aria-label="Memuat data analitik"
+                class="absolute inset-0 z-20 rounded-[12px] bg-paper/90 backdrop-blur-[2px] p-1 space-y-4"
+            >
+                <x-skeleton type="summary-strip" />
+                <div class="rounded-[12px] border border-line bg-surface p-5">
+                    <x-skeleton type="text" />
+                </div>
             </div>
-        </div>
-
-        {{-- Konten Utama Dashboard --}}
-        <div x-show="!loadingData && !reclassifying" class="space-y-6">
             {{-- Strip Ringkasan Satu Baris (Grid 2 kolom di mobile, 4 kolom bersekat tipis di desktop) --}}
             <section aria-label="Ringkasan status klasifikasi" class="overflow-hidden rounded-[12px] border border-line bg-surface">
                 <dl class="grid grid-cols-2 divide-x divide-y divide-line lg:grid-cols-4 lg:divide-y-0">

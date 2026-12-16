@@ -228,7 +228,21 @@
                 </header>
 
                 {{-- Page Main Content --}}
-                <main class="flex-1 p-4 sm:p-6 lg:p-8">
+                <main class="relative flex-1 p-4 sm:p-6 lg:p-8">
+                    {{-- Overlay Skeleton Loading Global saat Navigasi/Refresh --}}
+                    <div
+                        id="page-loading-overlay"
+                        aria-hidden="true"
+                        class="pointer-events-none fixed inset-0 top-[64px] z-20 hidden bg-paper/90 p-4 backdrop-blur-[2px] transition-opacity duration-150 sm:p-6 lg:left-64 lg:p-8"
+                    >
+                        <div class="mx-auto max-w-7xl space-y-4">
+                            <x-skeleton type="summary-strip" />
+                            <div class="rounded-[12px] border border-line bg-surface p-5">
+                                <x-skeleton type="text" />
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="mx-auto max-w-7xl space-y-6">
                         @yield('content')
                     </div>

@@ -341,8 +341,8 @@ class ScheduleManagementTest extends TestCase
             ->assertRedirect(route('admin.schedules.index'));
 
         $this->post(route('admin.schedules.store'), $this->payload($room, [
-            'jam_mulai' => '16:00',
-            'jam_selesai' => '18:00',
+            'jam_mulai' => '18:00',
+            'jam_selesai' => '20:00',
             'mata_kuliah' => 'Mata Kuliah Uji 2',
         ]))->assertRedirect(route('admin.schedules.index'));
 

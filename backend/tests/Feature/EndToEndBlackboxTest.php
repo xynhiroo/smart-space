@@ -111,10 +111,17 @@ class EndToEndBlackboxTest extends TestCase
 
         $this->actingAs($this->mahasiswa, 'mahasiswa')
             ->get(route('admin.dashboard'))
+            ->assertStatus(302)
             ->assertRedirect(route('admin.login'));
 
         $this->actingAs($this->mahasiswa, 'mahasiswa')
+            ->get('/admin')
+            ->assertStatus(302)
+            ->assertRedirect(route('admin.dashboard'));
+
+        $this->actingAs($this->mahasiswa, 'mahasiswa')
             ->get(route('admin.thresholds.index'))
+            ->assertStatus(302)
             ->assertRedirect(route('admin.login'));
 
         auth('mahasiswa')->logout();
@@ -161,9 +168,20 @@ class EndToEndBlackboxTest extends TestCase
             ])
             ->assertSessionHasErrors('jam_mulai');
 
+        $this->actingAs($this->admin, 'admin')
+            ->post(route('admin.schedules.store'), [
+                'room_id' => $this->room->id,
+                'hari' => 'Senin',
+                'jam_mulai' => '16:30',
+                'jam_selesai' => '17:30',
+                'mata_kuliah' => 'Jadwal Melewati Jeda',
+            ])
+            ->assertSessionHasErrors('jam_mulai');
+
         $xlsxPath = $this->buatBerkasXlsxSementara([
             ['Ruangan', 'Hari', 'Jam Mulai', 'Jam Selesai', 'Mata Kuliah', 'Kelas', 'Dosen', 'Shift'],
             ['GU 702', 'Selasa', '17:05', '18:00', 'Kelas Jeda Invalid', 'IF-3A', 'Dosen A', 'Malam'],
+            ['GU 702', 'Selasa', '16:30', '17:30', 'Kelas Melewati Jeda', 'IF-3B', 'Dosen A', 'Malam'],
         ]);
 
         try {
@@ -176,7 +194,7 @@ class EndToEndBlackboxTest extends TestCase
             $pratinjau = session('impor_jadwal_pratinjau');
             $this->assertNotNull($pratinjau);
             $this->assertSame(0, $pratinjau['jumlah_valid']);
-            $this->assertSame(1, $pratinjau['jumlah_tidak_valid']);
+            $this->assertSame(2, $pratinjau['jumlah_tidak_valid']);
         } finally {
             @unlink($xlsxPath);
         }

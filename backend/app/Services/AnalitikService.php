@@ -18,12 +18,18 @@ class AnalitikService
 
     public function __construct(
         private ?PenruService $penruService = null,
+        private ?AiServiceClient $aiServiceClient = null,
     ) {
     }
 
     private function penru(): PenruService
     {
         return $this->penruService ??= app(PenruService::class);
+    }
+
+    private function aiClient(): AiServiceClient
+    {
+        return $this->aiServiceClient ??= app(AiServiceClient::class);
     }
 
     /**
@@ -263,13 +269,7 @@ class AnalitikService
 
         $matriksJalurWaktu = $this->susunMatriksJalurWaktu($rooms, $hasilPeriode);
         $episodeLuarJadwal = $this->susunEpisodeLuarJadwal($hasilPeriode, $roomsById);
-        $insight = $this->susunInsightDeterministik(
-            $ringkasan,
-            $utilisasiRuangan,
-            $episodeLuarJadwal,
-            $tanggalMulai,
-            $tanggalSelesai
-        );
+        $insight = $this->ambilInsight($tanggalMulai, $tanggalSelesai);
 
         return [
             'ambang' => $ambang,
@@ -410,82 +410,64 @@ class AnalitikService
             ->all();
     }
 
+    public const PESAN_INSIGHT_TIDAK_TERSEDIA = 'Kesimpulan analisis belum dapat dimuat karena layanan analitik sedang tidak tersedia. Angka pada panel lain tetap ditampilkan dari data terakhir.';
+
+    private const CATATAN_CADANGAN = 'Seluruh angka berasal dari data simulasi.';
+
     /**
-     * Menyusun ringkasan insight deterministik berbasis angka periode (netral dan deskriptif).
+     * Mengambil kesimpulan analisis dari layanan AI (GET /insights).
      *
-     * @param array{sesuai_jadwal: int, kosong_meski_terjadwal: int, dipakai_di_luar_jadwal: int, total_sesi: int} $ringkasan
-     * @param Collection<int, array<string, mixed>> $utilisasiRuangan
-     * @param array<int, array<string, mixed>> $episodeLuarJadwal
-     * @return array{ringkasan_utama: string, sorotan_utilisasi: string|null, catatan_keterbatasan: string}
+     * Kalimat disusun di ai-service (satu sumber, dapat diuji per templat). Bila layanan mati,
+     * timeout, atau bentuk respons tidak sesuai, dashboard tetap tampil dengan pesan cadangan.
+     *
+     * @return array{
+     *     ringkasan_utama: string,
+     *     sorotan_utilisasi: string|null,
+     *     pola_sesi_kosong: string|null,
+     *     episode_luar_jadwal: string|null,
+     *     catatan_keterbatasan: string,
+     *     tersedia: bool
+     * }
      */
-    public function susunInsightDeterministik(
-        array $ringkasan,
-        Collection $utilisasiRuangan,
-        array $episodeLuarJadwal,
-        string $tanggalMulai,
-        string $tanggalSelesai
-    ): array {
-        $catatan = 'Seluruh angka berasal dari data simulasi. Pemakaian ruangan yang disetujui secara manual melalui Tata Usaha tidak tercatat sebagai jadwal resmi sehingga dapat muncul sebagai pemakaian di luar jadwal.';
+    public function ambilInsight(string $tanggalMulai, string $tanggalSelesai): array
+    {
+        $hasil = $this->aiClient()->insights($tanggalMulai, $tanggalSelesai);
+        $data = $hasil['data'] ?? null;
 
-        if ($ringkasan['total_sesi'] === 0) {
-            return [
-                'ringkasan_utama' => "Belum ada data hasil klasifikasi pada periode {$tanggalMulai} sampai {$tanggalSelesai}.",
-                'sorotan_utilisasi' => null,
-                'catatan_keterbatasan' => $catatan,
-            ];
-        }
-
-        $persenSesuai = round(($ringkasan[StatusRuangan::SESUAI_JADWAL] * 100) / $ringkasan['total_sesi'], 1);
-        $ringkasanUtama = sprintf(
-            'Pada periode %s s.d. %s tercatat %d sesi: %d sesi sesuai jadwal (%.1f%%), %d sesi kosong meski terjadwal, dan %d episode dipakai di luar jadwal.',
-            $tanggalMulai,
-            $tanggalSelesai,
-            $ringkasan['total_sesi'],
-            $ringkasan[StatusRuangan::SESUAI_JADWAL],
-            $persenSesuai,
-            $ringkasan[StatusRuangan::KOSONG_MESKI_TERJADWAL],
-            count($episodeLuarJadwal)
-        );
-
-        $terhitung = $utilisasiRuangan->filter(fn (array $r): bool => $r['utilisasi_pct'] !== null);
-        $sorotanUtilisasi = null;
-
-        if ($terhitung->isNotEmpty()) {
-            $tertinggi = $terhitung->sortByDesc('utilisasi_pct')->first();
-            $terendah = $terhitung->sortBy('utilisasi_pct')->first();
-
-            $jamPakaiTinggi = round($tertinggi['menit_terpakai'] / 60, 1);
-            $jamJadwalTinggi = round($tertinggi['menit_terjadwal'] / 60, 1);
-            $jamPakaiRendah = round($terendah['menit_terpakai'] / 60, 1);
-            $jamJadwalRendah = round($terendah['menit_terjadwal'] / 60, 1);
-
-            if ($tertinggi['room_id'] === $terendah['room_id']) {
-                $sorotanUtilisasi = sprintf(
-                    'Ruang %s dijadwalkan %.1f jam dan terpakai %.1f jam (utilisasi %.1f%%).',
-                    $tertinggi['nama_ruangan'],
-                    $jamJadwalTinggi,
-                    $jamPakaiTinggi,
-                    $tertinggi['utilisasi_pct']
-                );
-            } else {
-                $sorotanUtilisasi = sprintf(
-                    'Utilisasi tertinggi tercatat pada %s (terpakai %.1f jam dari %.1f jam terjadwal; %.1f%%), sedangkan yang terendah pada %s (terpakai %.1f jam dari %.1f jam terjadwal; %.1f%%).',
-                    $tertinggi['nama_ruangan'],
-                    $jamPakaiTinggi,
-                    $jamJadwalTinggi,
-                    $tertinggi['utilisasi_pct'],
-                    $terendah['nama_ruangan'],
-                    $jamPakaiRendah,
-                    $jamJadwalRendah,
-                    $terendah['utilisasi_pct']
-                );
-            }
+        if (! $hasil['sukses'] || ! $this->insightValid($data)) {
+            return $this->insightCadangan();
         }
 
         return [
-            'ringkasan_utama' => $ringkasanUtama,
-            'sorotan_utilisasi' => $sorotanUtilisasi,
-            'catatan_keterbatasan' => $catatan,
+            'ringkasan_utama' => $data['ringkasan_utama'],
+            'sorotan_utilisasi' => is_string($data['sorotan_utilisasi'] ?? null) ? $data['sorotan_utilisasi'] : null,
+            'pola_sesi_kosong' => is_string($data['pola_sesi_kosong'] ?? null) ? $data['pola_sesi_kosong'] : null,
+            'episode_luar_jadwal' => is_string($data['episode_luar_jadwal'] ?? null) ? $data['episode_luar_jadwal'] : null,
+            'catatan_keterbatasan' => $data['catatan_keterbatasan'],
+            'tersedia' => true,
+        ];
+    }
+
+    private function insightValid(mixed $data): bool
+    {
+        return is_array($data)
+            && isset($data['ringkasan_utama'], $data['catatan_keterbatasan'])
+            && is_string($data['ringkasan_utama'])
+            && is_string($data['catatan_keterbatasan']);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function insightCadangan(): array
+    {
+        return [
+            'ringkasan_utama' => self::PESAN_INSIGHT_TIDAK_TERSEDIA,
+            'sorotan_utilisasi' => null,
+            'pola_sesi_kosong' => null,
+            'episode_luar_jadwal' => null,
+            'catatan_keterbatasan' => self::CATATAN_CADANGAN,
+            'tersedia' => false,
         ];
     }
 

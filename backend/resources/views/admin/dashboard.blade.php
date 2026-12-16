@@ -693,6 +693,16 @@
                             {{ $insight['sorotan_utilisasi'] }}
                         </p>
                     @endif
+                    @if (! empty($insight['pola_sesi_kosong']))
+                        <p class="text-sm leading-relaxed text-ink/85 tabular-nums">
+                            {{ $insight['pola_sesi_kosong'] }}
+                        </p>
+                    @endif
+                    @if (! empty($insight['episode_luar_jadwal']))
+                        <p class="text-sm leading-relaxed text-ink/85 tabular-nums">
+                            {{ $insight['episode_luar_jadwal'] }}
+                        </p>
+                    @endif
                     <div class="border-l-4 border-[#E0C58F] bg-[#E0C58F]/18 px-4 py-3 text-xs leading-relaxed text-[#112250]">
                         <strong class="font-semibold">Catatan:</strong> {{ $insight['catatan_keterbatasan'] }}
                     </div>

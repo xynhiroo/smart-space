@@ -96,9 +96,13 @@ class InsightDashboardTest extends TestCase
 
     public function test_dashboard_tetap_tampil_saat_layanan_membalas_galat_atau_bentuk_salah(): void
     {
-        foreach ([Http::response(['detail' => 'galat'], 500), Http::response(['foo' => 'bar'], 200)] as $balasan) {
-            Http::fake([self::POLA_URL => $balasan]);
+        Http::fake([
+            self::POLA_URL => Http::sequence()
+                ->push(['detail' => 'galat'], 500)
+                ->push(['foo' => 'bar'], 200),
+        ]);
 
+        foreach ([1, 2] as $ke) {
             $this->actingAs($this->admin, 'admin')
                 ->get(route('admin.dashboard'))
                 ->assertOk()

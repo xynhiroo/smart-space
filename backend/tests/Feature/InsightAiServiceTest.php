@@ -44,10 +44,17 @@ class InsightAiServiceTest extends TestCase
 
     public function test_klien_mengembalikan_pesan_ramah_untuk_status_gagal(): void
     {
-        foreach ([401, 403, 422, 500] as $kode) {
-            Http::fake([self::POLA_URL => Http::response(['detail' => 'galat'], $kode)]);
+        $kodeGagal = [401, 403, 422, 500];
+        $urutan = Http::sequence();
+        foreach ($kodeGagal as $kode) {
+            $urutan->push(['detail' => 'galat'], $kode);
+        }
+        // Http::fake yang dipanggil berulang tidak menimpa stub lama, jadi semua balasan didaftarkan sekali.
+        Http::fake([self::POLA_URL => $urutan]);
+        $klien = new AiServiceClient();
 
-            $hasil = (new AiServiceClient())->insights('2026-10-05', '2026-10-09');
+        foreach ($kodeGagal as $kode) {
+            $hasil = $klien->insights('2026-10-05', '2026-10-09');
 
             $this->assertFalse($hasil['sukses']);
             $this->assertSame($kode, $hasil['status_code']);
@@ -124,12 +131,17 @@ class InsightAiServiceTest extends TestCase
 
     public function test_service_memakai_pesan_cadangan_bila_bentuk_respons_salah(): void
     {
-        foreach ([['foo' => 'bar'], ['ringkasan_utama' => 123, 'catatan_keterbatasan' => 'x']] as $isi) {
-            Http::fake([self::POLA_URL => Http::response($isi, 200)]);
+        Http::fake([
+            self::POLA_URL => Http::sequence()
+                ->push(['foo' => 'bar'], 200)
+                ->push(['ringkasan_utama' => 123, 'catatan_keterbatasan' => 'x'], 200),
+        ]);
+        $service = new AnalitikService();
 
-            $insight = (new AnalitikService())->ambilInsight('2026-10-05', '2026-10-09');
+        foreach ([1, 2] as $ke) {
+            $insight = $service->ambilInsight('2026-10-05', '2026-10-09');
 
-            $this->assertFalse($insight['tersedia']);
+            $this->assertFalse($insight['tersedia'], "Panggilan ke-{$ke}");
             $this->assertSame(AnalitikService::PESAN_INSIGHT_TIDAK_TERSEDIA, $insight['ringkasan_utama']);
         }
     }

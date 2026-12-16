@@ -132,4 +132,81 @@ class AiServiceClient
             ];
         }
     }
+
+    public const TIMEOUT_INSIGHT_DETIK = 5;
+
+    /**
+     * Memanggil GET /insights untuk kesimpulan analisis periode (SS3-05).
+     *
+     * Timeout dibatasi pendek supaya dashboard tidak menunggu lama bila layanan AI mati.
+     * Tidak melempar galat: kegagalan dikembalikan sebagai sukses=false.
+     *
+     * @param string $tanggalMulai Format YYYY-MM-DD
+     * @param string $tanggalSelesai Format YYYY-MM-DD
+     * @return array{
+     *     sukses: bool,
+     *     pesan: string,
+     *     data: array<string, mixed>|null,
+     *     status_code: int|null
+     * }
+     */
+    public function insights(string $tanggalMulai, string $tanggalSelesai): array
+    {
+        if (trim($this->token) === '' && app()->isProduction()) {
+            Log::error('Konfigurasi AI_SERVICE_TOKEN kosong pada environment production.');
+
+            return $this->hasilInsightGagal(null);
+        }
+
+        $url = "{$this->baseUrl}/insights";
+
+        try {
+            $response = Http::timeout(min($this->timeout, self::TIMEOUT_INSIGHT_DETIK))
+                ->withHeaders([
+                    'X-Internal-Token' => $this->token,
+                    'Authorization' => "Bearer {$this->token}",
+                    'Accept' => 'application/json',
+                ])
+                ->get($url, [
+                    'tanggal_mulai' => $tanggalMulai,
+                    'tanggal_selesai' => $tanggalSelesai,
+                ]);
+
+            if ($response->successful()) {
+                return [
+                    'sukses' => true,
+                    'pesan' => 'Insight berhasil dimuat.',
+                    'data' => $response->json(),
+                    'status_code' => $response->status(),
+                ];
+            }
+
+            Log::warning('AI Service merespons /insights dengan status gagal', [
+                'url' => $url,
+                'status' => $response->status(),
+            ]);
+
+            return $this->hasilInsightGagal($response->status());
+        } catch (Exception $e) {
+            Log::warning('Gagal menghubungi AI Service untuk /insights', [
+                'url' => $url,
+                'error' => $e->getMessage(),
+            ]);
+
+            return $this->hasilInsightGagal(null);
+        }
+    }
+
+    /**
+     * @return array{sukses: bool, pesan: string, data: null, status_code: int|null}
+     */
+    private function hasilInsightGagal(?int $statusCode): array
+    {
+        return [
+            'sukses' => false,
+            'pesan' => self::PESAN_LAYANAN_TIDAK_TERSEDIA,
+            'data' => null,
+            'status_code' => $statusCode,
+        ];
+    }
 }

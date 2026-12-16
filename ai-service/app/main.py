@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 
 from app.api.keamanan import validasi_konfigurasi_startup
+from app.api.insight import router as router_insight
 from app.api.klasifikasi import router as router_klasifikasi
 from app.api.prediksi import router as prediksi_router
 from app.api.rute import router
@@ -35,6 +36,7 @@ def buat_aplikasi() -> FastAPI:
     aplikasi.include_router(router)
     aplikasi.include_router(prediksi_router)
     aplikasi.include_router(router_klasifikasi)
+    aplikasi.include_router(router_insight)
 
     @aplikasi.get("/")
     def root():

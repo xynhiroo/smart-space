@@ -7,6 +7,7 @@ use App\Services\AiServiceClient;
 use App\Services\AnalitikService;
 use App\Services\PeriodeService;
 use App\Support\StatusRuangan;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -25,7 +26,7 @@ class DashboardController extends Controller
     /**
      * Menampilkan dashboard analitik pemanfaatan ruang untuk Admin.
      */
-    public function index(Request $request): View|RedirectResponse
+    public function index(Request $request): View|RedirectResponse|JsonResponse
     {
         $periodeParam = $this->periodeService->normalize((string) $request->query('periode', 'semester'));
 
@@ -33,6 +34,13 @@ class DashboardController extends Controller
             $validator = $this->validasiPeriodeKustom($request->query());
 
             if ($validator->fails()) {
+                if ($request->ajax() || $request->boolean('partial')) {
+                    return response()->json([
+                        'message' => $validator->errors()->first(),
+                        'errors' => $validator->errors(),
+                    ], 422);
+                }
+
                 return redirect()
                     ->route('admin.dashboard', ['periode' => 'semester'])
                     ->withErrors($validator)
@@ -58,7 +66,7 @@ class DashboardController extends Controller
 
         $sorotRuang = $request->query('sorot_ruang');
 
-        return view('admin.dashboard', [
+        $viewData = [
             'periodeAktif' => $periodeParam,
             'tanggalMulai' => $tanggalMulai,
             'tanggalSelesai' => $tanggalSelesai,
@@ -77,7 +85,13 @@ class DashboardController extends Controller
             'sorotRuang' => $sorotRuang !== null && is_numeric($sorotRuang) ? (int) $sorotRuang : null,
             'tanggalMatriks' => $request->query('tanggal_matriks'),
             'hasData' => $ringkasan['total_sesi'] > 0,
-        ]);
+        ];
+
+        if ($request->ajax() || $request->boolean('partial')) {
+            return view('admin.partials.dashboard-analytics', $viewData);
+        }
+
+        return view('admin.dashboard', $viewData);
     }
 
     /**

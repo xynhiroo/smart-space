@@ -12,17 +12,13 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-import numpy as np
-import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.api.keamanan import verifikasi_token_internal
 from app.database import get_db
-from app.ml.fitur import bangun_fitur, kolom_fitur
 from app.ml.konstanta import MODEL_DIR_NAME, STATUS_KOSONG
-from app.ml.model import muat_model
 
 router = APIRouter(dependencies=[Depends(verifikasi_token_internal)])
 
@@ -80,6 +76,11 @@ def prediksi_risiko(
     from app.calendar_utils import matches_day_of_week
     from app.generator.calendar_kind import resolve_day_kind
     from app.models import CalendarException, Room, Schedule
+
+    import numpy as np
+    import pandas as pd
+    from app.ml.fitur import bangun_fitur, kolom_fitur
+    from app.ml.model import muat_model
 
     # 1. Periksa model tersimpan
     metadata_path = MODEL_PATH / "metadata.json"

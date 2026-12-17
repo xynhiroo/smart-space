@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\AiServiceClient;
 use App\Services\AnalitikService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Process;
@@ -20,7 +21,7 @@ class SimulasiOkupansiCommand extends Command
 
     protected $description = 'Menjalankan simulasi okupansi berjalan via ai-service untuk pembuktian NFR-01';
 
-    public function handle(AnalitikService $analitikService): int
+    public function handle(AnalitikService $analitikService, AiServiceClient $aiServiceClient): int
     {
         $mulaiNs = hrtime(true);
 
@@ -64,9 +65,16 @@ class SimulasiOkupansiCommand extends Command
 
         $output = trim($result->output());
         $data = json_decode($output, true);
+        $tanggal = (string) ($data['tanggal'] ?? $this->option('tanggal') ?: now('Asia/Jakarta')->toDateString());
+
+        if (! ($data['slot_diabaikan'] ?? false) && $tanggal !== '') {
+            $hasilKlasifikasi = $aiServiceClient->classify($tanggal, $tanggal);
+            if (! $hasilKlasifikasi['sukses']) {
+                $this->warn('Peringatan klasifikasi otomatis: '.$hasilKlasifikasi['pesan']);
+            }
+        }
 
         if ($this->option('ukur-dashboard')) {
-            $tanggal = (string) ($data['tanggal'] ?? now('Asia/Jakarta')->toDateString());
             $analitikService->siapkanDataDashboard($tanggal, $tanggal);
         }
 

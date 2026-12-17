@@ -14,7 +14,12 @@
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
-    <body class="min-h-full flex flex-col bg-paper font-sans text-ink antialiased">
+    <body
+        x-data="{ pageReady: false }"
+        x-init="requestAnimationFrame(() => pageReady = true)"
+        :class="pageReady ? 'opacity-100' : 'opacity-0'"
+        class="min-h-full flex flex-col bg-paper font-sans text-ink antialiased transition-opacity duration-200"
+    >
         <div
             id="top-nav-progress"
             aria-hidden="true"

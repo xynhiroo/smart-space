@@ -8,6 +8,8 @@ use App\Http\Controllers\Admin\ThresholdController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->group(function (): void {
+    Route::get('/', fn () => redirect()->route('admin.dashboard'))->name('admin.index');
+
     Route::middleware('guest:admin')->group(function (): void {
         Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('admin.login');
         Route::post('/login', [AuthenticatedSessionController::class, 'store'])

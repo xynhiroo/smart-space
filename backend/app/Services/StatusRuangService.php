@@ -154,8 +154,26 @@ class StatusRuangService
             return collect();
         }
 
-        return OccupancyLog::query()
+        $okupansi = OccupancyLog::query()
             ->where('slot_mulai', $slot->format('Y-m-d H:i:s'))
+            ->whereIn('room_id', $roomIds)
+            ->pluck('is_occupied', 'room_id');
+
+        if ($okupansi->isNotEmpty()) {
+            return $okupansi;
+        }
+
+        $slotTerbaru = OccupancyLog::query()
+            ->where('slot_mulai', '<=', $slot->format('Y-m-d H:i:s'))
+            ->whereIn('room_id', $roomIds)
+            ->max('slot_mulai');
+
+        if ($slotTerbaru === null) {
+            return collect();
+        }
+
+        return OccupancyLog::query()
+            ->where('slot_mulai', $slotTerbaru)
             ->whereIn('room_id', $roomIds)
             ->pluck('is_occupied', 'room_id');
     }

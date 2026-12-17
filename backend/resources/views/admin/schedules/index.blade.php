@@ -1,7 +1,7 @@
 @extends('layouts.admin', ['title' => 'Kelola Jadwal'])
 
 @section('content')
-    <div class="space-y-6" x-data="{ loadingFilter: false }">
+    <div class="space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
                 <h1 class="text-2xl font-semibold font-display text-ink tracking-tight">Kelola Jadwal</h1>
@@ -46,7 +46,7 @@
         <form
             method="GET"
             action="{{ route('admin.schedules.index') }}"
-            @submit="loadingFilter = true"
+            data-live-filter="true"
             class="rounded-panel border border-line bg-surface p-4 shadow-xs"
         >
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end">
@@ -88,12 +88,12 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <x-button type="submit" variant="primary" size="md" ::loading="loadingFilter">
+                    <x-button type="submit" variant="primary" size="md">
                         Terapkan
                     </x-button>
                     @if (($cari ?? '') !== '' || ($roomIdFilter ?? null) !== null || ($hariFilter ?? '') !== '')
                         <a
-                            href="{{ route('admin.schedules.index') }}"
+                            href="{{ route('admin.schedules.index') }}" data-live-reset="true"
                             class="inline-flex min-h-[44px] items-center rounded-kontrol px-3 text-sm font-medium text-primary hover:text-ink hover:underline"
                         >
                             Atur ulang
@@ -103,188 +103,16 @@
             </div>
         </form>
 
-        <div x-show="loadingFilter" style="display: none;" aria-hidden="true">
-            <x-skeleton type="schedules-table" count="6" />
-        </div>
-
-        <div x-show="!loadingFilter" class="overflow-hidden rounded-panel border border-line bg-surface shadow-xs">
-            <div class="overflow-x-auto">
-                <table class="min-w-full text-left text-sm divide-y divide-line">
-                    <thead class="bg-paper text-ink">
-                        <tr>
-                            <th scope="col" class="px-5 py-3.5 font-semibold text-xs uppercase tracking-wider">Ruangan</th>
-                            <th scope="col" class="px-5 py-3.5 font-semibold text-xs uppercase tracking-wider">Hari</th>
-                            <th scope="col" class="px-5 py-3.5 font-semibold text-xs uppercase tracking-wider">Jam</th>
-                            <th scope="col" class="px-5 py-3.5 font-semibold text-xs uppercase tracking-wider">Mata kuliah</th>
-                            <th scope="col" class="px-5 py-3.5 font-semibold text-xs uppercase tracking-wider">Kelas</th>
-                            <th scope="col" class="px-5 py-3.5 font-semibold text-xs uppercase tracking-wider text-right">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-line bg-surface">
-                        @forelse ($schedules as $schedule)
-                            <tr class="hover:bg-paper/50 transition-colors">
-                                <td class="px-5 py-4 font-semibold text-ink">{{ $schedule->room?->nama_ruangan ?? '-' }}</td>
-                                <td class="px-5 py-4 text-ink/80">{{ $schedule->hari }}</td>
-                                <td class="px-5 py-4 text-ink/80 tabular-nums">{{ substr($schedule->jam_mulai, 0, 5) }} - {{ substr($schedule->jam_selesai, 0, 5) }}</td>
-                                <td class="px-5 py-4 text-ink">{{ $schedule->mata_kuliah }}</td>
-                                <td class="px-5 py-4 text-ink/80">{{ $schedule->kelas ?? '-' }}</td>
-                                <td class="px-5 py-4 text-right">
-                                    <div class="inline-flex items-center justify-end gap-2">
-                                        <button
-                                            type="button"
-                                            onclick="document.getElementById('detail-schedule-{{ $schedule->id }}').showModal()"
-                                            class="inline-flex items-center text-sm font-medium text-ink hover:text-primary focus:outline-none focus:underline px-2 min-h-[44px] min-w-[44px] justify-center"
-                                        >
-                                            Detail
-                                        </button>
-                                        <a href="{{ route('admin.schedules.edit', $schedule) }}" class="inline-flex items-center text-sm font-medium text-primary hover:text-ink focus:outline-none focus:underline px-2 min-h-[44px] min-w-[44px] justify-center">
-                                            Ubah
-                                        </a>
-                                        <button
-                                            type="button"
-                                            onclick="document.getElementById('delete-schedule-{{ $schedule->id }}').showModal()"
-                                            class="inline-flex items-center text-sm font-medium text-error hover:text-bad-text focus:outline-none focus:underline px-2 min-h-[44px] min-w-[44px] justify-center"
-                                        >
-                                            Hapus
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="6" class="px-5 py-12 text-center">
-                                    <p class="text-sm font-medium text-ink">Belum ada jadwal.</p>
-                                    <p class="text-xs text-ink/60 mt-1">Tambahkan jadwal perkuliahan untuk mulai menghitung utilisasi ruangan.</p>
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
+        <div id="schedules-results-wrapper" class="relative">
+            <div id="schedules-reload-skeleton" class="pointer-events-none absolute inset-0 z-20 rounded-panel bg-surface/90 p-1 opacity-0 transition-opacity duration-200" aria-hidden="true" hidden>
+                <x-skeleton type="schedules-table" count="6" />
+            </div>
+            <div id="schedules-results">@include('admin.schedules._table')</div>
+            <div id="schedules-error" class="mt-3 rounded-[8px] border border-error/30 bg-error/5 p-4 text-sm text-error" role="alert" hidden>
+                <p>Data belum dapat dimuat. Periksa koneksi Anda, lalu coba lagi.</p>
+                <button type="button" data-retry class="mt-2 inline-flex min-h-[44px] items-center rounded-[6px] border border-error/30 px-3 font-medium hover:bg-error/10">Coba lagi</button>
             </div>
         </div>
-
-        @if ($schedules->hasPages())
-            <div class="mt-4">
-                {{ $schedules->links() }}
-            </div>
-        @endif
-
-        @foreach ($schedules as $schedule)
-            @php
-                $mulaiDetik = strtotime($schedule->jam_mulai);
-                $selesaiDetik = strtotime($schedule->jam_selesai);
-                $durasiMenit = ($mulaiDetik !== false && $selesaiDetik !== false && $selesaiDetik > $mulaiDetik)
-                    ? (int) round(($selesaiDetik - $mulaiDetik) / 60)
-                    : 0;
-                $changes = ($riwayatPerubahan ?? collect())->get($schedule->id, collect());
-            @endphp
-            <dialog
-                id="detail-schedule-{{ $schedule->id }}"
-                aria-labelledby="detail-schedule-title-{{ $schedule->id }}"
-                onclick="if (event.target === this) this.close()"
-                class="w-full max-w-2xl p-0 rounded-panel border border-line bg-surface text-ink shadow-[var(--shadow-modal)] focus:outline-none backdrop:bg-ink/50"
-            >
-                <div class="p-6 space-y-5">
-                    <div class="flex items-start justify-between gap-4 border-b border-line pb-4">
-                        <div>
-                            <h2 id="detail-schedule-title-{{ $schedule->id }}" class="font-display text-lg font-semibold text-ink">
-                                Detail Jadwal: {{ $schedule->mata_kuliah }}
-                            </h2>
-                            <p class="text-xs text-muted mt-0.5">
-                                {{ $schedule->room?->nama_ruangan ?? '-' }} &middot; {{ $schedule->hari }}, {{ substr($schedule->jam_mulai, 0, 5) }}–{{ substr($schedule->jam_selesai, 0, 5) }} WIB
-                            </p>
-                        </div>
-                        <button
-                            type="button"
-                            onclick="document.getElementById('detail-schedule-{{ $schedule->id }}').close()"
-                            aria-label="Tutup detail jadwal"
-                            class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] text-muted hover:bg-paper hover:text-ink"
-                        >
-                            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                            </svg>
-                        </button>
-                    </div>
-
-                    <dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
-                        <div class="rounded-[8px] border border-line bg-paper/60 p-3">
-                            <dt class="text-xs text-muted">Ruangan &amp; Lokasi</dt>
-                            <dd class="mt-0.5 font-semibold text-ink">
-                                {{ $schedule->room?->nama_ruangan ?? '-' }}
-                                <span class="block text-xs font-normal text-muted">
-                                    {{ $schedule->room?->lokasi ?? 'Lokasi belum diisi' }} &middot; {{ $schedule->room?->kapasitas ? $schedule->room->kapasitas . ' Kursi' : '-' }}
-                                </span>
-                            </dd>
-                        </div>
-                        <div class="rounded-[8px] border border-line bg-paper/60 p-3">
-                            <dt class="text-xs text-muted">Hari, Jam &amp; Durasi</dt>
-                            <dd class="mt-0.5 font-semibold text-ink tabular-nums">
-                                {{ $schedule->hari }}, {{ substr($schedule->jam_mulai, 0, 5) }}–{{ substr($schedule->jam_selesai, 0, 5) }} WIB
-                                <span class="block text-xs font-normal text-muted">{{ $durasiMenit }} menit</span>
-                            </dd>
-                        </div>
-                        <div class="rounded-[8px] border border-line bg-paper/60 p-3">
-                            <dt class="text-xs text-muted">Mata Kuliah</dt>
-                            <dd class="mt-0.5 font-semibold text-ink">{{ $schedule->mata_kuliah }}</dd>
-                        </div>
-                        <div class="rounded-[8px] border border-line bg-paper/60 p-3">
-                            <dt class="text-xs text-muted">Kelas &amp; Shift</dt>
-                            <dd class="mt-0.5 font-medium text-ink">
-                                {{ $schedule->kelas ?? '-' }} &middot; {{ $schedule->shift ?? '-' }}
-                            </dd>
-                        </div>
-                        <div class="rounded-[8px] border border-line bg-paper/60 p-3">
-                            <dt class="text-xs text-muted">Dosen Pengampu</dt>
-                            <dd class="mt-0.5 font-medium text-ink">{{ $schedule->dosen ?? '-' }}</dd>
-                        </div>
-                        <div class="rounded-[8px] border border-line bg-paper/60 p-3">
-                            <dt class="text-xs text-muted">Sumber Data</dt>
-                            <dd class="mt-0.5 font-semibold text-ink">
-                                {{ $schedule->isOverride() ? 'Override Admin' : 'Seed' }}
-                            </dd>
-                        </div>
-                    </dl>
-
-                    <div class="rounded-[8px] border border-line bg-paper p-4 space-y-2">
-                        <h3 class="text-xs font-semibold uppercase tracking-wider text-muted">Riwayat Perubahan</h3>
-                        @if ($changes->isNotEmpty())
-                            <ul class="divide-y divide-line text-xs">
-                                @foreach ($changes->take(5) as $chg)
-                                    <li class="py-2 flex flex-wrap items-center justify-between gap-2">
-                                        <span class="font-medium text-ink capitalize">{{ $chg->aksi }} oleh {{ $chg->admin_nama ?? 'Admin' }}</span>
-                                        <span class="text-muted tabular-nums">{{ $chg->created_at }}</span>
-                                    </li>
-                                @endforeach
-                            </ul>
-                        @else
-                            <p class="text-xs text-muted">Belum ada catatan perubahan manual untuk jadwal ini.</p>
-                        @endif
-                    </div>
-
-                    <div class="flex justify-end border-t border-line pt-4">
-                        <x-button
-                            type="button"
-                            variant="secondary"
-                            size="md"
-                            onclick="document.getElementById('detail-schedule-{{ $schedule->id }}').close()"
-                        >
-                            Tutup
-                        </x-button>
-                    </div>
-                </div>
-            </dialog>
-
-            <x-confirm-dialog
-                :id="'delete-schedule-' . $schedule->id"
-                title="Hapus Jadwal"
-                :message="'Apakah Anda yakin ingin menghapus jadwal ' . $schedule->mata_kuliah . ' (' . $schedule->hari . ' ' . substr($schedule->jam_mulai, 0, 5) . '-' . substr($schedule->jam_selesai, 0, 5) . ')? Tindakan ini tidak dapat dibatalkan.'"
-                type="danger"
-                confirmLabel="Hapus Jadwal"
-                cancelLabel="Batal"
-                :action="route('admin.schedules.destroy', $schedule)"
-                method="DELETE"
-            />
-        @endforeach
 
         @php
             $pratinjauImpor = session('impor_jadwal_pratinjau');
@@ -554,4 +382,112 @@
             });
         </script>
     </div>
-@endsection
+        <script>
+            (() => {
+                const form = document.querySelector('[data-live-filter]');
+                const results = document.getElementById('schedules-results');
+                const wrapper = document.getElementById('schedules-results-wrapper');
+                const skeleton = document.getElementById('schedules-reload-skeleton');
+                const errorBox = document.getElementById('schedules-error');
+                if (!form || !results || !wrapper || !skeleton || !errorBox) return;
+
+                let requestController = null;
+                let debounceTimer = null;
+                let lastUrl = new URL(window.location.href);
+
+                const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const showSkeleton = () => {
+                    const reduce = reducedMotion();
+                    skeleton.hidden = false;
+                    skeleton.classList.toggle('transition-none', reduce);
+                    if (reduce) skeleton.classList.remove('opacity-0');
+                    else requestAnimationFrame(() => skeleton.classList.remove('opacity-0'));
+                    results.setAttribute('aria-busy', 'true');
+                };
+                const hideSkeleton = () => {
+                    const reduce = reducedMotion();
+                    skeleton.classList.toggle('transition-none', reduce);
+                    skeleton.classList.add('opacity-0');
+                    results.removeAttribute('aria-busy');
+                    window.setTimeout(() => { skeleton.hidden = true; }, reduce ? 0 : 220);
+                };
+                const makeFormUrl = () => {
+                    const url = new URL(form.action, window.location.origin);
+                    const data = new FormData(form);
+                    for (const [key, value] of data.entries()) {
+                        const normalized = String(value).trim();
+                        if (normalized) url.searchParams.set(key, normalized);
+                    }
+                    url.searchParams.delete('page');
+                    return url;
+                };
+                const refresh = async (url = makeFormUrl()) => {
+                    if (requestController) requestController.abort();
+                    requestController = new AbortController();
+                    const activeController = requestController;
+                    lastUrl = new URL(url.toString(), window.location.origin);
+                    errorBox.hidden = true;
+                    showSkeleton();
+                    try {
+                        const response = await fetch(lastUrl, {
+                            signal: activeController.signal,
+                            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' },
+                        });
+                        if (!response.ok) throw new Error('Permintaan gagal');
+                        results.innerHTML = await response.text();
+                        window.Alpine?.initTree(results);
+                        window.history.replaceState({}, '', lastUrl);
+                        errorBox.hidden = true;
+                    } catch (error) {
+                        if (error.name !== 'AbortError') errorBox.hidden = false;
+                    } finally {
+                        if (requestController === activeController) {
+                            requestController = null;
+                            hideSkeleton();
+                        }
+                    }
+                };
+
+                const showInitialSkeleton = () => {
+                    if (reducedMotion()) return;
+                    showSkeleton();
+                    window.setTimeout(() => { if (!requestController) hideSkeleton(); }, 300);
+                };
+                if (document.readyState === 'complete') showInitialSkeleton();
+                else window.addEventListener('load', showInitialSkeleton, { once: true });
+                window.setTimeout(() => { if (!requestController) hideSkeleton(); }, 1500);
+
+                form.addEventListener('submit', (event) => { event.preventDefault(); refresh(); });
+                form.querySelector('[name="cari"]')?.addEventListener('input', () => {
+                    window.clearTimeout(debounceTimer);
+                    debounceTimer = window.setTimeout(() => refresh(), 300);
+                });
+                form.querySelectorAll('select').forEach((select) => select.addEventListener('change', () => refresh()));
+
+                document.addEventListener('click', (event) => {
+                    const reset = event.target.closest('[data-live-reset]');
+                    if (reset && form.contains(reset)) {
+                        event.preventDefault();
+                        form.querySelector('[name=\"cari\"]').value = '';
+                        form.querySelectorAll('select').forEach((select) => { select.value = ''; });
+                        refresh(new URL(reset.href, window.location.origin));
+                        return;
+                    }
+                    const retry = event.target.closest('#schedules-error [data-retry]');
+                    if (retry) { refresh(lastUrl); return; }
+                    const pageLink = event.target.closest('#schedules-results nav a[href], #schedules-results .pagination a[href]');
+                    if (pageLink) {
+                        event.preventDefault();
+                        refresh(new URL(pageLink.href, window.location.origin));
+                    }
+                });
+
+                wrapper.addEventListener('click', (event) => {
+                    const action = event.target.closest('[data-row-action][data-row-id]');
+                    if (!action || !wrapper.contains(action)) return;
+                    const dialog = document.getElementById(`${action.dataset.rowAction}-schedule-${action.dataset.rowId}`);
+                    if (dialog?.showModal) dialog.showModal();
+                });
+            })();
+        </script>
+    @endsection

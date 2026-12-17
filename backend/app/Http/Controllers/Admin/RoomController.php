@@ -54,13 +54,17 @@ class RoomController extends Controller
                 ->groupBy('room_id')
                 ->map(fn ($items) => $items->first());
 
-        return view('admin.rooms.index', [
+        $viewData = [
             'rooms' => $rooms,
             'cari' => $cari,
             'statusFilter' => $status,
             'statistikRuangan' => $statistikRuangan,
             'klasifikasiTerbaru' => $klasifikasiTerbaru,
-        ]);
+        ];
+
+        return $request->ajax()
+            ? view('admin.rooms._table', $viewData)
+            : view('admin.rooms.index', $viewData);
     }
 
     public function create(): View

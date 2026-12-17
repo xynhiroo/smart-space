@@ -73,7 +73,7 @@ class ScheduleController extends Controller
 
         $roomsFilter = Room::orderBy('nama_ruangan')->get(['id', 'nama_ruangan']);
 
-        return view('admin.schedules.index', [
+        $viewData = [
             'schedules' => $schedules,
             'cari' => $cari,
             'roomIdFilter' => $roomId !== null && is_numeric($roomId) ? (int) $roomId : null,
@@ -81,7 +81,11 @@ class ScheduleController extends Controller
             'roomsFilter' => $roomsFilter,
             'hariPilihan' => Schedule::HARI,
             'riwayatPerubahan' => $riwayatPerubahan,
-        ]);
+        ];
+
+        return $request->ajax()
+            ? view('admin.schedules._table', $viewData)
+            : view('admin.schedules.index', $viewData);
     }
 
     public function create(): View

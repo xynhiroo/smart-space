@@ -65,6 +65,47 @@ class ScheduleManagementTest extends TestCase
             ->assertDontSee('<th scope="col" class="px-5 py-3.5 font-semibold text-xs uppercase tracking-wider">Dosen</th>', false);
     }
 
+
+    public function test_ajax_schedule_search_filters_and_pagination_return_only_the_table_partial(): void
+    {
+        $room = $this->room();
+        for ($index = 1; $index <= 16; $index++) {
+            $mulaiMenit = 8 * 60 + (($index - 1) * 10);
+            $this->schedule($room, [
+                'hari' => 'Senin',
+                'jam_mulai' => sprintf('%02d:%02d:00', intdiv($mulaiMenit, 60), $mulaiMenit % 60),
+                'jam_selesai' => sprintf('%02d:%02d:00', intdiv($mulaiMenit + 10, 60), ($mulaiMenit + 10) % 60),
+                'mata_kuliah' => sprintf('Mata Kuliah Uji %02d', $index),
+            ]);
+        }
+        $this->schedule($room, ['hari' => 'Selasa', 'mata_kuliah' => 'Mata Kuliah Uji Selasa']);
+
+        $this->actingAs($this->admin(), 'admin')
+            ->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->get(route('admin.schedules.index', [
+                'cari' => 'Mata Kuliah Uji',
+                'room_id' => $room->id,
+                'hari' => 'Senin',
+            ]))
+            ->assertOk()
+            ->assertSee('Mata Kuliah Uji 01')
+            ->assertDontSee('Mata Kuliah Uji Selasa')
+            ->assertDontSee('Kelola Jadwal')
+            ->assertSee('room_id='.$room->id)
+            ->assertSee('page=2');
+
+        $this->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->get(route('admin.schedules.index', [
+                'cari' => 'Mata Kuliah Uji',
+                'room_id' => $room->id,
+                'hari' => 'Senin',
+                'page' => 2,
+            ]))
+            ->assertOk()
+            ->assertSee('Mata Kuliah Uji 16')
+            ->assertDontSee('Mata Kuliah Uji 01');
+    }
+
     public function test_admin_sees_empty_state_when_there_are_no_schedules(): void
     {
         $this->actingAs($this->admin(), 'admin')

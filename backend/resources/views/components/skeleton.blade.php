@@ -1,5 +1,5 @@
 @props([
-    'type' => 'card', // card | table-row | summary-strip | dashboard-analytics | rooms-table | schedules-table | mahasiswa-cards | text
+    'type' => 'card', // card | table-row | summary-strip | dashboard-analytics | rooms-table | schedules-table | thresholds-form | mahasiswa-cards | text
     'count' => 1,
 ])
 
@@ -85,6 +85,33 @@
                     </div>
                 </div>
             @endfor
+        </div>
+    </div>
+@elseif ($type === 'thresholds-form')
+    <div {{ $attributes->merge(['class' => 'space-y-6']) }}>
+        @for ($group = 0; $group < 2; $group++)
+            <div class="rounded-[12px] border border-line bg-surface p-5 sm:p-6 space-y-5">
+                <div class="h-5 w-64 max-w-full rounded-[4px] skeleton-shimmer"></div>
+                <div class="h-3 w-3/4 rounded-[4px] skeleton-shimmer"></div>
+                <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+                    @for ($field = 0; $field < 2; $field++)
+                        <div class="space-y-2">
+                            <div class="h-4 w-52 max-w-full rounded-[4px] skeleton-shimmer"></div>
+                            <div class="h-11 w-full rounded-[8px] skeleton-shimmer"></div>
+                            <div class="h-3 w-3/4 rounded-[4px] skeleton-shimmer"></div>
+                        </div>
+                    @endfor
+                </div>
+            </div>
+        @endfor
+        <div class="rounded-[12px] border border-line bg-surface p-5 space-y-3">
+            <div class="h-4 w-44 rounded-[4px] skeleton-shimmer"></div>
+            <div class="h-3 w-full rounded-[4px] skeleton-shimmer"></div>
+            <div class="h-3 w-2/3 rounded-[4px] skeleton-shimmer"></div>
+        </div>
+        <div class="flex flex-wrap justify-end gap-3">
+            <div class="h-11 w-36 rounded-[8px] skeleton-shimmer"></div>
+            <div class="h-11 w-40 rounded-[8px] skeleton-shimmer"></div>
         </div>
     </div>
 @elseif ($type === 'mahasiswa-cards')

@@ -63,6 +63,35 @@ class RoomManagementTest extends TestCase
             ->assertSee('TA 202');
     }
 
+
+    public function test_ajax_room_search_filter_and_pagination_return_only_the_table_partial(): void
+    {
+        for ($index = 1; $index <= 16; $index++) {
+            $this->room([
+                'nama_ruangan' => sprintf('Ruang Uji %02d', $index),
+                'status' => 'tersedia',
+            ]);
+        }
+        $this->room(['nama_ruangan' => 'Ruang Uji Nonaktif', 'status' => 'tidak tersedia']);
+
+        $response = $this->actingAs($this->admin(), 'admin')
+            ->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->get(route('admin.rooms.index', ['cari' => 'Ruang Uji', 'status' => 'tersedia']));
+
+        $response->assertOk()
+            ->assertSee('Ruang Uji 01')
+            ->assertDontSee('Ruang Uji Nonaktif')
+            ->assertDontSee('Data Ruangan')
+            ->assertSee('status=tersedia')
+            ->assertSee('page=2');
+
+        $this->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->get(route('admin.rooms.index', ['cari' => 'Ruang Uji', 'status' => 'tersedia', 'page' => 2]))
+            ->assertOk()
+            ->assertSee('Ruang Uji 16')
+            ->assertDontSee('Ruang Uji 01');
+    }
+
     public function test_admin_sees_empty_state_when_there_are_no_rooms(): void
     {
         $this->actingAs($this->admin(), 'admin')

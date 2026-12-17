@@ -38,8 +38,17 @@
             timer: null,
             statusMessage: '',
             statusTimeout: null,
+            pageShowHandler: null,
 
             init() {
+                this.pageShowHandler = () => {
+                    this.submitting = false;
+                    if (this.$refs.submitButton) {
+                        this.$refs.submitButton.disabled = false;
+                        this.$refs.submitButton.setAttribute('aria-busy', 'false');
+                    }
+                };
+                window.addEventListener('pageshow', this.pageShowHandler);
                 if (this.retryAfter > 0) {
                     this.deadline = Date.now() + (this.retryAfter * 1000);
                     this.updateCountdown();
@@ -73,13 +82,14 @@
             },
 
             destroy() {
+                window.removeEventListener('pageshow', this.pageShowHandler);
                 this.clearTimer();
                 if (this.statusTimeout) {
                     clearTimeout(this.statusTimeout);
                 }
             }
         }"
-        x-on:submit="submitting = true"
+        x-on:submit="if (submitting) { $event.preventDefault(); return; } if ($el.checkValidity()) { submitting = true; $refs.submitButton.disabled = true; $refs.submitButton.setAttribute('aria-busy', 'true'); }"
     >
         @csrf
 
@@ -195,9 +205,18 @@
                 variant="primary"
                 size="md"
                 class="w-full min-h-[44px] justify-center bg-[#3C507D] hover:bg-[#2C3D62] text-base"
-                ::loading="submitting"
+                x-ref="submitButton"
+                ::disabled="submitting"
+                ::aria-busy="submitting.toString()"
             >
-                Masuk Mahasiswa
+                <span x-show="!submitting">Masuk Mahasiswa</span>
+                <span x-show="submitting" style="display:none" class="inline-flex items-center gap-2">
+                    <svg class="h-4 w-4 motion-safe:animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                    </svg>
+                    <span>Memproses...</span>
+                </span>
             </x-button>
         </div>
     </form>

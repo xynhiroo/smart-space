@@ -437,7 +437,7 @@
 
             {{-- Panel Insight & Cara Membaca Hasil --}}
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                {{-- Kesimpulan Analisis (Deterministik, siap disambung SS3-05) --}}
+                {{-- Kesimpulan Analisis dari layanan SS3-05 dengan fallback ramah --}}
                 <section aria-labelledby="heading-insight" class="lg:col-span-7 rounded-[12px] border border-line bg-surface p-5 space-y-3">
                     <h2 id="heading-insight" class="font-display text-lg font-semibold text-ink">
                         Kesimpulan Analisis
@@ -448,6 +448,16 @@
                     @if ($insight['sorotan_utilisasi'])
                         <p class="text-sm leading-relaxed text-muted tabular-nums">
                             {{ $insight['sorotan_utilisasi'] }}
+                        </p>
+                    @endif
+                    @if (! empty($insight['pola_sesi_kosong']))
+                        <p class="text-sm leading-relaxed text-ink/85 tabular-nums">
+                            {{ $insight['pola_sesi_kosong'] }}
+                        </p>
+                    @endif
+                    @if (! empty($insight['episode_luar_jadwal']))
+                        <p class="text-sm leading-relaxed text-ink/85 tabular-nums">
+                            {{ $insight['episode_luar_jadwal'] }}
                         </p>
                     @endif
                     <div class="border-l-4 border-[#E0C58F] bg-[#E0C58F]/18 px-4 py-3 text-xs leading-relaxed text-[#112250]">

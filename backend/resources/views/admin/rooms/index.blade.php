@@ -37,84 +37,170 @@
             </div>
         @endif
 
-        <!-- Table Card -->
-        <div class="overflow-hidden rounded-panel border border-line bg-surface shadow-xs">
-            <div class="overflow-x-auto">
-                <table class="min-w-full text-left text-sm divide-y divide-line">
-                    <thead class="bg-paper text-ink">
-                        <tr>
-                            <th scope="col" class="px-5 py-3.5 font-semibold text-xs uppercase tracking-wider">Nama ruangan</th>
-                            <th scope="col" class="px-5 py-3.5 font-semibold text-xs uppercase tracking-wider">Kapasitas</th>
-                            <th scope="col" class="px-5 py-3.5 font-semibold text-xs uppercase tracking-wider">Lokasi</th>
-                            <th scope="col" class="px-5 py-3.5 font-semibold text-xs uppercase tracking-wider">Kondisi ruangan</th>
-                            <th scope="col" class="px-5 py-3.5 font-semibold text-xs uppercase tracking-wider text-right">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-line bg-surface">
-                        @forelse ($rooms as $room)
-                            <tr class="hover:bg-paper/50 transition-colors">
-                                <td class="px-5 py-4 font-semibold text-ink">
-                                    {{ $room->nama_ruangan }}
-                                </td>
-                                <td class="px-5 py-4 text-ink/80 tabular-nums">
-                                    {{ $room->kapasitas ? $room->kapasitas . ' Kursi' : '-' }}
-                                </td>
-                                <td class="px-5 py-4 text-ink/80">
-                                    {{ $room->lokasi ?? '-' }}
-                                </td>
-                                <td class="px-5 py-4">
-                                    <x-status-badge :status="$room->status" />
-                                </td>
-                                <td class="px-5 py-4 text-right">
-                                    <div class="inline-flex items-center justify-end gap-3">
-                                        <a href="{{ route('admin.rooms.edit', $room) }}" class="inline-flex items-center text-sm font-medium text-primary hover:text-ink focus:outline-none focus:underline p-1 min-h-[44px] min-w-[44px] justify-center">
-                                            Ubah
-                                        </a>
-                                        <button
-                                            type="button"
-                                            onclick="document.getElementById('delete-room-{{ $room->id }}').showModal()"
-                                            class="inline-flex items-center text-sm font-medium text-error hover:text-bad-text focus:outline-none focus:underline p-1 min-h-[44px] min-w-[44px] justify-center"
-                                        >
-                                            Hapus
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="5" class="px-5 py-12 text-center">
-                                    <div class="flex flex-col items-center justify-center">
-                                        <svg class="w-12 h-12 text-ink/30 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                                        </svg>
-                                        <p class="text-sm font-medium text-ink">Belum ada ruangan.</p>
-                                        <p class="text-xs text-ink/60 mt-1">Mulai tambahkan ruangan baru untuk mengaktifkan pemantauan.</p>
-                                    </div>
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
+        {{-- Pencarian & Filter Kondisi Ruangan --}}
+        <form
+            method="GET"
+            action="{{ route('admin.rooms.index') }}"
+            data-live-filter="true"
+            class="rounded-panel border border-line bg-surface p-4 shadow-xs"
+        >
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-4 sm:items-end">
+                <x-input
+                    label="Cari ruangan atau lokasi"
+                    name="cari"
+                    type="search"
+                    :value="$cari ?? ''"
+                    placeholder="Contoh: GU 702 atau Lantai 7"
+                    autocomplete="off"
+                />
+
+                <div class="space-y-1.5">
+                    <label for="filter-status-ruangan" class="block text-sm font-medium text-ink">Kondisi ruangan</label>
+                    <select
+                        id="filter-status-ruangan"
+                        name="status"
+                        class="block w-full min-h-[44px] rounded-[8px] border border-line bg-surface px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:border-primary focus:ring-primary/20"
+                    >
+                        <option value="">Semua Kondisi</option>
+                        <option value="tersedia" @selected(($statusFilter ?? '') === 'tersedia')>Tersedia</option>
+                        <option value="tidak_tersedia" @selected(($statusFilter ?? '') === 'tidak_tersedia')>Tidak Tersedia</option>
+                    </select>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 lg:col-span-2">
+                    <x-button type="submit" variant="primary" size="md">
+                        Terapkan
+                    </x-button>
+                    @if (($cari ?? '') !== '' || ($statusFilter ?? '') !== '')
+                        <a
+                            href="{{ route('admin.rooms.index') }}" data-live-reset="true"
+                            class="inline-flex min-h-[44px] items-center rounded-kontrol px-3 text-sm font-medium text-primary hover:text-ink hover:underline"
+                        >
+                            Atur ulang
+                        </a>
+                    @endif
+                </div>
+            </div>
+        </form>
+
+
+        <div id="rooms-results-wrapper" class="relative">
+            <div id="rooms-reload-skeleton" class="pointer-events-none absolute inset-0 z-20 rounded-panel bg-surface/90 p-1 opacity-0 transition-opacity duration-200" aria-hidden="true" hidden>
+                <x-skeleton type="rooms-table" count="5" />
+            </div>
+            <div id="rooms-results">@include('admin.rooms._table')</div>
+            <div id="rooms-error" class="mt-3 rounded-[8px] border border-error/30 bg-error/5 p-4 text-sm text-error" role="alert" hidden>
+                <p>Data belum dapat dimuat. Periksa koneksi Anda, lalu coba lagi.</p>
+                <button type="button" data-retry class="mt-2 inline-flex min-h-[44px] items-center rounded-[6px] border border-error/30 px-3 font-medium hover:bg-error/10">Coba lagi</button>
             </div>
         </div>
-
-        @if ($rooms->hasPages())
-            <div class="mt-4">
-                {{ $rooms->links() }}
-            </div>
-        @endif
-
-        @foreach ($rooms as $room)
-            <x-confirm-dialog
-                :id="'delete-room-' . $room->id"
-                title="Hapus Ruangan"
-                :message="'Apakah Anda yakin ingin menghapus ruangan ' . $room->nama_ruangan . '? Tindakan ini tidak dapat dibatalkan.'"
-                type="danger"
-                confirmLabel="Hapus Ruangan"
-                cancelLabel="Batal"
-                :action="route('admin.rooms.destroy', $room)"
-                method="DELETE"
-            />
-        @endforeach
     </div>
-@endsection
+        <script>
+            (() => {
+                const form = document.querySelector('[data-live-filter]');
+                const results = document.getElementById('rooms-results');
+                const wrapper = document.getElementById('rooms-results-wrapper');
+                const skeleton = document.getElementById('rooms-reload-skeleton');
+                const errorBox = document.getElementById('rooms-error');
+                if (!form || !results || !wrapper || !skeleton || !errorBox) return;
+
+                let requestController = null;
+                let debounceTimer = null;
+                let lastUrl = new URL(window.location.href);
+
+                const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const showSkeleton = () => {
+                    const reduce = reducedMotion();
+                    skeleton.hidden = false;
+                    skeleton.classList.toggle('transition-none', reduce);
+                    if (reduce) skeleton.classList.remove('opacity-0');
+                    else requestAnimationFrame(() => skeleton.classList.remove('opacity-0'));
+                    results.setAttribute('aria-busy', 'true');
+                };
+                const hideSkeleton = () => {
+                    const reduce = reducedMotion();
+                    skeleton.classList.toggle('transition-none', reduce);
+                    skeleton.classList.add('opacity-0');
+                    results.removeAttribute('aria-busy');
+                    window.setTimeout(() => { skeleton.hidden = true; }, reduce ? 0 : 220);
+                };
+                const makeFormUrl = () => {
+                    const url = new URL(form.action, window.location.origin);
+                    const data = new FormData(form);
+                    for (const [key, value] of data.entries()) {
+                        const normalized = String(value).trim();
+                        if (normalized) url.searchParams.set(key, normalized);
+                    }
+                    url.searchParams.delete('page');
+                    return url;
+                };
+                const refresh = async (url = makeFormUrl()) => {
+                    if (requestController) requestController.abort();
+                    requestController = new AbortController();
+                    const activeController = requestController;
+                    lastUrl = new URL(url.toString(), window.location.origin);
+                    errorBox.hidden = true;
+                    showSkeleton();
+                    try {
+                        const response = await fetch(lastUrl, {
+                            signal: activeController.signal,
+                            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' },
+                        });
+                        if (!response.ok) throw new Error('Permintaan gagal');
+                        results.innerHTML = await response.text();
+                        window.Alpine?.initTree(results);
+                        window.history.replaceState({}, '', lastUrl);
+                        errorBox.hidden = true;
+                    } catch (error) {
+                        if (error.name !== 'AbortError') errorBox.hidden = false;
+                    } finally {
+                        if (requestController === activeController) {
+                            requestController = null;
+                            hideSkeleton();
+                        }
+                    }
+                };
+
+                const showInitialSkeleton = () => {
+                    if (reducedMotion()) return;
+                    showSkeleton();
+                    window.setTimeout(() => { if (!requestController) hideSkeleton(); }, 300);
+                };
+                if (document.readyState === 'complete') showInitialSkeleton();
+                else window.addEventListener('load', showInitialSkeleton, { once: true });
+                window.setTimeout(() => { if (!requestController) hideSkeleton(); }, 1500);
+
+                form.addEventListener('submit', (event) => { event.preventDefault(); refresh(); });
+                form.querySelector('[name="cari"]')?.addEventListener('input', () => {
+                    window.clearTimeout(debounceTimer);
+                    debounceTimer = window.setTimeout(() => refresh(), 300);
+                });
+                form.querySelectorAll('select').forEach((select) => select.addEventListener('change', () => refresh()));
+
+                document.addEventListener('click', (event) => {
+                    const reset = event.target.closest('[data-live-reset]');
+                    if (reset && form.contains(reset)) {
+                        event.preventDefault();
+                        form.querySelector('[name=\"cari\"]').value = '';
+                        form.querySelectorAll('select').forEach((select) => { select.value = ''; });
+                        refresh(new URL(reset.href, window.location.origin));
+                        return;
+                    }
+                    const retry = event.target.closest('#rooms-error [data-retry]');
+                    if (retry) { refresh(lastUrl); return; }
+                    const pageLink = event.target.closest('#rooms-results nav a[href], #rooms-results .pagination a[href]');
+                    if (pageLink) {
+                        event.preventDefault();
+                        refresh(new URL(pageLink.href, window.location.origin));
+                    }
+                });
+
+                wrapper.addEventListener('click', (event) => {
+                    const action = event.target.closest('[data-row-action][data-row-id]');
+                    if (!action || !wrapper.contains(action)) return;
+                    const dialog = document.getElementById(`${action.dataset.rowAction}-room-${action.dataset.rowId}`);
+                    if (dialog?.showModal) dialog.showModal();
+                });
+            })();
+        </script>
+    @endsection

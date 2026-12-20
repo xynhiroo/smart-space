@@ -29,20 +29,24 @@ return Application::configure(basePath: dirname(__DIR__))
 
             // Auth redirects per area: admin.* dan mahasiswa.*
         $middleware->redirectGuestsTo(function (Request $request): ?string {
-            if ($request->routeIs('admin.*')) {
+            if ($request->routeIs('admin.*') || $request->is('admin', 'admin/*')) {
                 return route('admin.login');
             }
 
-            return $request->routeIs('mahasiswa.*') ? route('mahasiswa.login') : null;
+            if ($request->routeIs('mahasiswa.*') || $request->is('ruangan', 'ruangan/*')) {
+                return route('mahasiswa.login');
+            }
+
+            return null;
         });
 
         $middleware->redirectUsersTo(function (Request $request): ?string {
-            if ($request->routeIs('admin.*')) {
-                return route('admin.dashboard');
+            if ($request->routeIs('admin.*') || $request->is('admin', 'admin/*')) {
+                return Auth::guard('admin')->check() ? route('admin.dashboard') : null;
             }
 
             return Auth::guard('mahasiswa')->check() ? route('mahasiswa.home') : null;
-    });
+        });
         })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

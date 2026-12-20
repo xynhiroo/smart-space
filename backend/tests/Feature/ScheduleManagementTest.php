@@ -62,7 +62,48 @@ class ScheduleManagementTest extends TestCase
             ->assertSee('GU 101')
             ->assertSee('Mata Kuliah Uji 1')
             ->assertSee('08:00 - 10:00')
-            ->assertDontSee('Dosen Karangan Satu');
+            ->assertDontSee('<th scope="col" class="px-5 py-3.5 font-semibold text-xs uppercase tracking-wider">Dosen</th>', false);
+    }
+
+
+    public function test_ajax_schedule_search_filters_and_pagination_return_only_the_table_partial(): void
+    {
+        $room = $this->room();
+        for ($index = 1; $index <= 16; $index++) {
+            $mulaiMenit = 8 * 60 + (($index - 1) * 10);
+            $this->schedule($room, [
+                'hari' => 'Senin',
+                'jam_mulai' => sprintf('%02d:%02d:00', intdiv($mulaiMenit, 60), $mulaiMenit % 60),
+                'jam_selesai' => sprintf('%02d:%02d:00', intdiv($mulaiMenit + 10, 60), ($mulaiMenit + 10) % 60),
+                'mata_kuliah' => sprintf('Mata Kuliah Uji %02d', $index),
+            ]);
+        }
+        $this->schedule($room, ['hari' => 'Selasa', 'mata_kuliah' => 'Mata Kuliah Uji Selasa']);
+
+        $this->actingAs($this->admin(), 'admin')
+            ->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->get(route('admin.schedules.index', [
+                'cari' => 'Mata Kuliah Uji',
+                'room_id' => $room->id,
+                'hari' => 'Senin',
+            ]))
+            ->assertOk()
+            ->assertSee('Mata Kuliah Uji 01')
+            ->assertDontSee('Mata Kuliah Uji Selasa')
+            ->assertDontSee('Kelola Jadwal')
+            ->assertSee('room_id='.$room->id)
+            ->assertSee('page=2');
+
+        $this->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->get(route('admin.schedules.index', [
+                'cari' => 'Mata Kuliah Uji',
+                'room_id' => $room->id,
+                'hari' => 'Senin',
+                'page' => 2,
+            ]))
+            ->assertOk()
+            ->assertSee('Mata Kuliah Uji 16')
+            ->assertDontSee('Mata Kuliah Uji 01');
     }
 
     public function test_admin_sees_empty_state_when_there_are_no_schedules(): void
@@ -341,14 +382,44 @@ class ScheduleManagementTest extends TestCase
             ->assertRedirect(route('admin.schedules.index'));
 
         $this->post(route('admin.schedules.store'), $this->payload($room, [
-            'jam_mulai' => '16:00',
-            'jam_selesai' => '18:00',
+            'jam_mulai' => '18:00',
+            'jam_selesai' => '20:00',
             'mata_kuliah' => 'Mata Kuliah Uji 2',
         ]))->assertRedirect(route('admin.schedules.index'));
 
         $this->assertEquals(1, DB::table('classification_results')->count());
         $sesudah = DB::table('classification_results')->where('schedule_id', $schedule->id)->first();
         $this->assertEquals($sebelum, $sesudah);
+    }
+
+    public function test_admin_can_search_filter_and_view_schedule_detail_dialog(): void
+    {
+        $roomA = $this->room(['nama_ruangan' => 'GU 702']);
+        $roomB = $this->room(['nama_ruangan' => 'TA 10.3']);
+
+        $jadwalA = $this->schedule($roomA, [
+            'hari' => 'Senin',
+            'mata_kuliah' => 'Basis Data Lanjut',
+            'kelas' => 'IF-3A',
+            'dosen' => 'Dosen BD',
+        ]);
+        $this->schedule($roomB, [
+            'hari' => 'Selasa',
+            'mata_kuliah' => 'Jaringan Komputer',
+            'kelas' => 'IF-3B',
+            'dosen' => 'Dosen JK',
+        ]);
+
+        $this->actingAs($this->admin(), 'admin')
+            ->get(route('admin.schedules.index', [
+                'cari' => 'Basis Data',
+                'room_id' => $roomA->id,
+                'hari' => 'Senin',
+            ]))
+            ->assertOk()
+            ->assertSee('Basis Data Lanjut')
+            ->assertSee("Detail Jadwal: {$jadwalA->mata_kuliah}")
+            ->assertDontSee('Jaringan Komputer');
     }
 
     public function test_index_shows_the_rerun_classification_note(): void

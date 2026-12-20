@@ -161,7 +161,8 @@ class AiServiceClient
         $url = "{$this->baseUrl}/insights";
 
         try {
-            $response = Http::timeout(min($this->timeout, self::TIMEOUT_INSIGHT_DETIK))
+            $response = Http::connectTimeout(1)
+                ->timeout(min($this->timeout, self::TIMEOUT_INSIGHT_DETIK))
                 ->withHeaders([
                     'X-Internal-Token' => $this->token,
                     'Authorization' => "Bearer {$this->token}",

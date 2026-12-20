@@ -63,6 +63,35 @@ class RoomManagementTest extends TestCase
             ->assertSee('TA 202');
     }
 
+
+    public function test_ajax_room_search_filter_and_pagination_return_only_the_table_partial(): void
+    {
+        for ($index = 1; $index <= 16; $index++) {
+            $this->room([
+                'nama_ruangan' => sprintf('Ruang Uji %02d', $index),
+                'status' => 'tersedia',
+            ]);
+        }
+        $this->room(['nama_ruangan' => 'Ruang Uji Nonaktif', 'status' => 'tidak tersedia']);
+
+        $response = $this->actingAs($this->admin(), 'admin')
+            ->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->get(route('admin.rooms.index', ['cari' => 'Ruang Uji', 'status' => 'tersedia']));
+
+        $response->assertOk()
+            ->assertSee('Ruang Uji 01')
+            ->assertDontSee('Ruang Uji Nonaktif')
+            ->assertDontSee('Data Ruangan')
+            ->assertSee('status=tersedia')
+            ->assertSee('page=2');
+
+        $this->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->get(route('admin.rooms.index', ['cari' => 'Ruang Uji', 'status' => 'tersedia', 'page' => 2]))
+            ->assertOk()
+            ->assertSee('Ruang Uji 16')
+            ->assertDontSee('Ruang Uji 01');
+    }
+
     public function test_admin_sees_empty_state_when_there_are_no_rooms(): void
     {
         $this->actingAs($this->admin(), 'admin')
@@ -248,6 +277,30 @@ class RoomManagementTest extends TestCase
 
         $this->assertDatabaseHas('rooms', ['id' => $room->id]);
         $this->assertEquals(2, DB::table('schedules')->where('room_id', $room->id)->count());
+    }
+
+    public function test_admin_can_search_filter_and_view_room_detail_dialog(): void
+    {
+        $tersedia = Room::create([
+            'nama_ruangan' => 'GU 702',
+            'kapasitas' => 40,
+            'lokasi' => 'Gedung Utama Lantai 7',
+            'status' => 'tersedia',
+        ]);
+
+        Room::create([
+            'nama_ruangan' => 'Lab Jaringan',
+            'kapasitas' => 25,
+            'lokasi' => 'Gedung RTF Lantai 2',
+            'status' => 'tidak_tersedia',
+        ]);
+
+        $this->actingAs($this->admin(), 'admin')
+            ->get(route('admin.rooms.index', ['cari' => 'GU 702', 'status' => 'tersedia']))
+            ->assertOk()
+            ->assertSee('GU 702')
+            ->assertSee("Detail Ruangan: {$tersedia->nama_ruangan}")
+            ->assertDontSee('Lab Jaringan');
     }
 
     public function test_room_with_occupancy_logs_cannot_be_deleted(): void

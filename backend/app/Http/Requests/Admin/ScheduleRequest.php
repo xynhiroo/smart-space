@@ -50,6 +50,18 @@ class ScheduleRequest extends FormRequest
                 return;
             }
 
+            $jamMulai = (string) $this->input('jam_mulai');
+            $jamSelesai = (string) $this->input('jam_selesai');
+
+            if ($jamMulai < '17:10' && $jamSelesai > '17:00') {
+                $validator->errors()->add(
+                    'jam_mulai',
+                    'Jadwal tidak boleh melewati waktu jeda kampus pukul 17.00–17.10 WIB.'
+                );
+
+                return;
+            }
+
             $bentrok = Schedule::cariBentrok(
                 (int) $this->input('room_id'),
                 (string) $this->input('hari'),

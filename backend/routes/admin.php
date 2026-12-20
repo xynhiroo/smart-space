@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\ScheduleController;
 use App\Http\Controllers\Admin\ThresholdController;
@@ -36,5 +37,8 @@ Route::prefix('admin')->group(function (): void {
 
         Route::get('/thresholds', [ThresholdController::class, 'index'])->name('admin.thresholds.index');
         Route::put('/thresholds', [ThresholdController::class, 'update'])->name('admin.thresholds.update');
+
+        Route::get('/reports', [ReportController::class, 'index'])->name('admin.reports.index');
+        Route::get('/reports/unduh', [ReportController::class, 'unduh'])->name('admin.reports.download');
     });
 });

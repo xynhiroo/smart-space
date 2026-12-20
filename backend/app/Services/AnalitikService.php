@@ -410,6 +410,71 @@ class AnalitikService
             ->all();
     }
 
+    /**
+     * Menyiapkan data laporan Excel dan PDF untuk satu periode, opsional dibatasi satu ruang (SS3-07).
+     * Memakai ulang hitungan dashboard, tanpa matriks jalur waktu, tanpa panggilan ke layanan AI,
+     * dan tanpa pencocokan PENRU supaya cepat dan deterministik.
+     *
+     * @return array<string, mixed>
+     */
+    public function siapkanDataLaporan(string $tanggalMulai, string $tanggalSelesai, ?int $roomId = null): array
+    {
+        $ambang = $this->ambilSemuaAmbangAktif();
+        $rooms = Room::query()
+            ->when($roomId !== null, fn ($kueri) => $kueri->where('id', $roomId))
+            ->orderBy('id')
+            ->get(['id', 'nama_ruangan', 'lokasi', 'kapasitas', 'status']);
+        $namaRuang = $rooms->pluck('nama_ruangan', 'id');
+
+        $hasilPeriode = DB::table('classification_results')
+            ->select(
+                'id',
+                'room_id',
+                'schedule_id',
+                'tanggal',
+                'waktu_mulai',
+                'waktu_selesai',
+                'status',
+                'menit_terjadwal',
+                'menit_terpakai',
+                'rule_id',
+                'penjelasan'
+            )
+            ->whereBetween('tanggal', [$tanggalMulai, $tanggalSelesai])
+            ->when($roomId !== null, fn ($kueri) => $kueri->where('room_id', $roomId))
+            ->orderBy('tanggal')
+            ->orderBy('waktu_mulai')
+            ->orderBy('room_id')
+            ->get();
+
+        $ringkasan = $this->hitungRingkasanStatus($hasilPeriode);
+        $utilisasiRuangan = $this->hitungUtilisasiDariKoleksi(
+            $rooms,
+            $hasilPeriode->whereNotNull('schedule_id')->groupBy('room_id'),
+            (float) $ambang['utilization_low_max'],
+            (float) $ambang['utilization_medium_max']
+        );
+
+        $petaBaris = fn (object $row): array => [
+            'ruang' => (string) $namaRuang->get($row->room_id, "Ruang #{$row->room_id}"),
+            'tanggal' => (string) $row->tanggal,
+            'mulai' => substr((string) $row->waktu_mulai, 0, 5),
+            'selesai' => substr((string) $row->waktu_selesai, 0, 5),
+            'menit_terjadwal' => (int) $row->menit_terjadwal,
+            'menit_terpakai' => (int) $row->menit_terpakai,
+            'rule_id' => (string) $row->rule_id,
+            'penjelasan' => (string) $row->penjelasan,
+        ];
+
+        return [
+            'ambang' => $ambang,
+            'ringkasan' => $ringkasan,
+            'utilisasiRuangan' => $utilisasiRuangan->values()->all(),
+            'sesiKosong' => $hasilPeriode->where('status', StatusRuangan::KOSONG_MESKI_TERJADWAL)->map($petaBaris)->values()->all(),
+            'episodeLuarJadwal' => $hasilPeriode->where('status', StatusRuangan::DIPAKAI_DI_LUAR_JADWAL)->map($petaBaris)->values()->all(),
+            'terakhirKomputasi' => $this->tanggalKomputasiTerakhir(),
+        ];
+    }
     public const PESAN_INSIGHT_TIDAK_TERSEDIA = 'Kesimpulan analisis belum dapat dimuat karena layanan analitik sedang tidak tersedia. Angka pada panel lain tetap ditampilkan dari data terakhir.';
 
     private const CATATAN_CADANGAN = 'Seluruh angka berasal dari data simulasi.';

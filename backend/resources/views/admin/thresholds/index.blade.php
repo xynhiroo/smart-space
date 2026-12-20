@@ -162,11 +162,23 @@
             </x-alert>
         @endif
 
-        {{-- Skeleton Shimmer singkat saat muat awal / simpan --}}
-        <div x-show="initialLoading || saving" style="display: none;" aria-live="polite" class="space-y-4">
-            <x-skeleton type="card" />
-            <x-skeleton type="card" />
-        </div>
+        {{-- Skeleton kontekstual di dalam area formulir, tanpa menutupi navigasi halaman --}}
+        <div class="relative">
+            <div
+                x-show="initialLoading || saving"
+                x-transition:enter="motion-safe:transition-opacity duration-150 ease-out"
+                x-transition:enter-start="opacity-0"
+                x-transition:enter-end="opacity-100"
+                x-transition:leave="motion-safe:transition-opacity duration-200 ease-in"
+                x-transition:leave-start="opacity-100"
+                x-transition:leave-end="opacity-0"
+                style="display: none;"
+                aria-live="polite"
+                aria-label="Memuat pengaturan ambang batas"
+                class="pointer-events-none absolute inset-0 z-10 rounded-[12px] bg-paper/90 p-1"
+            >
+                <x-skeleton type="thresholds-form" />
+            </div>
 
         {{-- Form Konfigurasi Terstruktur --}}
         <form
@@ -414,6 +426,7 @@
                 </x-button>
             </div>
         </form>
+        </div>
 
         {{-- Dialog Konfirmasi Native <dialog> --}}
         <x-confirm-dialog

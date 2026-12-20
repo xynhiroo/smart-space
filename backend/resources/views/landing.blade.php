@@ -144,8 +144,8 @@
         </a>
 
         {{-- 1. Header Navigasi (Sticky, Latar Paper + Scroll Progress Indicator Emas) --}}
-        <header class="sticky top-0 z-40 border-b border-line bg-paper relative">
-            <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
+        <header class="sticky top-0 z-40 border-b border-line bg-paper relative" x-data="{ mobileMenuOpen: false }">
+            <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
                 <a href="{{ url('/') }}" class="flex min-h-[44px] items-center gap-3 rounded-lg focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250]">
                     <svg class="h-10 w-10 shrink-0" viewBox="0 0 64 64" fill="none" aria-hidden="true">
                         <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="#FFFFFF" stroke="#112250" stroke-width="2.5" stroke-linejoin="round" />
@@ -165,7 +165,7 @@
                     </span>
                 </a>
 
-                {{-- Tautan Jangkar Halus --}}
+                {{-- Tautan Jangkar Halus (Desktop) --}}
                 <nav aria-label="Navigasi Bagian Halaman" class="hidden lg:flex items-center gap-1 text-sm font-medium text-ink">
                     <a href="#tentang" class="inline-flex min-h-[44px] items-center rounded-lg px-3 hover:text-primary focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250]">Tentang</a>
                     <a href="#simulasi" class="inline-flex min-h-[44px] items-center rounded-lg px-3 hover:text-primary focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250]">Simulasi</a>
@@ -173,16 +173,76 @@
                     <a href="#pengembang" class="inline-flex min-h-[44px] items-center rounded-lg px-3 hover:text-primary focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250]">Pengembang</a>
                 </nav>
 
-                {{-- Tombol Login Berpasangan (Header) --}}
-                <div class="flex flex-wrap items-center gap-2.5">
-                    <a href="{{ route('mahasiswa.login') }}" data-magnetic-btn class="{{ $btnMahasiswaClass }} text-xs sm:text-sm px-3.5 sm:px-5">
+                {{-- Tombol Login Berpasangan (Desktop) --}}
+                <div class="hidden lg:flex items-center gap-2.5">
+                    <a href="{{ route('mahasiswa.login') }}" data-magnetic-btn class="{{ $btnMahasiswaClass }} text-sm px-5">
                         <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 14l9-5-9-5-9 5 9 5z" />
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 12v5c3 2.5 9 2.5 12 0v-5" />
                         </svg>
                         <span>Masuk Portal Mahasiswa</span>
                     </a>
-                    <a href="{{ route('admin.login') }}" data-magnetic-btn class="{{ $btnAdminClass }} text-xs sm:text-sm px-3.5 sm:px-5">
+                    <a href="{{ route('admin.login') }}" data-magnetic-btn class="{{ $btnAdminClass }} text-sm px-5">
+                        <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3l7 4v5c0 4.5-3 8.2-7 9-4-.8-7-4.5-7-9V7l7-4z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.5 12.5l1.8 1.8 3.5-3.8" />
+                        </svg>
+                        <span>Masuk Portal Admin</span>
+                    </a>
+                </div>
+
+                {{-- Tombol Hamburger Menu (< lg) --}}
+                <button
+                    type="button"
+                    class="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] border border-line bg-surface p-2 text-ink transition hover:border-[#112250] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250] lg:hidden"
+                    @click="mobileMenuOpen = !mobileMenuOpen"
+                    :aria-expanded="mobileMenuOpen.toString()"
+                    aria-controls="landing-mobile-menu"
+                    aria-label="Buka menu navigasi"
+                >
+                    <svg
+                        class="h-6 w-6 transition-transform duration-200"
+                        :class="mobileMenuOpen ? 'rotate-90 scale-95' : 'rotate-0 scale-100'"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        aria-hidden="true"
+                    >
+                        <path x-show="!mobileMenuOpen" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                        <path x-show="mobileMenuOpen" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" style="display: none;"/>
+                    </svg>
+                </button>
+            </div>
+
+            {{-- Panel Dropdown Mobile & Tablet (< lg) --}}
+            <div
+                id="landing-mobile-menu"
+                x-show="mobileMenuOpen"
+                x-transition:enter="transition ease-out duration-200"
+                x-transition:enter-start="opacity-0 -translate-y-2"
+                x-transition:enter-end="opacity-100 translate-y-0"
+                x-transition:leave="transition ease-in duration-150"
+                x-transition:leave-start="opacity-100 translate-y-0"
+                x-transition:leave-end="opacity-0 -translate-y-2"
+                @click.outside="mobileMenuOpen = false"
+                style="display: none;"
+                class="border-t border-line bg-surface px-4 py-4 shadow-md lg:hidden"
+            >
+                <nav aria-label="Navigasi Mobile" class="flex flex-col space-y-1 text-sm font-medium text-ink">
+                    <a href="#tentang" @click="mobileMenuOpen = false" class="flex min-h-[44px] items-center rounded-[8px] px-3 hover:bg-paper hover:text-primary">Tentang</a>
+                    <a href="#simulasi" @click="mobileMenuOpen = false" class="flex min-h-[44px] items-center rounded-[8px] px-3 hover:bg-paper hover:text-primary">Simulasi</a>
+                    <a href="#fitur" @click="mobileMenuOpen = false" class="flex min-h-[44px] items-center rounded-[8px] px-3 hover:bg-paper hover:text-primary">Fitur</a>
+                    <a href="#pengembang" @click="mobileMenuOpen = false" class="flex min-h-[44px] items-center rounded-[8px] px-3 hover:bg-paper hover:text-primary">Pengembang</a>
+                </nav>
+                <div class="mt-4 grid grid-cols-1 gap-2.5 border-t border-line pt-4 sm:grid-cols-2">
+                    <a href="{{ route('mahasiswa.login') }}" class="{{ $btnMahasiswaClass }} w-full text-sm">
+                        <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 14l9-5-9-5-9 5 9 5z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 12v5c3 2.5 9 2.5 12 0v-5" />
+                        </svg>
+                        <span>Masuk Portal Mahasiswa</span>
+                    </a>
+                    <a href="{{ route('admin.login') }}" class="{{ $btnAdminClass }} w-full text-sm">
                         <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3l7 4v5c0 4.5-3 8.2-7 9-4-.8-7-4.5-7-9V7l7-4z" />
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.5 12.5l1.8 1.8 3.5-3.8" />

@@ -42,73 +42,77 @@
             </div>
         @endif
 
-        <div class="overflow-hidden rounded-panel border border-line bg-surface shadow-xs">
-            <div class="overflow-x-auto">
-                <table class="min-w-full text-left text-sm divide-y divide-line">
-                    <thead class="bg-paper text-ink">
-                        <tr>
-                            <th scope="col" class="px-5 py-3.5 font-semibold text-xs uppercase tracking-wider">Ruangan</th>
-                            <th scope="col" class="px-5 py-3.5 font-semibold text-xs uppercase tracking-wider">Hari</th>
-                            <th scope="col" class="px-5 py-3.5 font-semibold text-xs uppercase tracking-wider">Jam</th>
-                            <th scope="col" class="px-5 py-3.5 font-semibold text-xs uppercase tracking-wider">Mata kuliah</th>
-                            <th scope="col" class="px-5 py-3.5 font-semibold text-xs uppercase tracking-wider">Kelas</th>
-                            <th scope="col" class="px-5 py-3.5 font-semibold text-xs uppercase tracking-wider text-right">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-line bg-surface">
-                        @forelse ($schedules as $schedule)
-                            <tr class="hover:bg-paper/50 transition-colors">
-                                <td class="px-5 py-4 font-semibold text-ink">{{ $schedule->room?->nama_ruangan ?? '-' }}</td>
-                                <td class="px-5 py-4 text-ink/80">{{ $schedule->hari }}</td>
-                                <td class="px-5 py-4 text-ink/80 tabular-nums">{{ substr($schedule->jam_mulai, 0, 5) }} - {{ substr($schedule->jam_selesai, 0, 5) }}</td>
-                                <td class="px-5 py-4 text-ink">{{ $schedule->mata_kuliah }}</td>
-                                <td class="px-5 py-4 text-ink/80">{{ $schedule->kelas ?? '-' }}</td>
-                                <td class="px-5 py-4 text-right">
-                                    <div class="inline-flex items-center justify-end gap-3">
-                                        <a href="{{ route('admin.schedules.edit', $schedule) }}" class="inline-flex items-center text-sm font-medium text-primary hover:text-ink focus:outline-none focus:underline p-1 min-h-[44px] min-w-[44px] justify-center">
-                                            Ubah
-                                        </a>
-                                        <button
-                                            type="button"
-                                            onclick="document.getElementById('delete-schedule-{{ $schedule->id }}').showModal()"
-                                            class="inline-flex items-center text-sm font-medium text-error hover:text-bad-text focus:outline-none focus:underline p-1 min-h-[44px] min-w-[44px] justify-center"
-                                        >
-                                            Hapus
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="6" class="px-5 py-12 text-center">
-                                    <p class="text-sm font-medium text-ink">Belum ada jadwal.</p>
-                                    <p class="text-xs text-ink/60 mt-1">Tambahkan jadwal perkuliahan untuk mulai menghitung utilisasi ruangan.</p>
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
+        {{-- Pencarian & Filter Jadwal --}}
+        <form
+            method="GET"
+            action="{{ route('admin.schedules.index') }}"
+            data-live-filter="true"
+            class="rounded-panel border border-line bg-surface p-4 shadow-xs"
+        >
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:items-end">
+                <x-input
+                    label="Cari mata kuliah, kelas, dosen, atau ruang"
+                    name="cari"
+                    type="search"
+                    :value="$cari ?? ''"
+                    placeholder="Contoh: Basis Data atau GU 702"
+                    autocomplete="off"
+                />
+
+                <div class="space-y-1.5">
+                    <label for="filter-room-jadwal" class="block text-sm font-medium text-ink">Ruangan</label>
+                    <select
+                        id="filter-room-jadwal"
+                        name="room_id"
+                        class="block w-full min-h-[44px] rounded-[8px] border border-line bg-surface px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:border-primary focus:ring-primary/20"
+                    >
+                        <option value="">Semua Ruangan</option>
+                        @foreach ($roomsFilter ?? [] as $rFilter)
+                            <option value="{{ $rFilter->id }}" @selected(($roomIdFilter ?? null) === $rFilter->id)>{{ $rFilter->nama_ruangan }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="filter-hari-jadwal" class="block text-sm font-medium text-ink">Hari</label>
+                    <select
+                        id="filter-hari-jadwal"
+                        name="hari"
+                        class="block w-full min-h-[44px] rounded-[8px] border border-line bg-surface px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:border-primary focus:ring-primary/20"
+                    >
+                        <option value="">Semua Hari</option>
+                        @foreach ($hariPilihan ?? \App\Models\Schedule::HARI as $hPilihan)
+                            <option value="{{ $hPilihan }}" @selected(($hariFilter ?? '') === $hPilihan)>{{ $hPilihan }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <x-button type="submit" variant="primary" size="md">
+                        Terapkan
+                    </x-button>
+                    @if (($cari ?? '') !== '' || ($roomIdFilter ?? null) !== null || ($hariFilter ?? '') !== '')
+                        <a
+                            href="{{ route('admin.schedules.index') }}" data-live-reset="true"
+                            class="inline-flex min-h-[44px] items-center rounded-kontrol px-3 text-sm font-medium text-primary hover:text-ink hover:underline"
+                        >
+                            Atur ulang
+                        </a>
+                    @endif
+                </div>
+            </div>
+        </form>
+
+        <div id="schedules-results-wrapper" class="relative">
+            <div id="schedules-reload-skeleton" class="pointer-events-none absolute inset-0 z-20 rounded-panel bg-surface/90 p-1 opacity-0 transition-opacity duration-200" aria-hidden="true" hidden>
+                <x-skeleton type="schedules-table" count="6" />
+            </div>
+            <div id="schedules-results">@include('admin.schedules._table')</div>
+            <div id="schedules-error" class="mt-3 rounded-[8px] border border-error/30 bg-error/5 p-4 text-sm text-error" role="alert" hidden>
+                <p>Data belum dapat dimuat. Periksa koneksi Anda, lalu coba lagi.</p>
+                <button type="button" data-retry class="mt-2 inline-flex min-h-[44px] items-center rounded-[6px] border border-error/30 px-3 font-medium hover:bg-error/10">Coba lagi</button>
             </div>
         </div>
-
-        @if ($schedules->hasPages())
-            <div class="mt-4">
-                {{ $schedules->links() }}
-            </div>
-        @endif
-
-        @foreach ($schedules as $schedule)
-            <x-confirm-dialog
-                :id="'delete-schedule-' . $schedule->id"
-                title="Hapus Jadwal"
-                :message="'Apakah Anda yakin ingin menghapus jadwal ' . $schedule->mata_kuliah . ' (' . $schedule->hari . ' ' . substr($schedule->jam_mulai, 0, 5) . '-' . substr($schedule->jam_selesai, 0, 5) . ')? Tindakan ini tidak dapat dibatalkan.'"
-                type="danger"
-                confirmLabel="Hapus Jadwal"
-                cancelLabel="Batal"
-                :action="route('admin.schedules.destroy', $schedule)"
-                method="DELETE"
-            />
-        @endforeach
 
         @php
             $pratinjauImpor = session('impor_jadwal_pratinjau');
@@ -378,4 +382,112 @@
             });
         </script>
     </div>
-@endsection
+        <script>
+            (() => {
+                const form = document.querySelector('[data-live-filter]');
+                const results = document.getElementById('schedules-results');
+                const wrapper = document.getElementById('schedules-results-wrapper');
+                const skeleton = document.getElementById('schedules-reload-skeleton');
+                const errorBox = document.getElementById('schedules-error');
+                if (!form || !results || !wrapper || !skeleton || !errorBox) return;
+
+                let requestController = null;
+                let debounceTimer = null;
+                let lastUrl = new URL(window.location.href);
+
+                const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const showSkeleton = () => {
+                    const reduce = reducedMotion();
+                    skeleton.hidden = false;
+                    skeleton.classList.toggle('transition-none', reduce);
+                    if (reduce) skeleton.classList.remove('opacity-0');
+                    else requestAnimationFrame(() => skeleton.classList.remove('opacity-0'));
+                    results.setAttribute('aria-busy', 'true');
+                };
+                const hideSkeleton = () => {
+                    const reduce = reducedMotion();
+                    skeleton.classList.toggle('transition-none', reduce);
+                    skeleton.classList.add('opacity-0');
+                    results.removeAttribute('aria-busy');
+                    window.setTimeout(() => { skeleton.hidden = true; }, reduce ? 0 : 220);
+                };
+                const makeFormUrl = () => {
+                    const url = new URL(form.action, window.location.origin);
+                    const data = new FormData(form);
+                    for (const [key, value] of data.entries()) {
+                        const normalized = String(value).trim();
+                        if (normalized) url.searchParams.set(key, normalized);
+                    }
+                    url.searchParams.delete('page');
+                    return url;
+                };
+                const refresh = async (url = makeFormUrl()) => {
+                    if (requestController) requestController.abort();
+                    requestController = new AbortController();
+                    const activeController = requestController;
+                    lastUrl = new URL(url.toString(), window.location.origin);
+                    errorBox.hidden = true;
+                    showSkeleton();
+                    try {
+                        const response = await fetch(lastUrl, {
+                            signal: activeController.signal,
+                            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' },
+                        });
+                        if (!response.ok) throw new Error('Permintaan gagal');
+                        results.innerHTML = await response.text();
+                        window.Alpine?.initTree(results);
+                        window.history.replaceState({}, '', lastUrl);
+                        errorBox.hidden = true;
+                    } catch (error) {
+                        if (error.name !== 'AbortError') errorBox.hidden = false;
+                    } finally {
+                        if (requestController === activeController) {
+                            requestController = null;
+                            hideSkeleton();
+                        }
+                    }
+                };
+
+                const showInitialSkeleton = () => {
+                    if (reducedMotion()) return;
+                    showSkeleton();
+                    window.setTimeout(() => { if (!requestController) hideSkeleton(); }, 300);
+                };
+                if (document.readyState === 'complete') showInitialSkeleton();
+                else window.addEventListener('load', showInitialSkeleton, { once: true });
+                window.setTimeout(() => { if (!requestController) hideSkeleton(); }, 1500);
+
+                form.addEventListener('submit', (event) => { event.preventDefault(); refresh(); });
+                form.querySelector('[name="cari"]')?.addEventListener('input', () => {
+                    window.clearTimeout(debounceTimer);
+                    debounceTimer = window.setTimeout(() => refresh(), 300);
+                });
+                form.querySelectorAll('select').forEach((select) => select.addEventListener('change', () => refresh()));
+
+                document.addEventListener('click', (event) => {
+                    const reset = event.target.closest('[data-live-reset]');
+                    if (reset && form.contains(reset)) {
+                        event.preventDefault();
+                        form.querySelector('[name=\"cari\"]').value = '';
+                        form.querySelectorAll('select').forEach((select) => { select.value = ''; });
+                        refresh(new URL(reset.href, window.location.origin));
+                        return;
+                    }
+                    const retry = event.target.closest('#schedules-error [data-retry]');
+                    if (retry) { refresh(lastUrl); return; }
+                    const pageLink = event.target.closest('#schedules-results nav a[href], #schedules-results .pagination a[href]');
+                    if (pageLink) {
+                        event.preventDefault();
+                        refresh(new URL(pageLink.href, window.location.origin));
+                    }
+                });
+
+                wrapper.addEventListener('click', (event) => {
+                    const action = event.target.closest('[data-row-action][data-row-id]');
+                    if (!action || !wrapper.contains(action)) return;
+                    const dialog = document.getElementById(`${action.dataset.rowAction}-schedule-${action.dataset.rowId}`);
+                    if (dialog?.showModal) dialog.showModal();
+                });
+            })();
+        </script>
+    @endsection

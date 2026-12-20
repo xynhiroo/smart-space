@@ -38,3 +38,6 @@ storage/*.key
 Thumbs.db
 .vscode/
 .idea/
+
+# UAT / Dummy credentials
+akun_uji*.csv

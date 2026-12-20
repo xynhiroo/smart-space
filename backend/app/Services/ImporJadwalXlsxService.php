@@ -368,6 +368,9 @@ class ImporJadwalXlsxService
             if (! $this->kelipatanSepuluhMenit($jamMulai) || ! $this->kelipatanSepuluhMenit($jamSelesai)) {
                 $galat[] = 'Jam Mulai dan Jam Selesai harus kelipatan 10 menit';
             }
+            if ($jamMulai < '17:10' && $jamSelesai > '17:00') {
+                $galat[] = 'Jadwal tidak boleh melewati waktu jeda kampus pukul 17.00–17.10 WIB';
+            }
         }
 
         if ($mataKuliah === '') {

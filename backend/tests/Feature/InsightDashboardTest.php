@@ -72,7 +72,8 @@ class InsightDashboardTest extends TestCase
             ->assertSee($this->isiInsight()['pola_sesi_kosong'])
             ->assertSee($this->isiInsight()['episode_luar_jadwal'])
             ->assertSee('data simulasi')
-            ->assertSee('Cara Membaca Hasil');
+            ->assertSee('Panduan Cepat Smart Space')
+            ->assertDontSee('Cara Membaca Hasil');
 
         Http::assertSent(fn ($request) => str_starts_with($request->url(), 'http://127.0.0.1:8001/insights'));
     }
@@ -91,7 +92,8 @@ class InsightDashboardTest extends TestCase
             ->assertSee('Kesimpulan Analisis')
             ->assertSee(AnalitikService::PESAN_INSIGHT_TIDAK_TERSEDIA)
             ->assertSee('GU 702')
-            ->assertSee('Cara Membaca Hasil');
+            ->assertSee('Panduan Cepat Smart Space')
+            ->assertDontSee('Cara Membaca Hasil');
     }
 
     public function test_dashboard_tetap_tampil_saat_layanan_membalas_galat_atau_bentuk_salah(): void

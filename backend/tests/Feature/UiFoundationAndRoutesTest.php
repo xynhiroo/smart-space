@@ -54,11 +54,12 @@ class UiFoundationAndRoutesTest extends TestCase
         $this->actingAs($admin, 'admin')
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('Dashboard Admin')
+            ->assertSee('Dashboard analitik')
             ->assertSee('Total Sesi')
-            ->assertSee('Sesuai Jadwal')
-            ->assertSee('Kosong Meski Terjadwal')
-            ->assertSee('Dipakai di Luar Jadwal');
+            ->assertSee('Sesuai jadwal')
+            ->assertSee('Kosong meski terjadwal')
+            ->assertSee('Dipakai di luar jadwal')
+            ->assertSee('Rata-rata utilisasi');
     }
 
     public function test_admin_rooms_index_uses_native_confirm_dialog(): void

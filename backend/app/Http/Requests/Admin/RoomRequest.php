@@ -12,6 +12,13 @@ class RoomRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->input('status') === 'tidak_tersedia') {
+            $this->merge(['status' => 'tidak tersedia']);
+        }
+    }
+
     public function rules(): array
     {
         $roomId = $this->route('room')?->id;

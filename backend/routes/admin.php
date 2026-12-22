@@ -24,6 +24,7 @@ Route::prefix('admin')->group(function (): void {
 
         Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('admin.logout');
 
+        Route::get('/rooms/{room}/detail', [RoomController::class, 'detail'])->name('admin.rooms.detail');
         Route::resource('rooms', RoomController::class)
             ->except('show')
             ->names('admin.rooms');

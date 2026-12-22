@@ -53,6 +53,24 @@ class ScheduleRequest extends FormRequest
             $jamMulai = (string) $this->input('jam_mulai');
             $jamSelesai = (string) $this->input('jam_selesai');
 
+            if ($jamMulai < '07:00' || $jamSelesai > '23:00') {
+                $validator->errors()->add(
+                    'jam_mulai',
+                    'Jam jadwal harus berada dalam rentang operasional 07:00–23:00 WIB.'
+                );
+
+                return;
+            }
+
+            if ((int) substr($jamMulai, 3, 2) % 10 !== 0 || (int) substr($jamSelesai, 3, 2) % 10 !== 0) {
+                $validator->errors()->add(
+                    'jam_mulai',
+                    'Jam mulai dan jam selesai harus kelipatan 10 menit.'
+                );
+
+                return;
+            }
+
             if ($jamMulai < '17:10' && $jamSelesai > '17:00') {
                 $validator->errors()->add(
                     'jam_mulai',

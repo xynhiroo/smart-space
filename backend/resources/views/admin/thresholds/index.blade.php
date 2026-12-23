@@ -198,9 +198,13 @@
                 class="rounded-[12px] border border-line bg-surface p-5 sm:p-6 space-y-5 transition-all duration-300"
                 :class="undoHighlight ? 'ring-2 ring-[#E0C58F] border-[#112250]' : ''"
             >
-                <legend class="px-2 font-display text-base font-semibold text-ink">
+                <legend class="sr-only">
                     1. Ambang Klasifikasi Status Sesi (Menit)
                 </legend>
+                <div class="flex items-center gap-3 rounded-[10px] border border-[#D9CBC2] bg-[#F5F0E9] px-4 py-3">
+                    <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[#112250] font-display text-sm font-semibold text-white tabular-nums" aria-hidden="true">1</span>
+                    <span class="font-display text-base font-semibold text-[#112250]">Ambang Klasifikasi Status Sesi (Menit)</span>
+                </div>
                 <p class="text-xs text-muted -mt-2">
                     Parameter durasi kelipatan 10 menit yang digunakan sistem pakar saat membandingkan estimasi okupansi dengan jadwal resmi ruangan.
                 </p>
@@ -281,9 +285,13 @@
                 class="rounded-[12px] border border-line bg-surface p-5 sm:p-6 space-y-5 transition-all duration-300"
                 :class="undoHighlight ? 'ring-2 ring-[#E0C58F] border-[#112250]' : ''"
             >
-                <legend class="px-2 font-display text-base font-semibold text-ink">
+                <legend class="sr-only">
                     2. Batas Kategori Utilisasi Ruangan (%)
                 </legend>
+                <div class="flex items-center gap-3 rounded-[10px] border border-[#D9CBC2] bg-[#F5F0E9] px-4 py-3">
+                    <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[#112250] font-display text-sm font-semibold text-white tabular-nums" aria-hidden="true">2</span>
+                    <span class="font-display text-base font-semibold text-[#112250]">Batas Kategori Utilisasi Ruangan (%)</span>
+                </div>
                 <p class="text-xs text-muted -mt-2">
                     Menentukan pembagian kategori utilisasi dari rasio total menit terpakai terhadap total menit terjadwal resmi.
                 </p>

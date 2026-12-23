@@ -709,4 +709,346 @@ Alpine.data('roomManagement', (config = {}) => ({
     },
 }));
 
+// Registrasi komponen Alpine untuk Kelola Jadwal (Tabel, Kalender Mingguan & Modal <dialog>)
+Alpine.data('scheduleManagement', (config = {}) => ({
+    storeUrl: config.storeUrl || '/admin/schedules',
+    indexUrl: config.indexUrl || '/admin/schedules',
+    viewMode: config.viewMode === 'kalender' ? 'kalender' : 'tabel',
+    firstRoomId: config.firstRoomId ? String(config.firstRoomId) : '',
+    requestController: null,
+    debounceTimer: null,
+    lastUrl: null,
+    submitting: false,
+
+    // State Tooltip Melayang (posisi fixed agar tidak terpotong overflow-x-auto)
+    tooltip: {
+        visible: false,
+        text: '',
+        x: 0,
+        y: 0,
+    },
+
+    // State Modal Form Tambah / Ubah Jadwal
+    formMode: 'create',
+    formAction: config.storeUrl || '/admin/schedules',
+    formData: {
+        id: '',
+        room_id: '',
+        hari: '',
+        jam_mulai: '',
+        jam_selesai: '',
+        mata_kuliah: '',
+        kelas: '',
+        shift: '',
+        dosen: '',
+    },
+
+    // Cache data jadwal dari <script type="application/json" id="schedules-data-json">
+    schedulesMap: {},
+
+    // State Modal Detail Jadwal
+    detailSchedule: null,
+
+    init() {
+        this.lastUrl = new URL(window.location.href);
+        this.loadSchedulesMap();
+
+        if (config.reopen?.hasErrors) {
+            this.formMode = config.reopen.mode || 'create';
+            this.formAction = config.reopen.action || this.storeUrl;
+            this.formData = {
+                id: String(config.reopen.form?.id ?? ''),
+                room_id: String(config.reopen.form?.room_id ?? ''),
+                hari: String(config.reopen.form?.hari ?? ''),
+                jam_mulai: String(config.reopen.form?.jam_mulai ?? ''),
+                jam_selesai: String(config.reopen.form?.jam_selesai ?? ''),
+                mata_kuliah: String(config.reopen.form?.mata_kuliah ?? ''),
+                kelas: String(config.reopen.form?.kelas ?? ''),
+                shift: String(config.reopen.form?.shift ?? ''),
+                dosen: String(config.reopen.form?.dosen ?? ''),
+            };
+            this.$nextTick(() => {
+                const dialog = this.getFormDialog();
+                if (dialog?.showModal && !dialog.open) {
+                    dialog.showModal();
+                }
+            });
+        }
+
+        const importDialog = document.getElementById('import-schedule-dialog');
+        if (importDialog && importDialog.dataset.autoOpen === 'true' && typeof importDialog.showModal === 'function' && !importDialog.open) {
+            importDialog.showModal();
+        }
+
+        window.addEventListener('scroll', () => this.hideTooltip(), { passive: true, capture: true });
+        window.addEventListener('resize', () => this.hideTooltip(), { passive: true });
+    },
+
+    loadSchedulesMap() {
+        const scriptEl = document.getElementById('schedules-data-json');
+        if (!scriptEl) {
+            this.schedulesMap = {};
+            return;
+        }
+        try {
+            const parsed = JSON.parse(scriptEl.textContent || '{}');
+            this.schedulesMap = parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (_err) {
+            this.schedulesMap = {};
+        }
+    },
+
+    getFormDialog() {
+        return this.$refs.formModal || document.getElementById('schedule-form-modal');
+    },
+
+    getDetailDialog() {
+        return this.$refs.detailModal || document.getElementById('schedule-detail-modal');
+    },
+
+    // Tooltip Helper
+    showTooltip(event, text) {
+        const target = event?.currentTarget;
+        if (!target || !text) return;
+        const rect = target.getBoundingClientRect();
+        const halfEst = Math.min(84, Math.max(40, text.length * 4));
+        const rawX = rect.left + rect.width / 2;
+        const clampedX = Math.max(halfEst + 8, Math.min(window.innerWidth - halfEst - 8, rawX));
+        const topY = Math.max(36, rect.top - 8);
+        this.tooltip = {
+            visible: true,
+            text,
+            x: Math.round(clampedX),
+            y: Math.round(topY),
+        };
+    },
+    hideTooltip() {
+        this.tooltip.visible = false;
+    },
+
+    // Aksi Baris, Kartu, Blok Kalender & Modal Form
+    openCreate() {
+        this.hideTooltip();
+        this.submitting = false;
+        this.formMode = 'create';
+        this.formAction = this.storeUrl;
+
+        const roomSelect = this.$refs.filterForm?.querySelector('[name="room_id"]');
+        const activeRoomId = this.viewMode === 'kalender' && roomSelect?.value ? roomSelect.value : '';
+
+        this.formData = {
+            id: '',
+            room_id: activeRoomId,
+            hari: '',
+            jam_mulai: '',
+            jam_selesai: '',
+            mata_kuliah: '',
+            kelas: '',
+            shift: '',
+            dosen: '',
+        };
+        const dialog = this.getFormDialog();
+        if (dialog?.showModal) {
+            if (!dialog.open) dialog.showModal();
+            this.$nextTick(() => {
+                document.getElementById('modal-schedule-room-id')?.focus();
+            });
+        }
+    },
+    openEditById(scheduleId) {
+        this.loadSchedulesMap();
+        const schedule = this.schedulesMap[String(scheduleId)] || this.schedulesMap[scheduleId];
+        if (!schedule) return;
+        this.openEdit(schedule);
+    },
+    openEdit(schedule = {}) {
+        this.hideTooltip();
+        this.closeDetail();
+        this.submitting = false;
+        this.formMode = 'edit';
+        this.formAction = schedule.update_url || `${this.storeUrl}/${schedule.id}`;
+        this.formData = {
+            id: String(schedule.id ?? ''),
+            room_id: String(schedule.room_id ?? ''),
+            hari: String(schedule.hari ?? ''),
+            jam_mulai: String(schedule.jam_mulai ?? ''),
+            jam_selesai: String(schedule.jam_selesai ?? ''),
+            mata_kuliah: String(schedule.mata_kuliah ?? ''),
+            kelas: String(schedule.kelas ?? ''),
+            shift: String(schedule.shift ?? ''),
+            dosen: String(schedule.dosen ?? ''),
+        };
+        const dialog = this.getFormDialog();
+        if (dialog?.showModal) {
+            if (!dialog.open) dialog.showModal();
+            this.$nextTick(() => {
+                document.getElementById('modal-schedule-room-id')?.focus();
+            });
+        }
+    },
+    closeForm() {
+        this.submitting = false;
+        const dialog = this.getFormDialog();
+        if (dialog?.open) {
+            dialog.close();
+        }
+    },
+    openDetailById(scheduleId) {
+        this.hideTooltip();
+        this.loadSchedulesMap();
+        const schedule = this.schedulesMap[String(scheduleId)] || this.schedulesMap[scheduleId];
+        if (!schedule) return;
+        this.detailSchedule = schedule;
+        const dialog = this.getDetailDialog();
+        if (dialog?.showModal && !dialog.open) {
+            dialog.showModal();
+        }
+    },
+    closeDetail() {
+        const dialog = this.getDetailDialog();
+        if (dialog?.open) {
+            dialog.close();
+        }
+    },
+    openDeleteConfirm(scheduleId) {
+        this.hideTooltip();
+        this.closeDetail();
+        const dialog = document.getElementById(`delete-schedule-${scheduleId}`);
+        if (dialog?.showModal && !dialog.open) {
+            dialog.showModal();
+        }
+    },
+    handleRowClick(event, rowEl) {
+        if (event.target.closest('button, a, [data-row-actions]')) {
+            return;
+        }
+        const scheduleId = rowEl?.dataset?.scheduleRow;
+        if (scheduleId) {
+            this.openDetailById(Number(scheduleId));
+        }
+    },
+
+    // Segmented Control Kalender | Tabel
+    setViewMode(mode) {
+        const target = mode === 'kalender' ? 'kalender' : 'tabel';
+        if (this.viewMode === target) return;
+        this.viewMode = target;
+
+        const form = this.$refs.filterForm;
+        if (form) {
+            const viewInput = form.querySelector('[name="view"]');
+            if (viewInput) viewInput.value = target;
+
+            if (target === 'kalender') {
+                const roomSelect = form.querySelector('[name="room_id"]');
+                if (roomSelect && !roomSelect.value && this.firstRoomId) {
+                    roomSelect.value = this.firstRoomId;
+                }
+            }
+        }
+        this.refreshResults();
+    },
+
+    // Live Filter & Pagination
+    makeFilterUrl() {
+        const form = this.$refs.filterForm;
+        const url = new URL(form?.action || this.indexUrl, window.location.origin);
+        if (form) {
+            const data = new FormData(form);
+            for (const [key, value] of data.entries()) {
+                const normalized = String(value).trim();
+                if (normalized) url.searchParams.set(key, normalized);
+            }
+        }
+        url.searchParams.set('view', this.viewMode);
+        url.searchParams.delete('page');
+        return url;
+    },
+    showSkeleton() {
+        const skeleton = this.$refs.skeleton;
+        const results = this.$refs.results;
+        if (!skeleton || !results) return;
+        const reduce = Boolean(window.smartReducedMotion?.());
+        skeleton.hidden = false;
+        skeleton.classList.toggle('transition-none', reduce);
+        if (reduce) skeleton.classList.remove('opacity-0');
+        else requestAnimationFrame(() => skeleton.classList.remove('opacity-0'));
+        results.setAttribute('aria-busy', 'true');
+    },
+    hideSkeleton() {
+        const skeleton = this.$refs.skeleton;
+        const results = this.$refs.results;
+        if (!skeleton || !results) return;
+        const reduce = Boolean(window.smartReducedMotion?.());
+        skeleton.classList.toggle('transition-none', reduce);
+        skeleton.classList.add('opacity-0');
+        results.removeAttribute('aria-busy');
+        window.setTimeout(() => {
+            skeleton.hidden = true;
+        }, reduce ? 0 : 220);
+    },
+    async refreshResults(url = null) {
+        const targetUrl = url instanceof URL ? url : this.makeFilterUrl();
+        if (this.requestController) this.requestController.abort();
+        this.requestController = new AbortController();
+        const activeController = this.requestController;
+        this.lastUrl = new URL(targetUrl.toString(), window.location.origin);
+        if (this.$refs.errorBox) this.$refs.errorBox.hidden = true;
+        this.showSkeleton();
+        this.hideTooltip();
+
+        try {
+            const response = await fetch(this.lastUrl, {
+                signal: activeController.signal,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    Accept: 'text/html',
+                },
+            });
+            if (!response.ok) throw new Error('Permintaan gagal');
+            if (this.$refs.results) {
+                this.$refs.results.innerHTML = await response.text();
+                window.Alpine?.initTree(this.$refs.results);
+                this.loadSchedulesMap();
+            }
+            window.history.replaceState({}, '', this.lastUrl);
+            if (this.$refs.errorBox) this.$refs.errorBox.hidden = true;
+        } catch (error) {
+            if (error.name !== 'AbortError' && this.$refs.errorBox) {
+                this.$refs.errorBox.hidden = false;
+            }
+        } finally {
+            if (this.requestController === activeController) {
+                this.requestController = null;
+                this.hideSkeleton();
+            }
+        }
+    },
+    resetFilters(href) {
+        const form = this.$refs.filterForm;
+        if (form) {
+            const cari = form.querySelector('[name="cari"]');
+            if (cari) cari.value = '';
+            const hari = form.querySelector('[name="hari"]');
+            if (hari) hari.value = '';
+            const room = form.querySelector('[name="room_id"]');
+            if (room) {
+                room.value = this.viewMode === 'kalender' ? this.firstRoomId : '';
+            }
+        }
+        const target = new URL(href || this.indexUrl, window.location.origin);
+        target.searchParams.set('view', this.viewMode);
+        if (this.viewMode === 'kalender' && this.firstRoomId) {
+            target.searchParams.set('room_id', this.firstRoomId);
+        }
+        this.refreshResults(target);
+    },
+    handlePaginationClick(event) {
+        const pageLink = event.target.closest('nav a[href], .pagination a[href]');
+        if (!pageLink) return;
+        event.preventDefault();
+        this.refreshResults(new URL(pageLink.href, window.location.origin));
+    },
+}));
+
 Alpine.start();

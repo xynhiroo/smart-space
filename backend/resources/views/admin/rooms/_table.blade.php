@@ -207,7 +207,7 @@
 
 @if ($rooms->hasPages())
     <div class="mt-4">
-        {{ $rooms->links() }}
+        {{ $rooms->links('components.pagination', ['label' => 'ruangan']) }}
     </div>
 @endif
 

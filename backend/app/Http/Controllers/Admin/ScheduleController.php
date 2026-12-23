@@ -32,10 +32,27 @@ class ScheduleController extends Controller
         $cari = trim((string) $request->query('cari', ''));
         $roomId = $request->query('room_id');
         $hari = trim((string) $request->query('hari', ''));
+        $viewParam = strtolower(trim((string) $request->query('view', 'tabel')));
+        $viewMode = $viewParam === 'kalender' ? 'kalender' : 'tabel';
 
         $hariNormal = $hari !== '' ? Schedule::normalisasiHari($hari) : null;
 
-        $schedules = Schedule::query()
+        $roomsFilter = Room::orderBy('nama_ruangan')->get(['id', 'nama_ruangan', 'lokasi', 'kapasitas']);
+        $roomIdFilter = ($roomId !== null && $roomId !== '' && is_numeric($roomId)) ? (int) $roomId : null;
+
+        $selectedRoom = null;
+        if ($viewMode === 'kalender') {
+            $selectedRoom = $roomIdFilter !== null
+                ? $roomsFilter->firstWhere('id', $roomIdFilter)
+                : null;
+
+            if ($selectedRoom === null && $roomsFilter->isNotEmpty()) {
+                $selectedRoom = $roomsFilter->first();
+                $roomIdFilter = $selectedRoom->id;
+            }
+        }
+
+        $baseQuery = Schedule::query()
             ->select('schedules.*')
             ->join('rooms', 'rooms.id', '=', 'schedules.room_id')
             ->with('room')
@@ -48,19 +65,23 @@ class ScheduleController extends Controller
                         ->orWhere('rooms.nama_ruangan', 'like', $escaped);
                 });
             })
-            ->when($roomId !== null && $roomId !== '' && is_numeric($roomId), function ($query) use ($roomId): void {
-                $query->where('schedules.room_id', (int) $roomId);
+            ->when($roomIdFilter !== null, function ($query) use ($roomIdFilter): void {
+                $query->where('schedules.room_id', $roomIdFilter);
             })
             ->when($hariNormal !== null, function ($query) use ($hariNormal): void {
                 $query->whereIn('schedules.hari', Schedule::hariSetara($hariNormal));
             })
             ->orderBy('rooms.nama_ruangan')
             ->orderByRaw('FIELD(schedules.hari, ?, ?, ?, ?, ?)', Schedule::HARI)
-            ->orderBy('schedules.jam_mulai')
-            ->paginate(15)
-            ->withQueryString();
+            ->orderBy('schedules.jam_mulai');
 
-        $scheduleIds = $schedules->pluck('id')->all();
+        if ($viewMode === 'kalender') {
+            $schedules = $selectedRoom !== null ? $baseQuery->get() : collect();
+            $scheduleIds = $schedules->pluck('id')->all();
+        } else {
+            $schedules = $baseQuery->paginate(15)->withQueryString();
+            $scheduleIds = $schedules->pluck('id')->all();
+        }
 
         $riwayatPerubahan = $scheduleIds === []
             ? collect()
@@ -71,21 +92,33 @@ class ScheduleController extends Controller
                 ->get(['schedule_changes.*', 'admin_accounts.nama as admin_nama'])
                 ->groupBy('schedule_id');
 
-        $roomsFilter = Room::orderBy('nama_ruangan')->get(['id', 'nama_ruangan']);
+        $lastChangeAt = DB::table('schedule_changes')
+            ->orderByDesc('created_at')
+            ->value('created_at');
+
+        $visibleDays = $hariNormal !== null ? [$hariNormal] : Schedule::HARI;
 
         $viewData = [
             'schedules' => $schedules,
             'cari' => $cari,
-            'roomIdFilter' => $roomId !== null && is_numeric($roomId) ? (int) $roomId : null,
+            'roomIdFilter' => $roomIdFilter,
             'hariFilter' => $hariNormal ?? '',
             'roomsFilter' => $roomsFilter,
             'hariPilihan' => Schedule::HARI,
             'riwayatPerubahan' => $riwayatPerubahan,
+            'viewMode' => $viewMode,
+            'selectedRoom' => $selectedRoom,
+            'visibleDays' => $visibleDays,
+            'lastChangeAt' => $lastChangeAt,
         ];
 
-        return $request->ajax()
-            ? view('admin.schedules._table', $viewData)
-            : view('admin.schedules.index', $viewData);
+        if ($request->ajax()) {
+            return $viewMode === 'kalender'
+                ? view('admin.schedules._calendar', $viewData)
+                : view('admin.schedules._table', $viewData);
+        }
+
+        return view('admin.schedules.index', $viewData);
     }
 
     public function create(): View

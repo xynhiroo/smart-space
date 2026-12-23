@@ -6,6 +6,8 @@
     'showError' => true,
     'helper' => null,
     'required' => false,
+    'variant' => 'default',
+    'accent' => 'gold',
 ])
 
 <x-input
@@ -16,5 +18,7 @@
     :show-error="$showError"
     :helper="$helper"
     :required="$required"
+    :variant="$variant"
+    :accent="$accent"
     {{ $attributes }}
 />

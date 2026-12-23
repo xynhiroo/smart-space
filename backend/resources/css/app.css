@@ -241,4 +241,43 @@
             rgba(140, 29, 24, 0.1) 6px
         );
     }
+
+    /* Halaman autentikasi: input garis bawah kaca gelap dan autofill browser */
+    .auth-underline-input {
+        background-color: transparent;
+        border: 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+        border-radius: 0;
+        color: #FFFFFF;
+        caret-color: #FFFFFF;
+    }
+
+    .auth-underline-input:focus {
+        outline: none;
+        box-shadow: none;
+    }
+
+    .auth-underline-gold:focus {
+        border-bottom-color: #E0C58F;
+    }
+
+    .auth-underline-blue:focus {
+        border-bottom-color: #93C5FD;
+    }
+
+    .auth-underline-error,
+    .auth-underline-error:focus {
+        border-bottom-color: #F87171;
+    }
+
+    .auth-underline-input:-webkit-autofill,
+    .auth-underline-input:-webkit-autofill:hover,
+    .auth-underline-input:-webkit-autofill:focus,
+    .auth-underline-input:-webkit-autofill:active {
+        -webkit-text-fill-color: #FFFFFF;
+        caret-color: #FFFFFF;
+        box-shadow: 0 0 0 1000px transparent inset;
+        -webkit-box-shadow: 0 0 0 1000px transparent inset;
+        transition: background-color 99999s ease-in-out 0s;
+    }
 }

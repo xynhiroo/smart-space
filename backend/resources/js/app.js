@@ -1051,4 +1051,483 @@ Alpine.data('scheduleManagement', (config = {}) => ({
     },
 }));
 
+// Registrasi komponen Alpine untuk Laporan Pemanfaatan Ruang (SS3-07) & Kalender Rentang Tanggal Inline
+Alpine.data('reportPage', (config = {}) => {
+    const NAMA_BULAN = [
+        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+    ];
+    const isoToday = () => {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    };
+    const parseIso = (iso) => {
+        if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+        const [y, m, d] = iso.split('-').map(Number);
+        const dt = new Date(y, m - 1, d);
+        if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+        return dt;
+    };
+    const toIso = (date) => {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    };
+    const formatIdDate = (iso) => {
+        const dt = parseIso(iso);
+        if (!dt) return '';
+        const d = String(dt.getDate()).padStart(2, '0');
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        const y = dt.getFullYear();
+        return `${d}/${m}/${y}`;
+    };
+    const parseIdOrIsoDate = (raw) => {
+        const text = String(raw || '').trim();
+        let y;
+        let m;
+        let d;
+        const idMatch = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
+        const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+        if (idMatch) {
+            d = Number(idMatch[1]);
+            m = Number(idMatch[2]);
+            y = Number(idMatch[3]);
+        } else if (isoMatch) {
+            y = Number(isoMatch[1]);
+            m = Number(isoMatch[2]);
+            d = Number(isoMatch[3]);
+        } else {
+            return null;
+        }
+        const dt = new Date(y, m - 1, d);
+        if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) {
+            return null;
+        }
+        return toIso(dt);
+    };
+
+    const initialStart = config.initialStart || isoToday();
+    const initialEnd = config.initialEnd || initialStart;
+    const initialDate = parseIso(initialStart) || new Date();
+    const initialRoomIds = Array.isArray(config.initialRoomIds)
+        ? config.initialRoomIds.map((id) => String(id))
+        : [];
+
+    return {
+        previewUrl: config.previewUrl || '/admin/reports/pratinjau',
+        downloadBaseUrl: config.downloadUrl || '/admin/reports/unduh',
+        presetRanges: config.presetRanges || {},
+        rooms: Array.isArray(config.rooms) ? config.rooms : [],
+        totalRooms: Number(config.totalRooms ?? 0),
+
+        periode: config.initialPeriode || 'semester',
+        tanggalMulai: initialStart,
+        tanggalSelesai: initialEnd,
+        tanggalMulaiDisplay: formatIdDate(initialStart),
+        tanggalSelesaiDisplay: formatIdDate(initialEnd),
+        tanggalMulaiError: '',
+        tanggalSelesaiError: '',
+        calYear: initialDate.getFullYear(),
+        calMonth: initialDate.getMonth(),
+        rangePickStage: 'start',
+        todayIso: isoToday(),
+
+        roomDropdownOpen: false,
+        allRoomsSelected: initialRoomIds.length === 0,
+        selectedRoomIds: initialRoomIds,
+        isi: Array.isArray(config.initialIsi) && config.initialIsi.length > 0
+            ? [...config.initialIsi]
+            : ['ringkasan_utilisasi', 'status_per_ruang', 'pemakaian_luar_jadwal', 'insight'],
+
+        loadingPreview: false,
+        downloadingFormat: '',
+        validationError: '',
+        previewError: '',
+        statusMessage: '',
+        previewController: null,
+
+        init() {
+            this.tanggalMulaiDisplay = formatIdDate(this.tanggalMulai);
+            this.tanggalSelesaiDisplay = formatIdDate(this.tanggalSelesai);
+        },
+
+        get monthYearLabel() {
+            return `${NAMA_BULAN[this.calMonth]} ${this.calYear}`;
+        },
+
+        get dateRangeInvalid() {
+            return Boolean(this.tanggalMulai && this.tanggalSelesai && this.tanggalMulai > this.tanggalSelesai);
+        },
+
+        get isiInvalid() {
+            return this.isi.length === 0;
+        },
+
+        get roomSummaryLabel() {
+            if (this.allRoomsSelected || this.selectedRoomIds.length === 0) {
+                return `Semua ${this.totalRooms} ruangan`;
+            }
+            if (this.selectedRoomIds.length === 1) {
+                const found = this.rooms.find((r) => String(r.id) === String(this.selectedRoomIds[0]));
+                return found ? found.nama_ruangan : '1 ruangan dipilih';
+            }
+            return `${this.selectedRoomIds.length} ruangan dipilih`;
+        },
+
+        get rangeSummary() {
+            const start = parseIso(this.tanggalMulai);
+            const end = parseIso(this.tanggalSelesai);
+            if (!start && !end) return 'Pilih tanggal mulai dan selesai';
+            if (start && !end) return `${start.getDate()} ${NAMA_BULAN[start.getMonth()]} ${start.getFullYear()}`;
+            if (!start && end) return `${end.getDate()} ${NAMA_BULAN[end.getMonth()]} ${end.getFullYear()}`;
+            if (this.tanggalMulai > this.tanggalSelesai) {
+                return 'Tanggal mulai melewati tanggal selesai';
+            }
+            if (this.tanggalMulai === this.tanggalSelesai) {
+                return `${start.getDate()} ${NAMA_BULAN[start.getMonth()]} ${start.getFullYear()}`;
+            }
+            if (start.getFullYear() === end.getFullYear()) {
+                return `${start.getDate()} ${NAMA_BULAN[start.getMonth()]} - ${end.getDate()} ${NAMA_BULAN[end.getMonth()]} ${end.getFullYear()}`;
+            }
+            return `${start.getDate()} ${NAMA_BULAN[start.getMonth()]} ${start.getFullYear()} - ${end.getDate()} ${NAMA_BULAN[end.getMonth()]} ${end.getFullYear()}`;
+        },
+
+        get calendarDays() {
+            const firstOfMonth = new Date(this.calYear, this.calMonth, 1);
+            // Monday-first offset: JS Sunday=0 -> 6, Monday=1 -> 0
+            const offset = (firstOfMonth.getDay() + 6) % 7;
+            const startCell = new Date(this.calYear, this.calMonth, 1 - offset);
+            const days = [];
+            const hasValidRange = Boolean(this.tanggalMulai && this.tanggalSelesai && this.tanggalMulai <= this.tanggalSelesai);
+
+            for (let i = 0; i < 42; i++) {
+                const cellDate = new Date(startCell.getFullYear(), startCell.getMonth(), startCell.getDate() + i);
+                const iso = toIso(cellDate);
+                const inMonth = cellDate.getMonth() === this.calMonth;
+                const isStart = Boolean(this.tanggalMulai && iso === this.tanggalMulai);
+                const isEnd = Boolean(this.tanggalSelesai && iso === this.tanggalSelesai);
+                const inRange = hasValidRange && iso > this.tanggalMulai && iso < this.tanggalSelesai;
+                days.push({
+                    iso,
+                    day: cellDate.getDate(),
+                    inMonth,
+                    isStart,
+                    isEnd,
+                    inRange,
+                    isToday: iso === this.todayIso,
+                });
+            }
+            return days;
+        },
+
+        prevMonth() {
+            if (this.calMonth === 0) {
+                this.calMonth = 11;
+                this.calYear -= 1;
+            } else {
+                this.calMonth -= 1;
+            }
+        },
+
+        nextMonth() {
+            if (this.calMonth === 11) {
+                this.calMonth = 0;
+                this.calYear += 1;
+            } else {
+                this.calMonth += 1;
+            }
+        },
+
+        pilihPeriode(kode) {
+            this.periode = kode;
+            this.validationError = '';
+            this.tanggalMulaiError = '';
+            this.tanggalSelesaiError = '';
+            this.statusMessage = '';
+            if (kode !== 'kustom' && this.presetRanges[kode]) {
+                this.tanggalMulai = this.presetRanges[kode].mulai;
+                this.tanggalSelesai = this.presetRanges[kode].selesai;
+                this.tanggalMulaiDisplay = formatIdDate(this.tanggalMulai);
+                this.tanggalSelesaiDisplay = formatIdDate(this.tanggalSelesai);
+                this.rangePickStage = 'start';
+                const parsed = parseIso(this.tanggalMulai);
+                if (parsed) {
+                    this.calYear = parsed.getFullYear();
+                    this.calMonth = parsed.getMonth();
+                }
+                this.muatPratinjau();
+            }
+        },
+
+        selectDay(iso) {
+            if (this.periode !== 'kustom') {
+                this.periode = 'kustom';
+            }
+            this.validationError = '';
+            this.tanggalMulaiError = '';
+            this.tanggalSelesaiError = '';
+            this.statusMessage = '';
+
+            if (this.rangePickStage === 'start') {
+                this.tanggalMulai = iso;
+                this.tanggalSelesai = iso;
+                this.rangePickStage = 'end';
+            } else {
+                if (iso < this.tanggalMulai) {
+                    this.tanggalSelesai = this.tanggalMulai;
+                    this.tanggalMulai = iso;
+                } else {
+                    this.tanggalSelesai = iso;
+                }
+                this.rangePickStage = 'start';
+            }
+
+            this.tanggalMulaiDisplay = formatIdDate(this.tanggalMulai);
+            this.tanggalSelesaiDisplay = formatIdDate(this.tanggalSelesai);
+
+            const clicked = parseIso(iso);
+            if (clicked && clicked.getMonth() !== this.calMonth) {
+                this.calYear = clicked.getFullYear();
+                this.calMonth = clicked.getMonth();
+            }
+        },
+
+        commitDateInput(which) {
+            this.periode = 'kustom';
+            this.statusMessage = '';
+
+            const isStart = which === 'start';
+            const raw = isStart ? this.tanggalMulaiDisplay : this.tanggalSelesaiDisplay;
+            const parsedIso = parseIdOrIsoDate(raw);
+
+            if (!parsedIso) {
+                const msg = 'Format tanggal tidak valid. Gunakan HH/BB/TTTT.';
+                if (isStart) {
+                    this.tanggalMulaiError = msg;
+                } else {
+                    this.tanggalSelesaiError = msg;
+                }
+                return;
+            }
+
+            if (isStart) {
+                this.tanggalMulai = parsedIso;
+                this.tanggalMulaiDisplay = formatIdDate(parsedIso);
+                this.tanggalMulaiError = '';
+            } else {
+                this.tanggalSelesai = parsedIso;
+                this.tanggalSelesaiDisplay = formatIdDate(parsedIso);
+                this.tanggalSelesaiError = '';
+            }
+
+            const targetDate = parseIso(parsedIso);
+            if (targetDate) {
+                this.calYear = targetDate.getFullYear();
+                this.calMonth = targetDate.getMonth();
+            }
+
+            if (this.dateRangeInvalid) {
+                this.validationError = 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.';
+            } else if (!this.isiInvalid) {
+                this.validationError = '';
+            }
+        },
+
+        toggleAllRooms() {
+            if (this.allRoomsSelected) {
+                this.selectedRoomIds = [];
+            } else if (this.selectedRoomIds.length === 0 && this.rooms.length > 0) {
+                this.selectedRoomIds = this.rooms.map((r) => String(r.id));
+                this.allRoomsSelected = true;
+                return;
+            }
+            this.muatPratinjau();
+        },
+
+        toggleRoom(roomId) {
+            const idStr = String(roomId);
+            if (this.allRoomsSelected) {
+                this.allRoomsSelected = false;
+                this.selectedRoomIds = [idStr];
+            } else {
+                const idx = this.selectedRoomIds.indexOf(idStr);
+                if (idx >= 0) {
+                    this.selectedRoomIds.splice(idx, 1);
+                } else {
+                    this.selectedRoomIds.push(idStr);
+                }
+                if (this.selectedRoomIds.length === 0 || this.selectedRoomIds.length === this.rooms.length) {
+                    this.allRoomsSelected = true;
+                    this.selectedRoomIds = [];
+                }
+            }
+            this.muatPratinjau();
+        },
+
+        onIsiChange() {
+            this.statusMessage = '';
+            if (this.isi.length === 0) {
+                this.validationError = 'Pilih minimal satu isi laporan untuk ditampilkan atau diunduh.';
+                return;
+            }
+            this.validationError = '';
+            this.muatPratinjau();
+        },
+
+        buildParams(format = null) {
+            const params = new URLSearchParams();
+            params.set('periode', this.periode);
+            if (this.periode === 'kustom' || this.tanggalMulai) {
+                params.set('tanggal_mulai', this.tanggalMulai);
+            }
+            if (this.periode === 'kustom' || this.tanggalSelesai) {
+                params.set('tanggal_selesai', this.tanggalSelesai);
+            }
+            if (!this.allRoomsSelected && this.selectedRoomIds.length > 0) {
+                this.selectedRoomIds.forEach((id) => params.append('room_ids[]', String(id)));
+            }
+            params.set('isi_submitted', '1');
+            this.isi.forEach((key) => params.append('isi[]', key));
+            if (format) {
+                params.set('format', format);
+            }
+            return params;
+        },
+
+        getDownloadHref(format) {
+            return `${this.downloadBaseUrl}?${this.buildParams(format).toString()}`;
+        },
+
+        validateBeforeRequest() {
+            if (this.tanggalMulaiError || this.tanggalSelesaiError) {
+                this.validationError = this.tanggalMulaiError || this.tanggalSelesaiError;
+                return false;
+            }
+            if (this.dateRangeInvalid) {
+                this.validationError = 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.';
+                return false;
+            }
+            if (this.isiInvalid) {
+                this.validationError = 'Pilih minimal satu isi laporan untuk ditampilkan atau diunduh.';
+                return false;
+            }
+            this.validationError = '';
+            return true;
+        },
+
+        terapkanPeriode() {
+            if (!this.validateBeforeRequest()) return;
+            this.muatPratinjau();
+        },
+
+        async muatPratinjau() {
+            if (!this.validateBeforeRequest()) return;
+
+            if (this.previewController) {
+                this.previewController.abort();
+            }
+            this.previewController = new AbortController();
+            const activeController = this.previewController;
+
+            this.loadingPreview = true;
+            this.previewError = '';
+
+            const url = `${this.previewUrl}?${this.buildParams().toString()}`;
+
+            try {
+                const res = await fetch(url, {
+                    signal: activeController.signal,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        Accept: 'text/html, application/json',
+                    },
+                    credentials: 'same-origin',
+                });
+
+                if (res.status === 422) {
+                    const errJson = await res.json();
+                    const msgs = Object.values(errJson.errors || {}).flat();
+                    this.validationError = msgs.join(' ') || 'Parameter laporan tidak valid.';
+                    return;
+                }
+
+                if (!res.ok) {
+                    throw new Error('Gagal memuat pratinjau laporan.');
+                }
+
+                const html = await res.text();
+                if (this.$refs.previewContainer) {
+                    this.$refs.previewContainer.innerHTML = html;
+                    window.Alpine?.initTree(this.$refs.previewContainer);
+                }
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    this.previewError = 'Pratinjau laporan gagal dimuat. Periksa koneksi lalu coba lagi.';
+                }
+            } finally {
+                if (this.previewController === activeController) {
+                    this.previewController = null;
+                    this.loadingPreview = false;
+                }
+            }
+        },
+
+        async unduh(format) {
+            if (this.downloadingFormat) return;
+            if (!this.validateBeforeRequest()) return;
+
+            this.downloadingFormat = format;
+            this.validationError = '';
+            this.previewError = '';
+            this.statusMessage = '';
+
+            try {
+                const res = await fetch(this.getDownloadHref(format), {
+                    headers: {
+                        Accept: 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    credentials: 'same-origin',
+                });
+
+                if (res.status === 422) {
+                    const errJson = await res.json();
+                    const msgs = Object.values(errJson.errors || {}).flat();
+                    this.validationError = msgs.join(' ') || 'Parameter laporan tidak valid.';
+                    return;
+                }
+
+                if (!res.ok) {
+                    throw new Error('Gagal mengunduh laporan.');
+                }
+
+                const disposition = res.headers.get('Content-Disposition') || '';
+                const match = /filename="?([^";]+)"?/.exec(disposition);
+                const filename = match ? match[1] : `laporan-smart-space.${format}`;
+                const blob = await res.blob();
+                const blobUrl = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = blobUrl;
+                link.download = filename;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                URL.revokeObjectURL(blobUrl);
+
+                this.statusMessage = format === 'pdf'
+                    ? 'Laporan PDF siap. Unduhan dimulai.'
+                    : 'Laporan Excel siap. Unduhan dimulai.';
+            } catch (_err) {
+                this.validationError = 'Laporan gagal dibuat. Periksa koneksi lalu coba lagi.';
+            } finally {
+                this.downloadingFormat = '';
+            }
+        },
+    };
+});
+
 Alpine.start();

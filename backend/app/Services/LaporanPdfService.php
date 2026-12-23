@@ -32,12 +32,12 @@ class LaporanPdfService
         $kanvas = $dompdf->getCanvas();
         $huruf = $dompdf->getFontMetrics()->getFont('DejaVu Sans');
         $kanvas->page_text(
-            $kanvas->get_width() - 120,
-            $kanvas->get_height() - 38,
+            $kanvas->get_width() - 122,
+            $kanvas->get_height() - 33,
             'Halaman {PAGE_NUM} dari {PAGE_COUNT}',
             $huruf,
-            8,
-            [0.3, 0.3, 0.3]
+            7.5,
+            [0.31, 0.36, 0.45]
         );
 
         return (string) $dompdf->output();

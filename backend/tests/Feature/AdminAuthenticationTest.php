@@ -107,7 +107,7 @@ class AdminAuthenticationTest extends TestCase
         $this->actingAs($admin, 'admin')
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('Dashboard Admin')
+            ->assertSee('Dashboard analitik')
             ->assertSee('Admin Fasilitas IF');
     }
 

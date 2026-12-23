@@ -141,13 +141,23 @@ class AdminDashboardTest extends TestCase
             ->get(route('admin.dashboard'))
             ->assertOk();
 
-        // Label wajib & tanpa prediksi risiko ML
-        $response->assertSee('Data simulasi')
-            ->assertSee('Jalur Waktu Matriks per Ruangan per Hari')
+        // Label wajib & tanpa prediksi risiko ML / tanpa tombol Kelola Ruangan di header dashboard
+        $response->assertSee('Dashboard analitik')
+            ->assertSee('Data simulasi')
+            ->assertSee('Total Sesi')
+            ->assertSee('Sesuai jadwal')
+            ->assertSee('Kosong meski terjadwal')
+            ->assertSee('Dipakai di luar jadwal')
+            ->assertSee('Rata-rata utilisasi')
+            ->assertSee('Angka status menunjukkan jumlah kejadian, bukan jumlah ruangan.')
+            ->assertSee('Jalur waktu')
             ->assertSee('Utilisasi per Ruangan')
-            ->assertSee('Perlu Ditinjau')
+            ->assertSee('Perlu ditinjau')
             ->assertSee('Kesimpulan Analisis')
-            ->assertSee('Cara Membaca Hasil')
+            ->assertSee('Panduan Cepat Smart Space')
+            ->assertSee('Mengerti, mulai gunakan')
+            ->assertSee('smart_space_admin_guide_seen_v1', false)
+            ->assertDontSee('Cara Membaca Hasil')
             ->assertSee('GU 702')
             ->assertSee('Lab Jaringan')
             ->assertSee('Tinggi')
@@ -159,6 +169,8 @@ class AdminDashboardTest extends TestCase
 
         $this->assertStringNotContainsString('Prediksi Risiko', $response->getContent());
         $this->assertStringNotContainsString('risiko ML', $response->getContent());
+        $this->assertStringNotContainsString('text-gold', $response->getContent());
+        $this->assertStringNotContainsString('text-[#E0C58F]', $response->getContent());
     }
 
     public function test_dashboard_renders_clean_state_when_no_out_of_schedule_episodes(): void
@@ -237,7 +249,8 @@ class AdminDashboardTest extends TestCase
             ->get(route('admin.dashboard', ['periode' => 'hari_ini']))
             ->assertOk()
             ->assertSee('Tidak ada pemakaian di luar jadwal')
-            ->assertSee('1 sesi berjalan normal');
+            ->assertSee('100,0%')
+            ->assertSee('Berjalan memenuhi ambang');
 
         // Filter 7_hari -> 2 sesi (hari ini + 5 hari lalu), tanpa episode 20 hari lalu
         $this->actingAs($this->admin, 'admin')
@@ -337,7 +350,7 @@ class AdminDashboardTest extends TestCase
             ->assertSee('Layanan Analitik Tidak Tersedia')
             ->assertSee(AiServiceClient::PESAN_LAYANAN_TIDAK_TERSEDIA)
             ->assertSee('GU 702')
-            ->assertSee('1 sesi berjalan normal');
+            ->assertSee('Berjalan memenuhi ambang');
     }
 
     public function test_dashboard_reflects_updated_threshold_settings_in_guidance_text(): void
@@ -392,14 +405,27 @@ class AdminDashboardTest extends TestCase
         ]);
 
         $response = $this->actingAs($this->admin, 'admin')
-            ->get(route('admin.dashboard', ['sorot_ruang' => $this->roomB->id]))
+            ->get(route('admin.dashboard', [
+                'sorot_ruang' => $this->roomB->id,
+                'tanggal_matriks' => '2026-10-06',
+                'sorot_mulai' => '19:00',
+                'sorot_selesai' => '20:00',
+            ]))
             ->assertOk();
 
         $response->assertSee('Diperbarui')
             ->assertSee('WIB')
             ->assertSee('Lihat di Matriks')
-            ->assertSee('highlightedRoomId: ' . $this->roomB->id, false)
+            ->assertSee('adminDashboard(', false)
+            ->assertSee('highlightedRoomId\u0022:' . $this->roomB->id, false)
+            ->assertSee("scrollToMatriks({$this->roomB->id}, '2026-10-06', '19:00', '20:00')", false)
             ->assertSee('Panduan Cepat Smart Space');
+
+        // Pastikan tidak ada kebocoran JS mentah di luar tag <script>
+        $htmlWithoutScripts = preg_replace('/<script\b[^>]*>.*?<\/script>/is', '', $response->getContent()) ?? '';
+        $this->assertStringNotContainsString('highlightFadeTimer', $htmlWithoutScripts);
+        $this->assertStringNotContainsString('this.matrixScrollHint = false', $htmlWithoutScripts);
+        $this->assertStringNotContainsString('targetLeft > 8', $htmlWithoutScripts);
     }
 
     public function test_dashboard_ajax_partial_period_reload_returns_analytics_partial_without_layout(): void

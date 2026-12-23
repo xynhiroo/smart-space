@@ -220,22 +220,26 @@ class PenruService
                 continue;
             }
 
-            $status = trim((string) ($row['status_peminjaman'] ?? $row['status'] ?? ''));
+            $rawStatus = $row['status_peminjaman']
+                ?? $row['status_label']
+                ?? (is_string($row['status'] ?? null) ? $row['status'] : '');
+            $status = trim((string) $rawStatus);
             if (! $this->isStatusSah($status)) {
                 continue;
             }
 
-            $rawRoom = (string) ($row['room_code'] ?? $row['kode_ruangan'] ?? $row['nama_ruangan'] ?? '');
+            $nestedRoomCode = is_array($row['room'] ?? null) ? (string) ($row['room']['code'] ?? '') : '';
+            $rawRoom = (string) ($row['room_code'] ?? $row['kode_ruangan'] ?? $row['nama_ruangan'] ?? $nestedRoomCode);
             $roomCode = $this->normalisasiKodeRuang($rawRoom);
             if ($roomCode === null) {
                 continue;
             }
 
-            $tanggal = trim((string) ($row['tanggal'] ?? $row['date'] ?? ''));
-            $jamMulai = $this->normalisasiWaktu((string) ($row['jam_mulai'] ?? $row['waktu_mulai'] ?? ''));
-            $jamSelesai = $this->normalisasiWaktu((string) ($row['jam_selesai'] ?? $row['waktu_selesai'] ?? ''));
+            $tanggal = trim((string) ($row['tanggal'] ?? $row['date'] ?? $row['loan_date'] ?? ''));
+            $jamMulai = $this->normalisasiWaktu((string) ($row['jam_mulai'] ?? $row['waktu_mulai'] ?? $row['start_time'] ?? ''));
+            $jamSelesai = $this->normalisasiWaktu((string) ($row['jam_selesai'] ?? $row['waktu_selesai'] ?? $row['end_time'] ?? ''));
             $kode = trim((string) ($row['kode_peminjaman'] ?? $row['id_peminjaman'] ?? $row['id'] ?? ''));
-            $keperluan = trim((string) ($row['keperluan'] ?? $row['keperluan_peminjaman'] ?? 'Peminjaman Ruangan'));
+            $keperluan = trim((string) ($row['keperluan'] ?? $row['keperluan_peminjaman'] ?? $row['activity_name'] ?? 'Peminjaman Ruangan'));
 
             if ($tanggal === '' || $jamMulai === null || $jamSelesai === null || $kode === '') {
                 continue;

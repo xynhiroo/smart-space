@@ -224,4 +224,52 @@ class PenruIntegrationTest extends TestCase
         $this->assertStringNotContainsString('Nama Mahasiswa Rahasia', $content);
         $this->assertStringNotContainsString('3312409999', $content);
     }
+
+    public function test_penru_service_memproses_skema_nyata_dummy_v1_tanpa_pii(): void
+    {
+        Http::fake([
+            'https://peminjaman.polibatam.ac.id/api/dummy/v1/loans*' => Http::response([
+                'success' => true,
+                'data' => [
+                    [
+                        'id' => 101,
+                        'loan_date' => '2026-12-23',
+                        'start_time' => '08.40',
+                        'end_time' => '10.20',
+                        'status' => 5,
+                        'status_label' => 'Disetujui',
+                        'activity_name' => 'Sprint Review PBL Smart Lab',
+                        'lectures_nik' => '19880999',
+                        'student_id' => '4342201001',
+                        'student_name' => 'Nama Rahasia Dummy',
+                        'student_email' => 'rahasia@students.polibatam.ac.id',
+                        'room' => [
+                            'id' => 1,
+                            'code' => 'TA.X.3',
+                            'name' => 'Lab Multimedia',
+                        ],
+                    ],
+                ],
+                'meta' => [
+                    'current_page' => 1,
+                    'per_page' => 100,
+                    'last_page' => 1,
+                    'total' => 1,
+                ],
+            ], 200),
+        ]);
+
+        $service = new PenruService();
+        $match = $service->cariPeminjamanSah('TA 10.3', '2026-12-23', '09:00:00', '10:00:00');
+
+        $this->assertNotNull($match);
+        $this->assertSame('101', $match['kode_peminjaman']);
+        $this->assertSame('Sprint Review PBL Smart Lab', $match['keperluan']);
+        $this->assertSame('Disetujui', $match['status_peminjaman']);
+        $this->assertSame('api', $match['sumber_data']);
+        $this->assertSame(
+            ['kode_peminjaman', 'keperluan', 'status_peminjaman', 'sumber_data'],
+            array_keys($match)
+        );
+    }
 }

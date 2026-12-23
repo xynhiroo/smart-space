@@ -257,9 +257,32 @@ class AnalitikService
             ->orderBy('waktu_mulai')
             ->get();
 
-        $ringkasan = $this->hitungRingkasanStatus($hasilPeriode);
+        $sesiTerjadwal = $hasilPeriode->whereNotNull('schedule_id');
+        $totalSesiTerjadwal = $sesiTerjadwal->count();
+        $totalMenitTerjadwal = (int) $sesiTerjadwal->sum('menit_terjadwal');
+        $totalMenitTerpakai = (int) $sesiTerjadwal->sum('menit_terpakai');
+        $rataRataUtilisasiPct = null;
+        $kategoriUtilisasiRata = null;
 
-        $sessionsByRoom = $hasilPeriode->whereNotNull('schedule_id')->groupBy('room_id');
+        if ($totalMenitTerjadwal > 0) {
+            $rawRataPct = ($totalMenitTerpakai * 100) / $totalMenitTerjadwal;
+            $rataRataUtilisasiPct = round($rawRataPct, 1);
+            $kategoriUtilisasiRata = $this->tentukanKategori(
+                $rawRataPct,
+                (float) $ambang['utilization_low_max'],
+                (float) $ambang['utilization_medium_max']
+            );
+        }
+
+        $ringkasan = array_merge($this->hitungRingkasanStatus($hasilPeriode), [
+            'total_sesi_terjadwal' => $totalSesiTerjadwal,
+            'total_menit_terjadwal' => $totalMenitTerjadwal,
+            'total_menit_terpakai' => $totalMenitTerpakai,
+            'rata_rata_utilisasi_pct' => $rataRataUtilisasiPct,
+            'kategori_utilisasi_rata' => $kategoriUtilisasiRata,
+        ]);
+
+        $sessionsByRoom = $sesiTerjadwal->groupBy('room_id');
         $utilisasiRuangan = $this->hitungUtilisasiDariKoleksi(
             $rooms,
             $sessionsByRoom,
@@ -321,6 +344,7 @@ class AnalitikService
                         'status' => 'tanpa_sesi',
                         'count' => 0,
                         'detail' => 'Tidak ada sesi tercatat',
+                        'intervals' => [],
                     ];
                     continue;
                 }
@@ -330,10 +354,16 @@ class AnalitikService
                     StatusRuangan::KOSONG_MESKI_TERJADWAL => 0,
                     StatusRuangan::DIPAKAI_DI_LUAR_JADWAL => 0,
                 ];
+                $intervals = [];
                 foreach ($items as $row) {
                     if (isset($counts[$row->status])) {
                         $counts[$row->status]++;
                     }
+                    $intervals[] = [
+                        'mulai' => substr((string) $row->waktu_mulai, 0, 5),
+                        'selesai' => substr((string) $row->waktu_selesai, 0, 5),
+                        'status' => (string) $row->status,
+                    ];
                 }
 
                 if ($counts[StatusRuangan::DIPAKAI_DI_LUAR_JADWAL] > 0) {
@@ -355,6 +385,7 @@ class AnalitikService
                         $counts[StatusRuangan::KOSONG_MESKI_TERJADWAL],
                         $counts[StatusRuangan::DIPAKAI_DI_LUAR_JADWAL]
                     ),
+                    'intervals' => $intervals,
                 ];
             }
 

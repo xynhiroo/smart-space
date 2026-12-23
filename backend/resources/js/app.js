@@ -1,8 +1,86 @@
 import './bootstrap';
 
 import Alpine from 'alpinejs';
+import {
+    Chart,
+    BarController,
+    BarElement,
+    CategoryScale,
+    LinearScale,
+    Tooltip,
+} from 'chart.js';
+
+Chart.register(BarController, BarElement, CategoryScale, LinearScale, Tooltip);
 
 window.Alpine = Alpine;
+
+let utilisasiChartInstance = null;
+
+const formatAngkaId = (value, decimals = 1) => {
+    const num = Number(value);
+    if (!Number.isFinite(num)) return '-';
+    return num.toLocaleString('id-ID', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+    });
+};
+
+const utilisasiBarPlugin = {
+    id: 'utilisasiBarDecorations',
+    afterDatasetsDraw(chart, _args, options) {
+        const { ctx, chartArea, scales } = chart;
+        if (!chartArea || !scales?.x || !scales?.y) return;
+
+        const items = options?.items || [];
+        const ambang = options?.ambang || null;
+
+        // Garis acuan tipis batas kategori dari threshold_settings
+        if (ambang) {
+            const guides = [Number(ambang.low_max), Number(ambang.medium_max)].filter(
+                (v) => Number.isFinite(v) && v > 0 && v < 100
+            );
+            ctx.save();
+            ctx.strokeStyle = 'rgba(17, 34, 80, 0.16)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 3]);
+            guides.forEach((value) => {
+                const xPos = Math.round(scales.x.getPixelForValue(value)) + 0.5;
+                ctx.beginPath();
+                ctx.moveTo(xPos, chartArea.top);
+                ctx.lineTo(xPos, chartArea.bottom);
+                ctx.stroke();
+            });
+            ctx.restore();
+        }
+
+        // Label persentase koma Indonesia di ujung kanan bar
+        const meta = chart.getDatasetMeta(0);
+        if (!meta?.data?.length) return;
+
+        ctx.save();
+        ctx.font = '600 11px "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif';
+        ctx.textBaseline = 'middle';
+        ctx.textAlign = 'left';
+
+        meta.data.forEach((bar, index) => {
+            const item = items[index];
+            if (!item) return;
+
+            const isScheduled = Boolean(item.terjadwal && item.utilisasi_pct !== null);
+            const label = isScheduled
+                ? `${formatAngkaId(item.utilisasi_pct, 1)}%`
+                : 'Tidak ada jadwal';
+
+            const baseX = isScheduled ? bar.x + 8 : scales.x.getPixelForValue(0) + 8;
+            ctx.fillStyle = isScheduled
+                ? (item.status_ekstrem === 'terendah' ? '#92400E' : '#112250')
+                : '#6B7280';
+            ctx.fillText(label, baseX, bar.y);
+        });
+
+        ctx.restore();
+    },
+};
 
 // Helper utilitas prefers-reduced-motion
 window.smartReducedMotion = () =>
@@ -141,6 +219,7 @@ Alpine.data('adminDashboard', (config = {}) => ({
                     block: 'start',
                 });
             }
+            this.renderUtilisasiChart();
         });
         window.addEventListener('popstate', () => {
             this.muatPeriode(window.location.href, false);
@@ -150,6 +229,165 @@ Alpine.data('adminDashboard', (config = {}) => ({
         this.tabObserver?.disconnect();
         if (this.highlightFadeTimer) clearTimeout(this.highlightFadeTimer);
         if (this.highlightTimer) clearTimeout(this.highlightTimer);
+        if (utilisasiChartInstance) {
+            utilisasiChartInstance.destroy();
+            utilisasiChartInstance = null;
+        }
+    },
+    renderUtilisasiChart() {
+        if (utilisasiChartInstance) {
+            utilisasiChartInstance.destroy();
+            utilisasiChartInstance = null;
+        }
+
+        const container = this.$refs.analyticsContent || document.getElementById('dashboard-analytics-content');
+        if (!container) return;
+
+        const scriptEl = container.querySelector('script[data-utilization-chart]');
+        const canvas = container.querySelector('[data-utilization-chart-canvas]');
+        if (!scriptEl || !canvas) return;
+
+        let payload = null;
+        try {
+            payload = JSON.parse(scriptEl.textContent || '{}');
+        } catch (_err) {
+            return;
+        }
+
+        const items = Array.isArray(payload?.items) ? payload.items : [];
+        if (items.length === 0) return;
+
+        const reduced = Boolean(window.smartReducedMotion?.());
+        const fontFamily = '"Hanken Grotesk", ui-sans-serif, system-ui, sans-serif';
+        const hasUnscheduled = items.some((item) => !item.terjadwal);
+        const rightPadding = hasUnscheduled ? 104 : 58;
+
+        utilisasiChartInstance = new Chart(canvas, {
+            type: 'bar',
+            data: {
+                labels: items.map((item) => item.nama_ruangan),
+                datasets: [
+                    {
+                        label: 'Utilisasi (%)',
+                        data: items.map((item) => (item.terjadwal && item.utilisasi_pct !== null ? Number(item.utilisasi_pct) : 0)),
+                        backgroundColor: items.map((item) => item.warna || 'rgba(60, 80, 125, 0.72)'),
+                        borderRadius: { topRight: 4, bottomRight: 4, topLeft: 0, bottomLeft: 0 },
+                        borderSkipped: 'left',
+                        barThickness: items.length > 10 ? 16 : 20,
+                        maxBarThickness: 24,
+                    },
+                ],
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: reduced ? false : { duration: 320 },
+                layout: {
+                    padding: {
+                        top: 4,
+                        right: rightPadding,
+                        bottom: 4,
+                        left: 0,
+                    },
+                },
+                scales: {
+                    x: {
+                        min: 0,
+                        max: 100,
+                        grid: {
+                            color: 'rgba(217, 203, 194, 0.45)',
+                            drawTicks: false,
+                        },
+                        border: {
+                            display: false,
+                        },
+                        ticks: {
+                            stepSize: 20,
+                            padding: 6,
+                            color: '#5C6470',
+                            font: {
+                                family: fontFamily,
+                                size: 11,
+                            },
+                            callback: (value) => `${value}%`,
+                        },
+                    },
+                    y: {
+                        grid: {
+                            display: false,
+                        },
+                        border: {
+                            display: false,
+                        },
+                        ticks: {
+                            color: '#112250',
+                            padding: 8,
+                            font: {
+                                family: fontFamily,
+                                size: 12,
+                                weight: '500',
+                            },
+                        },
+                    },
+                },
+                plugins: {
+                    legend: {
+                        display: false,
+                    },
+                    tooltip: {
+                        enabled: true,
+                        backgroundColor: '#112250',
+                        titleColor: '#FFFFFF',
+                        bodyColor: '#F6F3EE',
+                        borderColor: '#3C507D',
+                        borderWidth: 1,
+                        padding: 10,
+                        cornerRadius: 8,
+                        displayColors: false,
+                        titleFont: {
+                            family: fontFamily,
+                            size: 12,
+                            weight: '600',
+                        },
+                        bodyFont: {
+                            family: fontFamily,
+                            size: 11,
+                            weight: '400',
+                        },
+                        callbacks: {
+                            title: (tooltipItems) => {
+                                const idx = tooltipItems?.[0]?.dataIndex ?? 0;
+                                const item = items[idx];
+                                if (!item) return '';
+                                return `${item.nama_ruangan} (${item.posisi_label})`;
+                            },
+                            label: (context) => {
+                                const item = items[context.dataIndex];
+                                if (!item) return '';
+                                if (!item.terjadwal || item.utilisasi_pct === null) {
+                                    return 'Utilisasi: Tidak ada jadwal';
+                                }
+                                const kategoriText = item.kategori_label ? ` (Kategori: ${item.kategori_label})` : '';
+                                return `Utilisasi: ${formatAngkaId(item.utilisasi_pct, 1)}%${kategoriText}`;
+                            },
+                            afterLabel: (context) => {
+                                const item = items[context.dataIndex];
+                                if (!item || !item.terjadwal) {
+                                    return 'Volume jam: 0,0 jam terjadwal';
+                                }
+                                return `Volume jam: ${formatAngkaId(item.jam_terpakai, 1)} jam terpakai dari ${formatAngkaId(item.jam_terjadwal, 1)} jam terjadwal`;
+                            },
+                        },
+                    },
+                    utilisasiBarDecorations: {
+                        items,
+                        ambang: payload?.ambang || null,
+                    },
+                },
+            },
+            plugins: [utilisasiBarPlugin],
+        });
     },
     async muatPeriode(url, pushHistory = true) {
         this.loadingData = true;
@@ -189,6 +427,7 @@ Alpine.data('adminDashboard', (config = {}) => ({
             this.ajaxError = 'Gagal memuat data untuk periode terpilih. Silakan coba lagi.';
         } finally {
             this.loadingData = false;
+            this.$nextTick(() => this.renderUtilisasiChart());
         }
     },
     pilihPeriode(kode) {

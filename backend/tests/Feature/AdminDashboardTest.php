@@ -443,6 +443,8 @@ class AdminDashboardTest extends TestCase
             ->assertOk();
 
         $response->assertSee('data-periode="hari_ini"', false)
+            ->assertSee('data-utilization-chart', false)
+            ->assertSee('data-utilization-chart-canvas', false)
             ->assertDontSee('<aside', false);
 
         $this->actingAs($this->admin, 'admin')
@@ -455,6 +457,140 @@ class AdminDashboardTest extends TestCase
             ])
             ->assertStatus(422)
             ->assertJsonStructure(['message', 'errors']);
+    }
+
+    public function test_dashboard_utilization_chart_payload_matches_data_and_handles_unscheduled_rooms(): void
+    {
+        $roomUnscheduled = Room::create([
+            'nama_ruangan' => 'TA 99.1',
+            'kapasitas' => 25,
+            'lokasi' => 'Gedung TA Lantai 9',
+            'status' => 'tersedia',
+        ]);
+
+        DB::table('threshold_settings')->where('key', 'utilization_low_max')->update(['value' => '35']);
+        DB::table('threshold_settings')->where('key', 'utilization_medium_max')->update(['value' => '75']);
+
+        $this->insertClassificationRow([
+            'room_id' => $this->roomA->id,
+            'schedule_id' => $this->scheduleA->id,
+            'tanggal' => '2026-10-05',
+            'waktu_mulai' => '08:00:00',
+            'waktu_selesai' => '10:00:00',
+            'status' => 'sesuai_jadwal',
+            'menit_terjadwal' => 120,
+            'menit_terpakai' => 108,
+            'utilisasi_pct' => 90.0,
+            'rule_id' => 'R1',
+            'penjelasan' => 'Sesi tinggi.',
+        ]);
+
+        $this->insertClassificationRow([
+            'room_id' => $this->roomB->id,
+            'schedule_id' => $this->scheduleB->id,
+            'tanggal' => '2026-10-05',
+            'waktu_mulai' => '10:00:00',
+            'waktu_selesai' => '12:00:00',
+            'status' => 'kosong_meski_terjadwal',
+            'menit_terjadwal' => 120,
+            'menit_terpakai' => 24,
+            'utilisasi_pct' => 20.0,
+            'rule_id' => 'R2',
+            'penjelasan' => 'Sesi rendah.',
+        ]);
+
+        // Ruangan tanpa jadwal (hanya episode luar jadwal, menit_terjadwal = 0)
+        $this->insertClassificationRow([
+            'room_id' => $roomUnscheduled->id,
+            'schedule_id' => null,
+            'tanggal' => '2026-10-06',
+            'waktu_mulai' => '19:00:00',
+            'waktu_selesai' => '20:00:00',
+            'status' => 'dipakai_di_luar_jadwal',
+            'menit_terjadwal' => 0,
+            'menit_terpakai' => 60,
+            'utilisasi_pct' => null,
+            'rule_id' => 'R3',
+            'penjelasan' => 'Pemakaian tanpa jadwal resmi.',
+        ]);
+
+        $response = $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.dashboard'))
+            ->assertOk();
+
+        $content = $response->getContent();
+        $response->assertSee('Peringkat Utilisasi Ruangan')
+            ->assertSee('Tertinggi: GU 702 (90,0%)')
+            ->assertSee('Terendah: Lab Jaringan (20,0%)')
+            ->assertSee('role="img"', false)
+            ->assertSee('Rendah</strong> 0-35%', false)
+            ->assertSee('Sedang</strong> 36-75%', false)
+            ->assertSee('Tinggi</strong> 76-100%', false);
+
+        $this->assertMatchesRegularExpression(
+            '/<script type="application\/json" data-utilization-chart>\s*(.*?)\s*<\/script>/s',
+            $content
+        );
+        preg_match(
+            '/<script type="application\/json" data-utilization-chart>\s*(.*?)\s*<\/script>/s',
+            $content,
+            $matches
+        );
+
+        $payload = json_decode($matches[1] ?? '', true);
+        $this->assertIsArray($payload);
+        $this->assertSame(35, $payload['ambang']['low_max']);
+        $this->assertSame(75, $payload['ambang']['medium_max']);
+        $this->assertSame('GU 702', $payload['tertinggi']['nama_ruangan']);
+        $this->assertSame('Lab Jaringan', $payload['terendah']['nama_ruangan']);
+        $this->assertFalse($payload['semua_identik']);
+
+        // Urutan: tertinggi -> terendah -> tanpa jadwal paling bawah
+        $names = array_column($payload['items'], 'nama_ruangan');
+        $this->assertSame(['GU 702', 'Lab Jaringan', 'TA 99.1'], $names);
+        $this->assertSame('#112250', $payload['items'][0]['warna']);
+        $this->assertSame('#B45309', $payload['items'][1]['warna']);
+        $this->assertFalse($payload['items'][2]['terjadwal']);
+        $this->assertSame('Tidak ada jadwal', $payload['items'][2]['posisi_label']);
+        $this->assertNull($payload['items'][2]['utilisasi_pct']);
+
+        $this->assertStringNotContainsString('text-gold', $content);
+        $this->assertStringNotContainsString('text-[#E0C58F]', $content);
+    }
+
+    public function test_dashboard_utilization_chart_handles_only_unscheduled_episodes_without_error(): void
+    {
+        $this->insertClassificationRow([
+            'room_id' => $this->roomA->id,
+            'schedule_id' => null,
+            'tanggal' => '2026-10-06',
+            'waktu_mulai' => '19:00:00',
+            'waktu_selesai' => '20:00:00',
+            'status' => 'dipakai_di_luar_jadwal',
+            'menit_terjadwal' => 0,
+            'menit_terpakai' => 60,
+            'utilisasi_pct' => null,
+            'rule_id' => 'R3',
+            'penjelasan' => 'Pemakaian tanpa jadwal.',
+        ]);
+
+        $response = $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Peringkat Utilisasi Ruangan')
+            ->assertSee('data-utilization-chart', false)
+            ->assertDontSee('Tertinggi:')
+            ->assertDontSee('Terendah:');
+
+        preg_match(
+            '/<script type="application\/json" data-utilization-chart>\s*(.*?)\s*<\/script>/s',
+            $response->getContent(),
+            $matches
+        );
+        $payload = json_decode($matches[1] ?? '', true);
+        $this->assertIsArray($payload);
+        $this->assertNull($payload['tertinggi']);
+        $this->assertNull($payload['terendah']);
     }
 
     /**

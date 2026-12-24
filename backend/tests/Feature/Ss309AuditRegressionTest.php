@@ -44,6 +44,6 @@ class Ss309AuditRegressionTest extends TestCase
             ->assertDontSee('Sprint 2', false)
             ->assertDontSee('href="#"', false)
             ->assertDontSee('Sistem Aktif', false)
-            ->assertSee('Segera hadir');
+            ->assertSee(route('admin.accounts.index'), false);
     }
 }

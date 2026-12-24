@@ -1,11 +1,13 @@
 <?php
 
+use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\RoomController;
 use App\Http\Controllers\Admin\ScheduleController;
 use App\Http\Controllers\Admin\ThresholdController;
+use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->group(function (): void {
@@ -18,7 +20,7 @@ Route::prefix('admin')->group(function (): void {
             ->name('admin.login.store');
     });
 
-    Route::middleware(['auth:admin', 'prevent-back-history'])->group(function (): void {
+    Route::middleware(['auth:admin', AuthenticateSession::class, 'prevent-back-history'])->group(function (): void {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('admin.dashboard');
         Route::post('/dashboard/klasifikasi-ulang', [DashboardController::class, 'klasifikasiUlang'])->name('admin.dashboard.klasifikasi-ulang');
 
@@ -42,5 +44,9 @@ Route::prefix('admin')->group(function (): void {
 
         Route::get('/reports', [ReportController::class, 'index'])->name('admin.reports.index');
         Route::get('/reports/unduh', [ReportController::class, 'unduh'])->name('admin.reports.download');
+
+        Route::get('/accounts', [AccountController::class, 'index'])->name('admin.accounts.index');
+        Route::put('/accounts/profile', [AccountController::class, 'perbaruiProfil'])->name('admin.accounts.profile');
+        Route::put('/accounts/password', [AccountController::class, 'gantiKataSandi'])->name('admin.accounts.password');
     });
 });

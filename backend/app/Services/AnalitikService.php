@@ -257,9 +257,32 @@ class AnalitikService
             ->orderBy('waktu_mulai')
             ->get();
 
-        $ringkasan = $this->hitungRingkasanStatus($hasilPeriode);
+        $sesiTerjadwal = $hasilPeriode->whereNotNull('schedule_id');
+        $totalSesiTerjadwal = $sesiTerjadwal->count();
+        $totalMenitTerjadwal = (int) $sesiTerjadwal->sum('menit_terjadwal');
+        $totalMenitTerpakai = (int) $sesiTerjadwal->sum('menit_terpakai');
+        $rataRataUtilisasiPct = null;
+        $kategoriUtilisasiRata = null;
 
-        $sessionsByRoom = $hasilPeriode->whereNotNull('schedule_id')->groupBy('room_id');
+        if ($totalMenitTerjadwal > 0) {
+            $rawRataPct = ($totalMenitTerpakai * 100) / $totalMenitTerjadwal;
+            $rataRataUtilisasiPct = round($rawRataPct, 1);
+            $kategoriUtilisasiRata = $this->tentukanKategori(
+                $rawRataPct,
+                (float) $ambang['utilization_low_max'],
+                (float) $ambang['utilization_medium_max']
+            );
+        }
+
+        $ringkasan = array_merge($this->hitungRingkasanStatus($hasilPeriode), [
+            'total_sesi_terjadwal' => $totalSesiTerjadwal,
+            'total_menit_terjadwal' => $totalMenitTerjadwal,
+            'total_menit_terpakai' => $totalMenitTerpakai,
+            'rata_rata_utilisasi_pct' => $rataRataUtilisasiPct,
+            'kategori_utilisasi_rata' => $kategoriUtilisasiRata,
+        ]);
+
+        $sessionsByRoom = $sesiTerjadwal->groupBy('room_id');
         $utilisasiRuangan = $this->hitungUtilisasiDariKoleksi(
             $rooms,
             $sessionsByRoom,
@@ -321,6 +344,7 @@ class AnalitikService
                         'status' => 'tanpa_sesi',
                         'count' => 0,
                         'detail' => 'Tidak ada sesi tercatat',
+                        'intervals' => [],
                     ];
                     continue;
                 }
@@ -330,10 +354,16 @@ class AnalitikService
                     StatusRuangan::KOSONG_MESKI_TERJADWAL => 0,
                     StatusRuangan::DIPAKAI_DI_LUAR_JADWAL => 0,
                 ];
+                $intervals = [];
                 foreach ($items as $row) {
                     if (isset($counts[$row->status])) {
                         $counts[$row->status]++;
                     }
+                    $intervals[] = [
+                        'mulai' => substr((string) $row->waktu_mulai, 0, 5),
+                        'selesai' => substr((string) $row->waktu_selesai, 0, 5),
+                        'status' => (string) $row->status,
+                    ];
                 }
 
                 if ($counts[StatusRuangan::DIPAKAI_DI_LUAR_JADWAL] > 0) {
@@ -355,6 +385,7 @@ class AnalitikService
                         $counts[StatusRuangan::KOSONG_MESKI_TERJADWAL],
                         $counts[StatusRuangan::DIPAKAI_DI_LUAR_JADWAL]
                     ),
+                    'intervals' => $intervals,
                 ];
             }
 
@@ -411,17 +442,25 @@ class AnalitikService
     }
 
     /**
-     * Menyiapkan data laporan Excel dan PDF untuk satu periode, opsional dibatasi satu ruang (SS3-07).
+     * Menyiapkan data laporan Excel dan PDF untuk satu periode, opsional dibatasi satu atau beberapa ruang (SS3-07).
      * Memakai ulang hitungan dashboard, tanpa matriks jalur waktu, tanpa panggilan ke layanan AI,
      * dan tanpa pencocokan PENRU supaya cepat dan deterministik.
      *
+     * @param  int|array<int, int>|null  $roomFilter
      * @return array<string, mixed>
      */
-    public function siapkanDataLaporan(string $tanggalMulai, string $tanggalSelesai, ?int $roomId = null): array
+    public function siapkanDataLaporan(string $tanggalMulai, string $tanggalSelesai, int|array|null $roomFilter = null): array
     {
+        $roomIds = null;
+        if (is_int($roomFilter)) {
+            $roomIds = [$roomFilter];
+        } elseif (is_array($roomFilter) && count($roomFilter) > 0) {
+            $roomIds = array_values(array_unique(array_map('intval', $roomFilter)));
+        }
+
         $ambang = $this->ambilSemuaAmbangAktif();
         $rooms = Room::query()
-            ->when($roomId !== null, fn ($kueri) => $kueri->where('id', $roomId))
+            ->when($roomIds !== null, fn ($kueri) => $kueri->whereIn('id', $roomIds))
             ->orderBy('id')
             ->get(['id', 'nama_ruangan', 'lokasi', 'kapasitas', 'status']);
         $namaRuang = $rooms->pluck('nama_ruangan', 'id');
@@ -441,7 +480,7 @@ class AnalitikService
                 'penjelasan'
             )
             ->whereBetween('tanggal', [$tanggalMulai, $tanggalSelesai])
-            ->when($roomId !== null, fn ($kueri) => $kueri->where('room_id', $roomId))
+            ->when($roomIds !== null, fn ($kueri) => $kueri->whereIn('room_id', $roomIds))
             ->orderBy('tanggal')
             ->orderBy('waktu_mulai')
             ->orderBy('room_id')
@@ -454,6 +493,25 @@ class AnalitikService
             (float) $ambang['utilization_low_max'],
             (float) $ambang['utilization_medium_max']
         );
+
+        $rekapSesuaiJadwal = $rooms->map(function (Room $room) use ($hasilPeriode): array {
+            $sesiRuang = $hasilPeriode->where('room_id', $room->id)->whereNotNull('schedule_id');
+            $totalTerjadwal = $sesiRuang->count();
+            $sesiSesuai = $sesiRuang->where('status', StatusRuangan::SESUAI_JADWAL);
+            $jumlahSesuai = $sesiSesuai->count();
+            $menitTerpakaiSesuai = (int) $sesiSesuai->sum('menit_terpakai');
+            $persenSesuai = $totalTerjadwal > 0 ? round(($jumlahSesuai * 100) / $totalTerjadwal, 1) : null;
+
+            return [
+                'room_id' => $room->id,
+                'nama_ruangan' => $room->nama_ruangan,
+                'jumlah_sesuai_jadwal' => $jumlahSesuai,
+                'total_sesi_terjadwal' => $totalTerjadwal,
+                'persen_sesuai_jadwal' => $persenSesuai,
+                'menit_terpakai' => $menitTerpakaiSesuai,
+                'jam_terpakai' => round($menitTerpakaiSesuai / 60, 1),
+            ];
+        })->values()->all();
 
         $petaBaris = fn (object $row): array => [
             'ruang' => (string) $namaRuang->get($row->room_id, "Ruang #{$row->room_id}"),
@@ -470,6 +528,7 @@ class AnalitikService
             'ambang' => $ambang,
             'ringkasan' => $ringkasan,
             'utilisasiRuangan' => $utilisasiRuangan->values()->all(),
+            'rekapSesuaiJadwal' => $rekapSesuaiJadwal,
             'sesiKosong' => $hasilPeriode->where('status', StatusRuangan::KOSONG_MESKI_TERJADWAL)->map($petaBaris)->values()->all(),
             'episodeLuarJadwal' => $hasilPeriode->where('status', StatusRuangan::DIPAKAI_DI_LUAR_JADWAL)->map($petaBaris)->values()->all(),
             'terakhirKomputasi' => $this->tanggalKomputasiTerakhir(),

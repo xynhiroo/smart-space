@@ -74,11 +74,100 @@ class LaporanExcelTest extends TestCase
         $this->actingAs($this->admin, 'admin')
             ->get(route('admin.reports.index'))
             ->assertOk()
-            ->assertSee('Unduh Laporan Analitik')
+            ->assertSee('Laporan pemanfaatan ruang')
+            ->assertSee('Atur laporan')
+            ->assertSee('Pratinjau laporan')
             ->assertSee('Data simulasi')
+            ->assertSee('Hari ini')
+            ->assertSee('Minggu ini')
+            ->assertSee('Semester')
+            ->assertSee('Kustom')
+            ->assertSee('Bulan sebelumnya')
+            ->assertSee('Bulan berikutnya')
+            ->assertSee('Terapkan periode')
+            ->assertSee('Semua 2 ruangan')
+            ->assertSee('Ringkasan utilisasi')
+            ->assertSee('Status per ruang')
+            ->assertSee('Pemakaian di luar jadwal')
+            ->assertSee('Insight')
+            ->assertSee('Unduh PDF')
+            ->assertSee('Unduh Excel')
             ->assertSee('GU 702')
             ->assertSee('Lab Jaringan')
-            ->assertSee('Rentang maksimal satu semester');
+            ->assertSee('Rentang maksimal satu semester')
+            ->assertSee('Rentang aktif:')
+            ->assertSee('x-show="periode === \'kustom\'"', false)
+            ->assertSee('x-cloak', false)
+            ->assertSee('placeholder="HH/BB/TTTT"', false)
+            ->assertSee('type="hidden" name="tanggal_mulai"', false)
+            ->assertSee('type="hidden" name="tanggal_selesai"', false)
+            ->assertDontSee('type="date"', false);
+
+        $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.reports.index', [
+                'periode' => 'kustom',
+                'tanggal_mulai' => '2026-10-05',
+                'tanggal_selesai' => '2026-10-09',
+            ]))
+            ->assertOk()
+            ->assertSee('\u0022initialPeriode\u0022:\u0022kustom\u0022', false)
+            ->assertSee('\u0022initialStart\u0022:\u00222026-10-05\u0022', false)
+            ->assertSee('\u0022initialEnd\u0022:\u00222026-10-09\u0022', false)
+            ->assertDontSee('type="date"', false);
+    }
+
+    public function test_pratinjau_dan_ekspor_menghormati_filter_isi_dan_multi_ruangan(): void
+    {
+        Http::fake();
+
+        $preview = $this->actingAs($this->admin, 'admin')
+            ->get(route('admin.reports.preview', [
+                'periode' => 'kustom',
+                'tanggal_mulai' => '2026-10-05',
+                'tanggal_selesai' => '2026-10-09',
+                'room_ids' => [$this->roomA->id, $this->roomB->id],
+                'isi_submitted' => '1',
+                'isi' => ['ringkasan_utilisasi', 'status_per_ruang'],
+            ]));
+
+        $preview->assertOk()
+            ->assertSee('Ringkasan utilisasi')
+            ->assertSee('Status per ruang')
+            ->assertSee('GU 702')
+            ->assertSee('Lab Jaringan')
+            ->assertDontSee('Pemakaian di luar jadwal');
+
+        Http::assertNothingSent();
+
+        $excel = $this->actingAs($this->admin, 'admin')->get($this->urlUnduh([
+            'room_ids' => [$this->roomA->id, $this->roomB->id],
+            'isi_submitted' => '1',
+            'isi' => ['ringkasan_utilisasi', 'pemakaian_luar_jadwal'],
+        ]));
+
+        $excel->assertOk();
+        $buku = $this->bacaXlsx($excel);
+        $this->assertSame(['Ringkasan', 'Luar Jadwal'], array_keys($buku));
+        $this->assertStringNotContainsString('Kesimpulan analisis', $this->teks($buku['Ringkasan']));
+    }
+
+    public function test_validasi_isi_laporan_kosong_ditolak(): void
+    {
+        $this->actingAs($this->admin, 'admin')
+            ->getJson($this->urlUnduh(['isi_submitted' => '1']))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('isi');
+
+        $this->actingAs($this->admin, 'admin')
+            ->getJson(route('admin.reports.preview', [
+                'periode' => 'kustom',
+                'tanggal_mulai' => '2026-10-09',
+                'tanggal_selesai' => '2026-10-05',
+                'isi_submitted' => '1',
+                'isi' => ['ringkasan_utilisasi'],
+            ]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('tanggal_selesai');
     }
 
     public function test_unduh_seluruh_ruang_menghasilkan_empat_sheet_dengan_isi_benar(): void
@@ -139,11 +228,57 @@ class LaporanExcelTest extends TestCase
         Http::assertNothingSent();
         $buku = $this->bacaXlsx($respons);
 
-        $this->assertCount(2, $buku['Utilisasi']);
+        $this->assertCount(3, $buku['Utilisasi']);
         $this->assertStringContainsString('Lab Jaringan', $this->teks($buku['Utilisasi']));
+        $this->assertStringContainsString('TOTAL', $this->teks($buku['Utilisasi']));
         $this->assertStringNotContainsString('GU 702', $this->teks($buku['Utilisasi']));
         $this->assertStringContainsString('Ringkasan otomatis hanya tersedia untuk laporan seluruh ruang.', $this->teks($buku['Ringkasan']));
         $this->assertStringContainsString('ruang-'.$this->roomB->id.'.xlsx', (string) $respons->headers->get('Content-Disposition'));
+    }
+
+    public function test_excel_memiliki_lebar_kolom_eksplisit_formula_autofilter_dan_print_titles(): void
+    {
+        Http::fake([self::POLA_INSIGHT => Http::response([
+            'ringkasan_utama' => 'Utilisasi gabungan 84.3% dengan 43.3 jam terpakai.',
+            'catatan_keterbatasan' => 'Data simulasi – bukan aktual.',
+        ], 200)]);
+
+        $respons = $this->actingAs($this->admin, 'admin')->get($this->urlUnduh());
+        $respons->assertOk();
+
+        $asli = $respons->baseResponse->getFile()->getPathname();
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($asli) === true);
+
+        $sheet1 = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+        $sheet2 = (string) $zip->getFromName('xl/worksheets/sheet2.xml');
+        $sheet3 = (string) $zip->getFromName('xl/worksheets/sheet3.xml');
+        $sheet4 = (string) $zip->getFromName('xl/worksheets/sheet4.xml');
+        $workbook = (string) $zip->getFromName('xl/workbook.xml');
+        $zip->close();
+
+        // Merge & formula & print setup
+        $this->assertStringContainsString('<mergeCells', $sheet1);
+        $this->assertStringContainsString('orientation="landscape"', $sheet1);
+        $this->assertStringContainsString('<autoFilter ref="A1:I3"/>', $sheet2);
+        $this->assertStringContainsString('<autoFilter ref="A3:H4"/>', $sheet3);
+        $this->assertStringContainsString('<autoFilter ref="A3:G4"/>', $sheet4);
+        $this->assertStringContainsString('<f>SUM(B2:B3)</f>', $sheet2);
+        $this->assertStringContainsString('_xlnm.Print_Titles', $workbook);
+
+        // Tidak ada kolom yang memakai lebar default 13 atau kurang
+        foreach ([$sheet1, $sheet2, $sheet3, $sheet4] as $xml) {
+            preg_match_all('/<col[^>]*width="([0-9.]+)"/', $xml, $cocok);
+            $this->assertNotEmpty($cocok[1]);
+            foreach ($cocok[1] as $lebar) {
+                $this->assertGreaterThan(13, (float) $lebar);
+            }
+        }
+
+        // Format angka & tanda hubung di Kesimpulan Analisis
+        $this->assertStringContainsString('84,3%', $sheet1);
+        $this->assertStringContainsString('43,3 jam', $sheet1);
+        $this->assertStringNotContainsString('–', $sheet1);
     }
 
     public function test_laporan_tetap_jadi_saat_layanan_ai_mati(): void

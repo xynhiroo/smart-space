@@ -57,14 +57,18 @@ class DashboardController extends Controller
         $data = $this->analitikService->siapkanDataDashboard($tanggalMulai, $tanggalSelesai);
         $ringkasan = $data['ringkasan'];
 
-        $persenSesuaiJadwal = $ringkasan['total_sesi'] > 0
-            ? round(($ringkasan[StatusRuangan::SESUAI_JADWAL] * 100) / $ringkasan['total_sesi'], 1)
-            : 0.0;
-        $persenKosongTerjadwal = $ringkasan['total_sesi'] > 0
-            ? round(($ringkasan[StatusRuangan::KOSONG_MESKI_TERJADWAL] * 100) / $ringkasan['total_sesi'], 1)
-            : 0.0;
+        $totalSesiTerjadwal = (int) ($ringkasan['total_sesi_terjadwal'] ?? 0);
+
+        $persenSesuaiJadwal = $totalSesiTerjadwal > 0
+            ? round(($ringkasan[StatusRuangan::SESUAI_JADWAL] * 100) / $totalSesiTerjadwal, 1)
+            : null;
+        $persenKosongTerjadwal = $totalSesiTerjadwal > 0
+            ? round(($ringkasan[StatusRuangan::KOSONG_MESKI_TERJADWAL] * 100) / $totalSesiTerjadwal, 1)
+            : null;
 
         $sorotRuang = $request->query('sorot_ruang');
+        $sorotMulai = $request->query('sorot_mulai');
+        $sorotSelesai = $request->query('sorot_selesai');
 
         $viewData = [
             'periodeAktif' => $periodeParam,
@@ -84,6 +88,8 @@ class DashboardController extends Controller
             'terakhirDiperbarui' => $data['terakhirKomputasi'],
             'sorotRuang' => $sorotRuang !== null && is_numeric($sorotRuang) ? (int) $sorotRuang : null,
             'tanggalMatriks' => $request->query('tanggal_matriks'),
+            'sorotMulai' => is_string($sorotMulai) && preg_match('/^\d{2}:\d{2}$/', $sorotMulai) ? $sorotMulai : null,
+            'sorotSelesai' => is_string($sorotSelesai) && preg_match('/^\d{2}:\d{2}$/', $sorotSelesai) ? $sorotSelesai : null,
             'hasData' => $ringkasan['total_sesi'] > 0,
         ];
 

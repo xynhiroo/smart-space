@@ -31,6 +31,16 @@ class Room extends Model
     ];
 
     /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'kapasitas' => 'integer',
+        ];
+    }
+
+    /**
      * Get all schedules associated with the room.
      */
     public function schedules(): HasMany

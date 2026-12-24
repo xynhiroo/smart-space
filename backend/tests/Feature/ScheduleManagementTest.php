@@ -221,8 +221,8 @@ class ScheduleManagementTest extends TestCase
         $admin = $this->admin();
 
         $kasus = [
-            ['07:00', '08:01'],
-            ['09:59', '11:00'],
+            ['07:00', '08:10'],
+            ['09:50', '11:00'],
             ['09:00', '09:30'],
             ['07:00', '12:00'],
             ['08:00', '10:00'],
@@ -260,7 +260,7 @@ class ScheduleManagementTest extends TestCase
             ->assertRedirect(route('admin.schedules.index'));
 
         $this->post(route('admin.schedules.store'), $this->payload($room, [
-            'jam_mulai' => '06:00',
+            'jam_mulai' => '07:00',
             'jam_selesai' => '08:00',
             'mata_kuliah' => 'Mata Kuliah Uji 3',
         ]))->assertRedirect(route('admin.schedules.index'));
@@ -418,8 +418,133 @@ class ScheduleManagementTest extends TestCase
             ]))
             ->assertOk()
             ->assertSee('Basis Data Lanjut')
-            ->assertSee("Detail Jadwal: {$jadwalA->mata_kuliah}")
+            ->assertSee('id="schedule-detail-modal"', false)
+            ->assertSee('id="schedules-data-json"', false)
+            ->assertSee('aria-label="Lihat detail jadwal '.$jadwalA->mata_kuliah.'"', false)
+            ->assertSee('aria-label="Ubah jadwal '.$jadwalA->mata_kuliah.'"', false)
+            ->assertSee('aria-label="Hapus jadwal '.$jadwalA->mata_kuliah.'"', false)
             ->assertDontSee('Jaringan Komputer');
+    }
+
+    public function test_action_buttons_and_custom_numeric_pagination_are_rendered(): void
+    {
+        $room = $this->room(['nama_ruangan' => 'GU 702']);
+        for ($index = 1; $index <= 17; $index++) {
+            $mulaiMenit = 7 * 60 + (($index - 1) * 20);
+            $this->schedule($room, [
+                'hari' => 'Senin',
+                'jam_mulai' => sprintf('%02d:%02d:00', intdiv($mulaiMenit, 60), $mulaiMenit % 60),
+                'jam_selesai' => sprintf('%02d:%02d:00', intdiv($mulaiMenit + 10, 60), ($mulaiMenit + 10) % 60),
+                'mata_kuliah' => sprintf('Kuliah Paging %02d', $index),
+            ]);
+        }
+
+        $response = $this->actingAs($this->admin(), 'admin')
+            ->get(route('admin.schedules.index'))
+            ->assertOk()
+            ->assertSee('aria-label="Halaman sebelumnya"', false)
+            ->assertSee('aria-label="Halaman berikutnya"', false)
+            ->assertSee('aria-current="page"', false)
+            ->assertSee('aria-label="Halaman 2"', false)
+            ->assertSee('Menampilkan')
+            ->assertSee('jadwal')
+            ->assertDontSee('>Previous<', false)
+            ->assertDontSee('>Next<', false)
+            ->assertDontSee('>Sebelumnya<', false)
+            ->assertDontSee('>Berikutnya<', false);
+
+        $response->assertSee('id="schedule-form-modal"', false);
+    }
+
+    public function test_modal_validation_rejects_non_ten_minute_and_out_of_range_times(): void
+    {
+        $room = $this->room();
+        $admin = $this->admin();
+
+        $this->actingAs($admin, 'admin')
+            ->from(route('admin.schedules.index'))
+            ->post(route('admin.schedules.store'), $this->payload($room, [
+                '_modal_mode' => 'create',
+                '_modal_action' => route('admin.schedules.store'),
+                'jam_mulai' => '08:05',
+                'jam_selesai' => '09:00',
+            ]))
+            ->assertRedirect(route('admin.schedules.index'))
+            ->assertSessionHasErrors([
+                'jam_mulai' => 'Jam mulai dan jam selesai harus kelipatan 10 menit.',
+            ]);
+
+        $this->actingAs($admin, 'admin')
+            ->from(route('admin.schedules.index'))
+            ->post(route('admin.schedules.store'), $this->payload($room, [
+                '_modal_mode' => 'create',
+                '_modal_action' => route('admin.schedules.store'),
+                'jam_mulai' => '06:00',
+                'jam_selesai' => '08:00',
+            ]))
+            ->assertRedirect(route('admin.schedules.index'))
+            ->assertSessionHasErrors([
+                'jam_mulai' => 'Jam jadwal harus berada dalam rentang operasional 07:00–23:00 WIB.',
+            ]);
+
+        $this->actingAs($admin, 'admin')
+            ->withSession([
+                '_old_input' => [
+                    '_modal_mode' => 'create',
+                    '_modal_action' => route('admin.schedules.store'),
+                    'mata_kuliah' => 'Matkul Salah Jam',
+                ],
+            ])
+            ->get(route('admin.schedules.index'))
+            ->assertOk()
+            ->assertSee('id="schedule-form-modal"', false)
+            ->assertSee('Matkul Salah Jam');
+    }
+
+    public function test_calendar_mode_auto_selects_first_room_shows_all_blocks_and_no_fake_import_button(): void
+    {
+        $roomA = $this->room(['nama_ruangan' => 'GU 101']);
+        $roomB = $this->room(['nama_ruangan' => 'TA 202']);
+
+        // Buat 18 jadwal pada ruangan pertama agar terbukti tidak terpotong pagination 15 baris
+        for ($index = 1; $index <= 18; $index++) {
+            $mulaiMenit = 7 * 60 + (($index - 1) * 30);
+            $this->schedule($roomA, [
+                'hari' => 'Senin',
+                'jam_mulai' => sprintf('%02d:%02d:00', intdiv($mulaiMenit, 60), $mulaiMenit % 60),
+                'jam_selesai' => sprintf('%02d:%02d:00', intdiv($mulaiMenit + 20, 60), ($mulaiMenit + 20) % 60),
+                'mata_kuliah' => sprintf('Blok Kalender %02d', $index),
+                'sumber' => $index === 1 ? Schedule::SUMBER_OVERRIDE : Schedule::SUMBER_SEED,
+            ]);
+        }
+
+        $this->schedule($roomB, [
+            'hari' => 'Selasa',
+            'mata_kuliah' => 'Jadwal Ruangan Lain',
+        ]);
+
+        $this->actingAs($this->admin(), 'admin')
+            ->get(route('admin.schedules.index', ['view' => 'kalender']))
+            ->assertOk()
+            ->assertSee('GU 101')
+            ->assertSee('Blok Kalender 01')
+            ->assertSee('Blok Kalender 18')
+            ->assertDontSee('Jadwal Ruangan Lain')
+            ->assertSee('17.00–17.10 WIB')
+            ->assertSee('Impor XLSX')
+            ->assertDontSee('Impor dari Learning');
+
+        // Filter hari & pencarian di mode kalender
+        $this->withHeader('X-Requested-With', 'XMLHttpRequest')
+            ->get(route('admin.schedules.index', [
+                'view' => 'kalender',
+                'room_id' => $roomA->id,
+                'hari' => 'Senin',
+                'cari' => 'Blok Kalender 18',
+            ]))
+            ->assertOk()
+            ->assertSee('Blok Kalender 18')
+            ->assertDontSee('Blok Kalender 01');
     }
 
     public function test_index_shows_the_rerun_classification_note(): void

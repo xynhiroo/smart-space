@@ -85,6 +85,12 @@ class LaporanPdfTest extends TestCase
             'GU 702', 'Lab Jaringan', 'Ringkasan otomatis uji.', 'Sesi kosong uji.',
             'Pemakaian luar jadwal uji.', 'Sesuai jadwal', 'Kosong meski terjadwal', 'Dipakai di luar jadwal',
             'Tinggi', 'Rendah',
+            '1. Sesi Sesuai Jadwal (R01)',
+            '2. Sesi Kosong Meski Terjadwal (R02)',
+            '3. Pemakaian di Luar Jadwal (R03)',
+            'Terpakai / Terjadwal (menit)',
+            'page-break',
+            'TOTAL',
         ] as $teks) {
             $this->assertStringContainsString($teks, $html);
         }
@@ -117,6 +123,26 @@ class LaporanPdfTest extends TestCase
 
         $respons->assertOk();
         $this->assertStringStartsWith('%PDF-', (string) $respons->getContent());
+    }
+
+    public function test_pdf_menghormati_pilihan_isi_laporan(): void
+    {
+        Http::fake();
+
+        $laporan = app(LaporanService::class)->susun(
+            'kustom',
+            '2026-10-05',
+            '2026-10-09',
+            [$this->roomB->id],
+            ['ringkasan_utilisasi', 'pemakaian_luar_jadwal']
+        );
+        $html = view('admin.reports.pdf', ['laporan' => $laporan])->render();
+
+        Http::assertNothingSent();
+        $this->assertStringContainsString('Ringkasan Status', $html);
+        $this->assertStringContainsString('Pemakaian di Luar Jadwal', $html);
+        $this->assertStringNotContainsString('Utilisasi per Ruang', $html);
+        $this->assertStringNotContainsString('Kesimpulan Analisis', $html);
     }
 
     public function test_pdf_periode_tanpa_data_ditolak_dan_tamu_serta_mahasiswa_ditolak(): void

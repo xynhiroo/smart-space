@@ -70,6 +70,8 @@ class AdminThresholdTest extends TestCase
         $response->assertSee('Pengaturan Ambang Batas')
             ->assertSee('Ambang Klasifikasi Status Sesi (Menit)')
             ->assertSee('Batas Kategori Utilisasi Ruangan (%)')
+            ->assertSee('bg-[#F5F0E9] px-4 py-3', false)
+            ->assertSee('bg-[#112250] font-display text-sm font-semibold text-white', false)
             ->assertSee('asumsi tim, menunggu validasi manpro')
             ->assertSee('Kembalikan Nilai Acuan Awal')
             ->assertSee('Simpan Perubahan')

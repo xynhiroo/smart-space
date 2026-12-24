@@ -26,6 +26,7 @@ Route::prefix('admin')->group(function (): void {
 
         Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('admin.logout');
 
+        Route::get('/rooms/{room}/detail', [RoomController::class, 'detail'])->name('admin.rooms.detail');
         Route::resource('rooms', RoomController::class)
             ->except('show')
             ->names('admin.rooms');
@@ -43,6 +44,7 @@ Route::prefix('admin')->group(function (): void {
         Route::put('/thresholds', [ThresholdController::class, 'update'])->name('admin.thresholds.update');
 
         Route::get('/reports', [ReportController::class, 'index'])->name('admin.reports.index');
+        Route::get('/reports/pratinjau', [ReportController::class, 'pratinjau'])->name('admin.reports.preview');
         Route::get('/reports/unduh', [ReportController::class, 'unduh'])->name('admin.reports.download');
 
         Route::get('/accounts', [AccountController::class, 'index'])->name('admin.accounts.index');

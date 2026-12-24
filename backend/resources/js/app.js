@@ -1769,4 +1769,196 @@ Alpine.data('reportPage', (config = {}) => {
     };
 });
 
+// Registrasi komponen Alpine untuk halaman Status Ruangan Mahasiswa (/ruangan)
+Alpine.data('statusRuang', (config = {}) => ({
+    urlDaftar: config.urlDaftar || '/ruangan/daftar',
+    urlHalaman: config.urlHalaman || '/ruangan',
+    cari: config.cari || '',
+    lokasi: config.lokasi || '',
+    status: config.status || '',
+    metaSlot: config.slot || '',
+    ringkasan: {
+        total: Number(config.ringkasan?.total ?? 0),
+        kosong: Number(config.ringkasan?.kosong ?? 0),
+        terisi: Number(config.ringkasan?.terisi ?? 0),
+        tidak_ada_data: Number(config.ringkasan?.tidak_ada_data ?? 0),
+    },
+    viewMode: 'kartu',
+    memuat: false,
+    galat: false,
+    abortCtrl: null,
+    refreshTimer: null,
+    popStateHandler: null,
+
+    init() {
+        try {
+            const savedMode = window.localStorage.getItem('smartspace.mahasiswa.viewMode');
+            if (savedMode === 'kartu' || savedMode === 'daftar') {
+                this.viewMode = savedMode;
+            }
+        } catch (_err) {
+            // abaikan jika localStorage diblokir
+        }
+
+        this.popStateHandler = () => {
+            const params = new URLSearchParams(window.location.search);
+            this.cari = params.get('cari') || '';
+            this.lokasi = params.get('lokasi') || '';
+            this.status = params.get('status') || '';
+            this.muat(true, false);
+        };
+        window.addEventListener('popstate', this.popStateHandler);
+
+        this.refreshTimer = window.setInterval(() => {
+            if (!document.hidden) {
+                this.muat(false, false);
+            }
+        }, 30000);
+    },
+
+    destroy() {
+        if (this.refreshTimer) {
+            window.clearInterval(this.refreshTimer);
+            this.refreshTimer = null;
+        }
+        if (this.popStateHandler) {
+            window.removeEventListener('popstate', this.popStateHandler);
+            this.popStateHandler = null;
+        }
+        if (this.abortCtrl) {
+            this.abortCtrl.abort();
+            this.abortCtrl = null;
+        }
+    },
+
+    setViewMode(mode) {
+        if (mode !== 'kartu' && mode !== 'daftar') return;
+        this.viewMode = mode;
+        try {
+            window.localStorage.setItem('smartspace.mahasiswa.viewMode', mode);
+        } catch (_err) {
+            // abaikan
+        }
+    },
+
+    pilihStatus(nilai) {
+        this.status = nilai;
+        this.muat(true, true);
+    },
+
+    bersihkanCari() {
+        this.cari = '';
+        this.$nextTick(() => document.getElementById('cari')?.focus());
+        this.muat(true, true);
+    },
+
+    aturUlang() {
+        this.cari = '';
+        this.lokasi = '';
+        this.status = '';
+        this.muat(true, true);
+    },
+
+    bukaPanduan() {
+        const dialog = this.$refs.dialogPanduan;
+        if (dialog?.showModal && !dialog.open) {
+            dialog.showModal();
+        }
+    },
+
+    setProgress(aktif) {
+        const bar = document.getElementById('top-nav-progress');
+        if (!bar || window.smartReducedMotion?.()) {
+            if (bar && !aktif) bar.style.opacity = '0';
+            return;
+        }
+        if (aktif) {
+            bar.style.opacity = '1';
+            bar.style.transform = 'scaleX(0.6)';
+        } else {
+            bar.style.transform = 'scaleX(1)';
+            window.setTimeout(() => {
+                bar.style.opacity = '0';
+                window.setTimeout(() => {
+                    bar.style.transform = 'scaleX(0)';
+                }, 180);
+            }, 140);
+        }
+    },
+
+    syncMetaDariFragment() {
+        const root = this.$refs.isi?.firstElementChild;
+        if (!root) return;
+        if (root.dataset.slot) {
+            this.metaSlot = `${root.dataset.slot} WIB`;
+        }
+        this.ringkasan = {
+            total: Number(root.dataset.total ?? this.ringkasan.total),
+            kosong: Number(root.dataset.kosong ?? this.ringkasan.kosong),
+            terisi: Number(root.dataset.terisi ?? this.ringkasan.terisi),
+            tidak_ada_data: Number(root.dataset.tidakAdaData ?? this.ringkasan.tidak_ada_data),
+        };
+    },
+
+    async muat(tampilkanMemuat = true, pushHistory = false) {
+        if (this.abortCtrl) {
+            this.abortCtrl.abort();
+        }
+        const controller = new AbortController();
+        this.abortCtrl = controller;
+
+        const params = new URLSearchParams();
+        if (this.cari.trim() !== '') params.set('cari', this.cari.trim());
+        if (this.lokasi !== '') params.set('lokasi', this.lokasi);
+        if (this.status !== '') params.set('status', this.status);
+        const kueri = params.toString() ? '?' + params.toString() : '';
+
+        this.memuat = tampilkanMemuat;
+        if (tampilkanMemuat) {
+            this.setProgress(true);
+        }
+
+        try {
+            const respons = await fetch(this.urlDaftar + kueri, {
+                signal: controller.signal,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    Accept: 'text/html',
+                },
+                credentials: 'same-origin',
+            });
+
+            if (!respons.ok || respons.redirected) {
+                throw new Error('Pembaruan gagal');
+            }
+
+            const html = await respons.text();
+            if (controller.signal.aborted) return;
+
+            this.$refs.isi.innerHTML = html;
+            this.syncMetaDariFragment();
+            this.galat = false;
+
+            const targetUrl = window.location.pathname + kueri;
+            if (pushHistory && window.location.pathname + window.location.search !== targetUrl) {
+                window.history.pushState({}, '', targetUrl);
+            } else if (!pushHistory) {
+                window.history.replaceState({}, '', targetUrl);
+            }
+        } catch (err) {
+            if (err?.name !== 'AbortError') {
+                this.galat = true;
+            }
+        } finally {
+            if (this.abortCtrl === controller) {
+                this.abortCtrl = null;
+                this.memuat = false;
+                if (tampilkanMemuat) {
+                    this.setProgress(false);
+                }
+            }
+        }
+    },
+}));
+
 Alpine.start();

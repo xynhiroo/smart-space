@@ -527,43 +527,247 @@
             </div>
         </section>
 
-        {{-- Baris 3: Full-Width Kartu Insight / Kesimpulan Analisis (latar putih solid) --}}
-        <section aria-labelledby="heading-insight" class="w-full rounded-xl border border-line bg-white p-5 sm:p-6 space-y-3">
-            <div class="flex items-center gap-2.5">
-                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#3C507D]/12 text-[#112250]" aria-hidden="true">
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                </span>
-                <h2 id="heading-insight" class="font-display text-lg font-semibold text-ink">
-                    Insight &middot; Kesimpulan Analisis
-                </h2>
-            </div>
+        {{-- Baris 3: Grid 2 Kolom Berdampingan (Insight Kiri 5 col, Grafik Peringkat Utilisasi Kanan 7 col) --}}
+        @php
+            $sortedChartRooms = collect($utilisasiRuangan)
+                ->map(function (array $ruang): array {
+                    $menitTerjadwal = (int) ($ruang['menit_terjadwal'] ?? 0);
+                    $menitTerpakai = (int) ($ruang['menit_terpakai'] ?? 0);
+                    $hasSchedule = $menitTerjadwal > 0 && $ruang['utilisasi_pct'] !== null;
+                    $utilisasiPct = $hasSchedule ? round((float) $ruang['utilisasi_pct'], 1) : null;
 
-            <div class="space-y-2 text-sm leading-relaxed">
-                <p class="text-ink tabular-nums">
-                    {{ $insight['ringkasan_utama'] }}
-                </p>
-                @if ($insight['sorotan_utilisasi'])
-                    <p class="text-muted tabular-nums">
-                        {{ $insight['sorotan_utilisasi'] }}
-                    </p>
-                @endif
-                @if (! empty($insight['pola_sesi_kosong']))
-                    <p class="text-ink/90 tabular-nums">
-                        {{ $insight['pola_sesi_kosong'] }}
-                    </p>
-                @endif
-                @if (! empty($insight['episode_luar_jadwal']))
-                    <p class="text-ink/90 tabular-nums">
-                        {{ $insight['episode_luar_jadwal'] }}
-                    </p>
-                @endif
-            </div>
+                    return [
+                        'room_id' => (int) $ruang['room_id'],
+                        'nama_ruangan' => (string) $ruang['nama_ruangan'],
+                        'menit_terjadwal' => $menitTerjadwal,
+                        'menit_terpakai' => $menitTerpakai,
+                        'jam_terjadwal' => round($menitTerjadwal / 60, 1),
+                        'jam_terpakai' => round($menitTerpakai / 60, 1),
+                        'utilisasi_pct' => $utilisasiPct,
+                        'raw_pct' => $hasSchedule ? (float) $ruang['utilisasi_pct'] : null,
+                        'kategori' => $hasSchedule ? ($ruang['kategori'] ?? null) : null,
+                        'terjadwal' => $hasSchedule,
+                    ];
+                })
+                ->sort(function (array $a, array $b): int {
+                    if ($a['terjadwal'] !== $b['terjadwal']) {
+                        return $a['terjadwal'] ? -1 : 1;
+                    }
+                    if ($a['terjadwal'] && $b['terjadwal']) {
+                        $cmp = ($b['raw_pct'] ?? 0) <=> ($a['raw_pct'] ?? 0);
+                        if ($cmp !== 0) {
+                            return $cmp;
+                        }
+                    }
 
-            <div class="rounded-[8px] border border-[#E0C58F]/60 border-l-4 border-l-[#E0C58F] bg-paper px-4 py-2.5 text-xs leading-relaxed text-[#112250]">
-                <strong class="font-semibold">Catatan:</strong> {{ $insight['catatan_keterbatasan'] }}
-            </div>
-        </section>
+                    return strcmp($a['nama_ruangan'], $b['nama_ruangan']);
+                })
+                ->values();
+
+            $scheduledRooms = $sortedChartRooms->where('terjadwal', true)->values();
+            $highestRoom = $scheduledRooms->isNotEmpty() ? $scheduledRooms->first() : null;
+            $lowestRoom = $scheduledRooms->isNotEmpty() ? $scheduledRooms->last() : null;
+            $allScheduledIdentical = $scheduledRooms->count() <= 1
+                || (
+                    $highestRoom !== null
+                    && $lowestRoom !== null
+                    && round((float) $highestRoom['utilisasi_pct'], 1) === round((float) $lowestRoom['utilisasi_pct'], 1)
+                );
+
+            $maxPct = $highestRoom ? (float) $highestRoom['utilisasi_pct'] : null;
+            $minPct = $lowestRoom ? (float) $lowestRoom['utilisasi_pct'] : null;
+
+            $chartItems = $sortedChartRooms->map(function (array $item, int $index) use ($allScheduledIdentical, $maxPct, $minPct): array {
+                $statusEkstrem = null;
+                if (! $item['terjadwal']) {
+                    $posisiLabel = 'Tidak ada jadwal';
+                    $warna = '#D9CBC2';
+                } elseif ($allScheduledIdentical) {
+                    $posisiLabel = 'Peringkat ' . ($index + 1);
+                    $warna = '#3C507D';
+                } elseif ($maxPct !== null && (float) $item['utilisasi_pct'] === $maxPct) {
+                    $statusEkstrem = 'tertinggi';
+                    $posisiLabel = 'Tertinggi';
+                    $warna = '#112250';
+                } elseif ($minPct !== null && (float) $item['utilisasi_pct'] === $minPct) {
+                    $statusEkstrem = 'terendah';
+                    $posisiLabel = 'Terendah';
+                    $warna = '#B45309';
+                } else {
+                    $posisiLabel = 'Peringkat ' . ($index + 1);
+                    $warna = 'rgba(60, 80, 125, 0.72)';
+                }
+
+                $kategoriLabel = match ($item['kategori']) {
+                    'tinggi' => 'Tinggi',
+                    'sedang' => 'Sedang',
+                    'rendah' => 'Rendah',
+                    default => null,
+                };
+
+                return [
+                    'room_id' => $item['room_id'],
+                    'nama_ruangan' => $item['nama_ruangan'],
+                    'utilisasi_pct' => $item['utilisasi_pct'],
+                    'jam_terpakai' => $item['jam_terpakai'],
+                    'jam_terjadwal' => $item['jam_terjadwal'],
+                    'menit_terjadwal' => $item['menit_terjadwal'],
+                    'menit_terpakai' => $item['menit_terpakai'],
+                    'kategori' => $item['kategori'],
+                    'kategori_label' => $kategoriLabel,
+                    'terjadwal' => $item['terjadwal'],
+                    'posisi_label' => $posisiLabel,
+                    'status_ekstrem' => $statusEkstrem,
+                    'warna' => $warna,
+                ];
+            })->all();
+
+            $chartPayload = [
+                'items' => $chartItems,
+                'ambang' => [
+                    'low_min' => (int) $ambang['utilization_low_min'],
+                    'low_max' => (int) $ambang['utilization_low_max'],
+                    'medium_min' => (int) $ambang['utilization_medium_min'],
+                    'medium_max' => (int) $ambang['utilization_medium_max'],
+                    'high_min' => (int) $ambang['utilization_high_min'],
+                    'high_max' => (int) $ambang['utilization_high_max'],
+                ],
+                'periode_label' => $labelPeriode,
+                'tertinggi' => $highestRoom ? [
+                    'nama_ruangan' => $highestRoom['nama_ruangan'],
+                    'utilisasi_pct' => $highestRoom['utilisasi_pct'],
+                ] : null,
+                'terendah' => $lowestRoom ? [
+                    'nama_ruangan' => $lowestRoom['nama_ruangan'],
+                    'utilisasi_pct' => $lowestRoom['utilisasi_pct'],
+                ] : null,
+                'semua_identik' => $allScheduledIdentical,
+            ];
+
+            $chartAriaLabel = 'Grafik batang horizontal peringkat utilisasi ruangan pada periode ' . $labelPeriode . '.';
+            if ($highestRoom && $lowestRoom && ! $allScheduledIdentical) {
+                $chartAriaLabel = sprintf(
+                    'Grafik batang horizontal peringkat utilisasi ruangan periode %s. Tertinggi %s sebesar %s%%, terendah %s sebesar %s%%.',
+                    $labelPeriode,
+                    $highestRoom['nama_ruangan'],
+                    number_format((float) $highestRoom['utilisasi_pct'], 1, ',', '.'),
+                    $lowestRoom['nama_ruangan'],
+                    number_format((float) $lowestRoom['utilisasi_pct'], 1, ',', '.')
+                );
+            } elseif ($highestRoom) {
+                $chartAriaLabel = sprintf(
+                    'Grafik batang horizontal peringkat utilisasi ruangan periode %s. Utilisasi ruangan terjadwal berada pada %s%%.',
+                    $labelPeriode,
+                    number_format((float) $highestRoom['utilisasi_pct'], 1, ',', '.')
+                );
+            }
+            $chartHeightPx = max(260, count($chartItems) * 34 + 52);
+        @endphp
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            {{-- Kolom Kiri: Kartu Insight / Kesimpulan Analisis --}}
+            <section aria-labelledby="heading-insight" class="min-w-0 lg:col-span-5 h-full flex flex-col rounded-xl border border-line bg-white p-5 sm:p-6 space-y-3">
+                <div class="flex items-center gap-2.5">
+                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#3C507D]/12 text-[#112250]" aria-hidden="true">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </span>
+                    <h2 id="heading-insight" class="font-display text-lg font-semibold text-ink">
+                        Insight &middot; Kesimpulan Analisis
+                    </h2>
+                </div>
+
+                <div class="space-y-2 text-sm leading-relaxed">
+                    <p class="text-ink tabular-nums">
+                        {{ $insight['ringkasan_utama'] }}
+                    </p>
+                    @if ($insight['sorotan_utilisasi'])
+                        <p class="text-muted tabular-nums">
+                            {{ $insight['sorotan_utilisasi'] }}
+                        </p>
+                    @endif
+                    @if (! empty($insight['pola_sesi_kosong']))
+                        <p class="text-ink/90 tabular-nums">
+                            {{ $insight['pola_sesi_kosong'] }}
+                        </p>
+                    @endif
+                    @if (! empty($insight['episode_luar_jadwal']))
+                        <p class="text-ink/90 tabular-nums">
+                            {{ $insight['episode_luar_jadwal'] }}
+                        </p>
+                    @endif
+                </div>
+
+                <div class="mt-auto rounded-[8px] border border-[#E0C58F]/60 border-l-4 border-l-[#E0C58F] bg-paper px-4 py-2.5 text-xs leading-relaxed text-[#112250]">
+                    <strong class="font-semibold">Catatan:</strong> {{ $insight['catatan_keterbatasan'] }}
+                </div>
+            </section>
+
+            {{-- Kolom Kanan: Grafik Horizontal Bar Chart Peringkat Utilisasi Ruangan --}}
+            <section aria-labelledby="heading-grafik-utilisasi" class="min-w-0 lg:col-span-7 h-full flex flex-col rounded-xl border border-line bg-white p-5 sm:p-6 space-y-4">
+                <div class="space-y-2.5">
+                    <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                        <div class="min-w-0">
+                            <h2 id="heading-grafik-utilisasi" class="font-display text-lg font-semibold text-ink">
+                                Peringkat Utilisasi Ruangan
+                            </h2>
+                            <p class="text-xs text-muted">
+                                Periode <span class="font-medium text-ink">{{ $labelPeriode }}</span> &middot; Tertinggi ke terendah (%)
+                            </p>
+                        </div>
+
+                        @if ($highestRoom && $lowestRoom && ! $allScheduledIdentical)
+                            <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold tabular-nums">
+                                <span class="inline-flex items-center gap-1.5 rounded-[4px] border border-[#112250]/25 bg-[#112250]/6 px-2 py-1 text-[#112250]">
+                                    <span class="h-2 w-2 shrink-0 rounded-full bg-[#112250]" aria-hidden="true"></span>
+                                    <span>Tertinggi: {{ $highestRoom['nama_ruangan'] }} ({{ number_format((float) $highestRoom['utilisasi_pct'], 1, ',', '.') }}%)</span>
+                                </span>
+                                <span class="inline-flex items-center gap-1.5 rounded-[4px] border border-[#B45309]/30 bg-[#FEF3C7]/70 px-2 py-1 text-[#92400E]">
+                                    <span class="h-2 w-2 shrink-0 rounded-full bg-[#B45309]" aria-hidden="true"></span>
+                                    <span>Terendah: {{ $lowestRoom['nama_ruangan'] }} ({{ number_format((float) $lowestRoom['utilisasi_pct'], 1, ',', '.') }}%)</span>
+                                </span>
+                            </div>
+                        @elseif ($highestRoom)
+                            <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold tabular-nums">
+                                <span class="inline-flex items-center gap-1.5 rounded-[4px] border border-[#3C507D]/25 bg-[#3C507D]/8 px-2 py-1 text-[#112250]">
+                                    <span class="h-2 w-2 shrink-0 rounded-full bg-[#3C507D]" aria-hidden="true"></span>
+                                    <span>Semua terjadwal: {{ number_format((float) $highestRoom['utilisasi_pct'], 1, ',', '.') }}%</span>
+                                </span>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+
+                @if (empty($chartItems))
+                    <div class="flex-1 flex items-center justify-center rounded-[8px] border border-dashed border-line bg-paper/50 p-6 text-center">
+                        <p class="text-sm text-muted">Belum ada data utilisasi pada periode ini</p>
+                    </div>
+                @else
+                    <div class="relative w-full flex-1" style="min-height: {{ $chartHeightPx }}px;">
+                        <canvas
+                            data-utilization-chart-canvas
+                            role="img"
+                            aria-label="{{ $chartAriaLabel }}"
+                            class="w-full h-full"
+                        ></canvas>
+                    </div>
+
+                    <div class="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-3 text-[11px] text-muted tabular-nums">
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <span>Batas kategori:</span>
+                            <span><strong class="font-semibold text-ink">Rendah</strong> {{ $ambang['utilization_low_min'] }}-{{ $ambang['utilization_low_max'] }}%</span>
+                            <span><strong class="font-semibold text-ink">Sedang</strong> {{ $ambang['utilization_medium_min'] }}-{{ $ambang['utilization_medium_max'] }}%</span>
+                            <span><strong class="font-semibold text-ink">Tinggi</strong> {{ $ambang['utilization_high_min'] }}-{{ $ambang['utilization_high_max'] }}%</span>
+                        </div>
+                        <span class="text-muted">Garis putus-putus menandai ambang kategori aktif</span>
+                    </div>
+                @endif
+
+                <script type="application/json" data-utilization-chart>
+                    {!! json_encode($chartPayload, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}
+                </script>
+            </section>
+        </div>
     @endif
 </div>

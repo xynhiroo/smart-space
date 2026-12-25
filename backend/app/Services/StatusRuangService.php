@@ -97,7 +97,7 @@ class StatusRuangService
                 fn ($kueri) => $kueri->where('nama_ruangan', 'like', '%'.addcslashes($cari, '%_\\').'%')
             )
             ->orderBy('nama_ruangan')
-            ->get(['id', 'nama_ruangan', 'kapasitas', 'lokasi']);
+            ->get(['id', 'nama_ruangan', 'kapasitas', 'lokasi', 'status']);
 
         $okupansi = $this->okupansiSlot($ruang->pluck('id')->all(), $slot, $alasanUmum);
         $jadwal = $this->jadwalBerikutnya($ruang->pluck('id')->all(), $waktu);
@@ -113,6 +113,7 @@ class StatusRuangService
                 'lokasi' => $lokasiRuang['label'],
                 'kunci_lokasi' => $lokasiRuang['kunci'],
                 'status' => $statusRuang,
+                'status_master' => $room->status,
                 'label_status' => self::LABEL_STATUS[$statusRuang],
                 'keterangan' => $keterangan,
                 'jadwal' => $jadwal->get($room->id),

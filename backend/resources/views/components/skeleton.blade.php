@@ -59,6 +59,42 @@
                 </div>
             @endfor
         </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            <div class="lg:col-span-5 rounded-xl border border-line bg-white p-5 sm:p-6 flex flex-col space-y-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="h-7 w-7 rounded-full skeleton-shimmer"></div>
+                    <div class="h-5 w-52 max-w-full rounded-[4px] skeleton-shimmer"></div>
+                </div>
+                <div class="space-y-2.5">
+                    <div class="h-3.5 w-full rounded-[4px] skeleton-shimmer"></div>
+                    <div class="h-3.5 w-11/12 rounded-[4px] skeleton-shimmer"></div>
+                    <div class="h-3.5 w-4/5 rounded-[4px] skeleton-shimmer"></div>
+                </div>
+                <div class="mt-auto h-12 w-full rounded-[8px] skeleton-shimmer"></div>
+            </div>
+
+            <div class="lg:col-span-7 rounded-xl border border-line bg-white p-5 sm:p-6 space-y-4">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div class="space-y-1.5">
+                        <div class="h-5 w-52 max-w-full rounded-[4px] skeleton-shimmer"></div>
+                        <div class="h-3 w-40 rounded-[4px] skeleton-shimmer"></div>
+                    </div>
+                    <div class="flex gap-2">
+                        <div class="h-6 w-28 rounded-[4px] skeleton-shimmer"></div>
+                        <div class="h-6 w-28 rounded-[4px] skeleton-shimmer"></div>
+                    </div>
+                </div>
+                <div class="space-y-3 pt-1">
+                    @foreach ([88, 76, 68, 54, 42, 30] as $barWidth)
+                        <div class="flex items-center gap-3">
+                            <div class="h-3.5 w-16 shrink-0 rounded-[4px] skeleton-shimmer"></div>
+                            <div class="h-5 rounded-r-[4px] skeleton-shimmer" style="width: {{ $barWidth }}%;"></div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </div>
     </div>
 @elseif ($type === 'rooms-table')
     <div {{ $attributes->merge(['class' => 'overflow-hidden rounded-panel border border-line bg-surface shadow-xs']) }}>
@@ -123,22 +159,30 @@
         </div>
     </div>
 @elseif ($type === 'mahasiswa-cards')
-    <div {{ $attributes->merge(['class' => 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3']) }}>
-        @for ($i = 0; $i < max(6, (int) $count); $i++)
-            <div class="rounded-[12px] border border-line bg-surface p-5 space-y-4">
-                <div class="flex items-start justify-between gap-3">
-                    <div class="space-y-1.5">
-                        <div class="h-5 w-24 rounded-[4px] skeleton-shimmer"></div>
-                        <div class="h-3.5 w-32 rounded-[4px] skeleton-shimmer"></div>
-                    </div>
-                    <div class="h-6 w-20 rounded-[6px] skeleton-shimmer"></div>
-                </div>
-                <div class="border-t border-line/70 pt-3 space-y-2">
-                    <div class="h-3.5 w-40 rounded-[4px] skeleton-shimmer"></div>
-                    <div class="h-3 w-28 rounded-[4px] skeleton-shimmer"></div>
-                </div>
+    <div {{ $attributes->merge(['class' => 'space-y-5']) }}>
+        <div class="space-y-3">
+            <div class="flex items-center gap-2">
+                <div class="h-5 w-32 rounded-[4px] skeleton-shimmer"></div>
+                <div class="h-5 w-8 rounded-full skeleton-shimmer"></div>
             </div>
-        @endfor
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+                @for ($i = 0; $i < max(4, (int) $count); $i++)
+                    <div class="rounded-xl border border-line border-l-4 border-l-line bg-surface p-3.5 sm:p-4 space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="h-5 w-20 rounded-[4px] skeleton-shimmer"></div>
+                            <div class="h-5 w-16 rounded-[4px] skeleton-shimmer"></div>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <div class="h-3.5 w-28 rounded-[4px] skeleton-shimmer"></div>
+                            <div class="h-3.5 w-12 rounded-[4px] skeleton-shimmer"></div>
+                        </div>
+                        <div class="border-t border-[#E8E0D8] pt-2.5">
+                            <div class="h-3.5 w-4/5 rounded-[4px] skeleton-shimmer"></div>
+                        </div>
+                    </div>
+                @endfor
+            </div>
+        </div>
     </div>
 @elseif ($type === 'card')
     <div {{ $attributes->merge(['class' => 'rounded-[12px] border border-line bg-surface p-5 space-y-4']) }}>

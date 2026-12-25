@@ -130,6 +130,7 @@
             type="email"
             value="{{ old('email') }}"
             autocomplete="username"
+            enterkeyhint="next"
             placeholder="email@polibatam.ac.id"
             variant="auth-dark"
             accent="gold"
@@ -153,6 +154,7 @@
                     name="password"
                     :type="showPassword ? 'text' : 'password'"
                     autocomplete="current-password"
+                    enterkeyhint="go"
                     required
                     placeholder="Masukkan kata sandi admin"
                     aria-invalid="{{ $errors->has('password') ? 'true' : 'false' }}"

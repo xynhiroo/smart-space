@@ -5,7 +5,8 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ $title ?? 'Admin' }} | {{ config('app.name', 'Smart Space') }}</title>
+        <title>{{ $title ?? 'Admin' }} &middot; {{ config('app.name', 'Smart Space') }}</title>
+        @include('partials.head-icons')
 
         <!-- Google Fonts: Bricolage Grotesque (SemiBold) & Hanken Grotesk -->
         <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -53,12 +54,15 @@
                         href="{{ route('admin.dashboard') }}"
                         class="flex min-h-[44px] items-center gap-3 rounded-[8px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E0C58F]"
                     >
-                        <svg class="h-9 w-9 shrink-0" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                            <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="#FFFFFF" stroke="#E0C58F" stroke-width="2.2" stroke-linejoin="round" />
-                            <path d="M32 4V14M8 18L18 24M56 18L46 24M8 46L18 40M56 46L46 40M32 60V50" stroke="#112250" stroke-width="1.6" stroke-linecap="round" />
-                            <path d="M32 13L45 20.5V26.5L32 19L23 24.2L45 36.8V45.5L32 53L19 45.5V39.5L32 47L41 41.8L19 29.2V20.5L32 13Z" fill="#3C507D" stroke="#112250" stroke-width="1.5" stroke-linejoin="round" />
-                            <path d="M32 13L45 20.5M19 29.2L41 41.8M19 45.5L32 53" stroke="#E0C58F" stroke-width="2" stroke-linecap="round" />
-                        </svg>
+                        <img
+                            src="{{ asset('images/smart-space-logo-badge.png') }}"
+                            alt=""
+                            aria-hidden="true"
+                            width="36"
+                            height="36"
+                            decoding="async"
+                            class="h-9 w-9 shrink-0 object-contain"
+                        >
                         <div class="leading-tight">
                             <span class="block font-display text-lg font-semibold tracking-tight text-white">Smart Space</span>
                             <span class="block text-xs font-medium text-white/75">Panel Admin</span>
@@ -271,7 +275,7 @@
                 <section class="pt-4 space-y-2">
                     <h3 class="font-display text-sm font-semibold text-ink">3. Akses Ruang Kampus &amp; Navigasi Singkat</h3>
                     <p class="text-xs text-muted leading-relaxed">
-                        Ruang <em class="not-italic font-medium text-ink">open-space</em> (<span class="tabular-nums font-medium text-ink">GU 701</span>, <span class="tabular-nums font-medium text-ink">GU 705</span>, <span class="tabular-nums font-medium text-ink">GU 707</span>) dapat diakses untuk belajar mandiri sesuai ketersediaan, sedangkan ruang reguler dicatat peminjamannya melalui PENRU atau Tata Usaha (TU).
+                        Status pada seluruh 10 ruangan bersifat informasi saja. Peminjaman kunci untuk seluruh ruangan dilakukan melalui Tata Usaha (TU) atau PENRU.
                     </p>
                     <p class="text-xs text-muted leading-relaxed">
                         Gunakan filter periode di bilah atas untuk mengganti rentang analisis, lalu periksa panel <strong class="text-ink">Perlu ditinjau</strong> dan klik <strong class="text-ink">Lihat di Matriks</strong> untuk menyorot kejadian pada jalur waktu.

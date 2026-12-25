@@ -5,7 +5,8 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title>{{ $title ?? 'Ketersediaan Ruangan' }} | {{ config('app.name', 'Smart Space') }}</title>
+        <title>{{ $title ?? 'Ketersediaan Ruangan' }} &middot; {{ config('app.name', 'Smart Space') }}</title>
+        @include('partials.head-icons')
 
         <!-- Google Fonts: Bricolage Grotesque & Hanken Grotesk -->
         <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,18 +29,15 @@
                     href="{{ route('mahasiswa.home') }}"
                     class="flex min-h-[44px] min-w-0 items-center gap-2.5 rounded-[8px] pr-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1633]"
                 >
-                    <svg class="h-9 w-9 shrink-0" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                        <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="#FFFFFF" stroke="#112250" stroke-width="2.5" stroke-linejoin="round" />
-                        <path d="M32 4V14M8 18L18 24M56 18L46 24M8 46L18 40M56 46L46 40M32 60V50" stroke="#112250" stroke-width="1.6" stroke-linecap="round" />
-                        <path d="M12 33L21 37L32 32L43 27L52 31" stroke="#3C507D" stroke-width="1.5" stroke-linecap="round" />
-                        <circle cx="15" cy="34.5" r="2.1" fill="#3C507D" />
-                        <circle cx="49" cy="29.5" r="2.1" fill="#3C507D" />
-                        <path d="M32 13L45 20.5V26.5L32 19L23 24.2L45 36.8V45.5L32 53L19 45.5V39.5L32 47L41 41.8L19 29.2V20.5L32 13Z" fill="#3C507D" stroke="#112250" stroke-width="1.5" stroke-linejoin="round" />
-                        <path d="M32 13L45 20.5M19 29.2L41 41.8M19 45.5L32 53" stroke="#E0C58F" stroke-width="2" stroke-linecap="round" />
-                        <circle cx="24" cy="28" r="2.2" fill="#E0C58F" />
-                        <circle cx="32" cy="33" r="2.4" fill="#E0C58F" />
-                        <circle cx="40" cy="38" r="2.2" fill="#E0C58F" />
-                    </svg>
+                    <img
+                        src="{{ asset('images/smart-space-logo-badge.png') }}"
+                        alt=""
+                        aria-hidden="true"
+                        width="36"
+                        height="36"
+                        decoding="async"
+                        class="h-9 w-9 shrink-0 object-contain"
+                    >
                     <div class="min-w-0 leading-tight">
                         <span class="block truncate font-display text-base font-semibold text-white">Smart Space</span>
                         <span class="hidden sm:block text-[11px] font-medium text-white/75">Ketersediaan Ruangan</span>

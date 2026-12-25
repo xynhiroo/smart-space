@@ -232,18 +232,42 @@ class AkunAdminTest extends TestCase
             ->put(route('admin.accounts.password'), $this->isiSandi())
             ->assertRedirect(route('admin.accounts.index'));
 
-        $hashBaru = $admin->fresh()->password_hash;
-        $this->assertNotSame($hashLama, $hashBaru);
+        $this->assertNotSame($hashLama, $admin->fresh()->password_hash);
 
         // Perangkat lain: sesinya masih memegang hash kata sandi lama.
-        $this->withSession(['password_hash_admin' => $hashLama])
+        $this->perangkatBaru($admin->fresh(), $hashLama)
             ->get(route('admin.rooms.index'))
             ->assertRedirect(route('admin.login'));
+    }
 
-        // Perangkat yang mengganti kata sandi tetap masuk karena sesinya memegang hash baru.
-        $this->withSession(['password_hash_admin' => $hashBaru])
+    public function test_perangkat_yang_mengganti_kata_sandi_tetap_masuk(): void
+    {
+        $admin = $this->admin();
+
+        $this->actingAs($admin, 'admin')
+            ->put(route('admin.accounts.password'), $this->isiSandi())
+            ->assertRedirect(route('admin.accounts.index'));
+
+        $hashBaru = $admin->fresh()->password_hash;
+
+        // Sesinya memegang hash baru, jadi tetap diterima.
+        $this->perangkatBaru($admin->fresh(), $hashBaru)
             ->get(route('admin.rooms.index'))
             ->assertOk();
+    }
+
+    /**
+     * Mensimulasikan perangkat yang berbeda: penjaga autentikasi dan sesi dimulai dari nol,
+     * lalu masuk sebagai admin dengan sesi yang memegang hash kata sandi tertentu.
+     * Tanpa reset ini, penjaga yang sudah keluar pada permintaan sebelumnya ikut terbawa.
+     */
+    private function perangkatBaru(AdminAccount $admin, string $hashDiSesi): self
+    {
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
+
+        return $this->actingAs($admin, 'admin')
+            ->withSession(['password_hash_admin' => $hashDiSesi]);
     }
 
     public function test_kata_sandi_tidak_disimpan_di_input_lama_sesi_saat_validasi_gagal(): void

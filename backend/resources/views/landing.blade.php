@@ -16,7 +16,7 @@
         ],
         [
             'nama' => 'GU 701',
-            'tipe' => 'Open Space / Lab',
+            'tipe' => 'Lab',
             'sel' => [
                 8 => ['rule' => 'R01', 'status' => 'sesuai_jadwal', 'label' => 'Sesuai', 'teks' => 'Ruang terisi 58 dari 60 menit terjadwal.'],
                 9 => ['rule' => 'R01', 'status' => 'sesuai_jadwal', 'label' => 'Sesuai', 'teks' => 'Ruang terisi 56 dari 60 menit terjadwal.'],
@@ -48,7 +48,7 @@
         ],
         [
             'nama' => 'GU 705',
-            'tipe' => 'Open Space / Kelas',
+            'tipe' => 'Kelas',
             'sel' => [
                 10 => ['rule' => 'R01', 'status' => 'sesuai_jadwal', 'label' => 'Sesuai', 'teks' => 'Ruang terisi 54 dari 60 menit terjadwal.'],
                 11 => ['rule' => 'R01', 'status' => 'sesuai_jadwal', 'label' => 'Sesuai', 'teks' => 'Ruang terisi 50 dari 60 menit terjadwal.'],
@@ -68,7 +68,7 @@
         ],
         [
             'nama' => 'GU 707',
-            'tipe' => 'Open Space / Lab',
+            'tipe' => 'Lab',
             'sel' => [
                 11 => ['rule' => 'R02', 'status' => 'kosong_meski_terjadwal', 'label' => 'Kosong', 'teks' => 'Ruang terisi hanya 9 menit dari 60 menit terjadwal. Ruang ini berpotensi dimanfaatkan kegiatan lain lewat peminjaman di TU.'],
                 14 => ['rule' => 'R01', 'status' => 'sesuai_jadwal', 'label' => 'Sesuai', 'teks' => 'Ruang terisi 52 dari 60 menit terjadwal.'],
@@ -125,7 +125,13 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>Smart Space &middot; Platform Analitik Pemanfaatan Ruang Bersama</title>
+        <title>Platform Analitik Pemanfaatan Ruang Bersama &middot; Smart Space</title>
+        <meta name="description" content="Smart Space mencocokkan jadwal kuliah resmi Prodi Teknik Informatika Politeknik Negeri Batam dengan data simulasi okupansi harian per 10 menit untuk memantau kesesuaian jadwal dan ketersediaan ruang kampus.">
+        <meta property="og:title" content="Smart Space · Platform Analitik Pemanfaatan Ruang Bersama">
+        <meta property="og:description" content="Pantau kesesuaian jadwal kuliah resmi dan status ketersediaan 10 ruangan Prodi Teknik Informatika Politeknik Negeri Batam.">
+        <meta property="og:type" content="website">
+        <meta property="og:locale" content="id_ID">
+        @include('partials.head-icons')
 
         <!-- Google Fonts: Newsreader (Landing Display) & Hanken Grotesk -->
         <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -147,18 +153,15 @@
         <header class="sticky top-0 z-40 border-b border-line bg-paper relative" x-data="{ mobileMenuOpen: false }">
             <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
                 <a href="{{ url('/') }}" class="flex min-h-[44px] items-center gap-3 rounded-lg focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#112250]">
-                    <svg class="h-10 w-10 shrink-0" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                        <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="#FFFFFF" stroke="#112250" stroke-width="2.5" stroke-linejoin="round" />
-                        <path d="M32 4V14M8 18L18 24M56 18L46 24M8 46L18 40M56 46L46 40M32 60V50" stroke="#112250" stroke-width="1.6" stroke-linecap="round" />
-                        <path d="M12 33L21 37L32 32L43 27L52 31" stroke="#3C507D" stroke-width="1.5" stroke-linecap="round" />
-                        <circle cx="15" cy="34.5" r="2.1" fill="#3C507D" />
-                        <circle cx="49" cy="29.5" r="2.1" fill="#3C507D" />
-                        <path d="M32 13L45 20.5V26.5L32 19L23 24.2L45 36.8V45.5L32 53L19 45.5V39.5L32 47L41 41.8L19 29.2V20.5L32 13Z" fill="#3C507D" stroke="#112250" stroke-width="1.5" stroke-linejoin="round" />
-                        <path d="M32 13L45 20.5M19 29.2L41 41.8M19 45.5L32 53" stroke="#E0C58F" stroke-width="2" stroke-linecap="round" />
-                        <circle cx="24" cy="28" r="2.2" fill="#E0C58F" />
-                        <circle cx="32" cy="33" r="2.4" fill="#E0C58F" />
-                        <circle cx="40" cy="38" r="2.2" fill="#E0C58F" />
-                    </svg>
+                    <img
+                        src="{{ asset('images/smart-space-logo-mark.png') }}"
+                        alt=""
+                        aria-hidden="true"
+                        width="40"
+                        height="40"
+                        decoding="async"
+                        class="h-10 w-10 shrink-0 object-contain"
+                    >
                     <span class="leading-tight">
                         <span class="block font-editorial text-lg font-semibold tracking-tight text-ink">Smart Space</span>
                         <span class="block text-xs text-muted">Politeknik Negeri Batam</span>
@@ -634,8 +637,8 @@
                                 </div>
                                 <ul class="divide-y divide-line text-sm text-ink">
                                     <li class="py-2.5">Pengecekan cepat status ketersediaan ruang (<strong class="font-semibold">Kosong</strong> atau <strong class="font-semibold">Terisi</strong>) sebelum menuju lokasi.</li>
-                                    <li class="py-2.5">Panduan akses langsung untuk ruang <em class="not-italic font-medium">open-space</em> (<span class="tabular-nums font-medium">GU 701</span>, <span class="tabular-nums font-medium">GU 705</span>, <span class="tabular-nums font-medium">GU 707</span>).</li>
-                                    <li class="py-2.5">Arahan prosedur peminjaman ruang kelas reguler dan laboratorium melalui Tata Usaha (TU) dan PENRU.</li>
+                                    <li class="py-2.5">Informasi status seluruh 10 ruangan bersifat informasi saja, tanpa fitur reservasi langsung di dalam platform.</li>
+                                    <li class="py-2.5">Peminjaman kunci untuk seluruh ruangan dilakukan melalui Tata Usaha (TU) atau PENRU sesuai prosedur kampus.</li>
                                 </ul>
                             </div>
                         </div>
@@ -843,11 +846,15 @@
                     {{-- Kolom 1: Identitas --}}
                     <div class="space-y-3">
                         <div class="flex items-center gap-2.5">
-                            <svg class="h-9 w-9 shrink-0" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                                <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="#FFFFFF" stroke="#E0C58F" stroke-width="2.2" stroke-linejoin="round" />
-                                <path d="M32 13L45 20.5V26.5L32 19L23 24.2L45 36.8V45.5L32 53L19 45.5V39.5L32 47L41 41.8L19 29.2V20.5L32 13Z" fill="#3C507D" stroke="#112250" stroke-width="1.5" stroke-linejoin="round" />
-                                <path d="M32 13L45 20.5M19 29.2L41 41.8M19 45.5L32 53" stroke="#E0C58F" stroke-width="2" stroke-linecap="round" />
-                            </svg>
+                            <img
+                                src="{{ asset('images/smart-space-logo-badge.png') }}"
+                                alt=""
+                                aria-hidden="true"
+                                width="36"
+                                height="36"
+                                decoding="async"
+                                class="h-9 w-9 shrink-0 object-contain"
+                            >
                             <span class="font-editorial text-lg font-semibold text-white">Smart Space</span>
                         </div>
                         <p class="text-xs leading-relaxed text-white/80">

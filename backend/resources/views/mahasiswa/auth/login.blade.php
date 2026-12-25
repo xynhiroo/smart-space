@@ -129,6 +129,7 @@
             name="nim"
             value="{{ old('nim') }}"
             autocomplete="username"
+            enterkeyhint="next"
             placeholder="Masukkan NIM Anda"
             variant="auth-dark"
             accent="blue"
@@ -154,6 +155,7 @@
                     name="password"
                     :type="showPassword ? 'text' : 'password'"
                     autocomplete="current-password"
+                    enterkeyhint="go"
                     required
                     placeholder="Masukkan kata sandi mahasiswa"
                     aria-invalid="{{ $errors->has('password') ? 'true' : 'false' }}"

@@ -173,6 +173,7 @@
                         value="{{ $filter['cari'] }}"
                         maxlength="50"
                         autocomplete="off"
+                        enterkeyhint="search"
                         placeholder="Cari nama ruangan (misal: GU 701)"
                         class="block w-full min-h-[44px] rounded-[8px] border border-line bg-surface pl-10 pr-11 py-2 text-sm text-ink placeholder:text-muted/80 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                     >

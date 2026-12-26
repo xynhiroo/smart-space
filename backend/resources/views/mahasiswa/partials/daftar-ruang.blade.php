@@ -65,6 +65,16 @@
         };
     };
 
+    $konteksHari = $konteks_hari ?? ['tipe' => 'normal', 'judul' => null, 'pesan' => null, 'keterangan' => null];
+    $tipeKonteks = $konteksHari['tipe'] ?? 'normal';
+    $adaBannerKonteks = $tipeKonteks !== \App\Services\StatusRuangService::HARI_NORMAL && filled($konteksHari['judul'] ?? null);
+    $konteksTipis = in_array($tipeKonteks, [\App\Services\StatusRuangService::HARI_UJIAN, \App\Services\StatusRuangService::HARI_KEGIATAN_KHUSUS], true);
+    $teksTanpaJadwal = match ($tipeKonteks) {
+        \App\Services\StatusRuangService::HARI_LIBUR => 'Tidak ada jadwal kuliah (hari libur)',
+        \App\Services\StatusRuangService::HARI_AKHIR_PEKAN => 'Tidak ada jadwal kuliah (akhir pekan)',
+        default => 'Tidak ada jadwal lagi hari ini',
+    };
+
     $hintWaktuKembali = null;
     if ($alasanBanner && str_contains($alasanBanner, '17.00')) {
         $hintWaktuKembali = 'Pencatatan kembali aktif pukul 17.10 WIB.';
@@ -81,8 +91,30 @@
     data-terisi="{{ $ringkasan['terisi'] }}"
     data-tidak-ada-data="{{ $ringkasan['tidak_ada_data'] }}"
 >
-    {{-- Banner Kondisi Operasional Tunggal --}}
-    @if ($alasanBanner)
+    {{-- Banner Kontekstual & Operasional Tunggal --}}
+    @if ($adaBannerKonteks)
+        <div
+            role="status"
+            class="flex items-start gap-3 rounded-r-xl border border-line border-l-4 {{ $konteksTipis ? 'border-l-[#64748B] bg-[#F8FAFC] py-2.5' : 'border-l-primary bg-[#EEF2F8] py-3' }} px-4 text-sm text-ink"
+        >
+            <svg class="mt-0.5 h-5 w-5 shrink-0 {{ $konteksTipis ? 'text-[#475569]' : 'text-primary' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <div class="space-y-0.5">
+                <p class="font-medium text-ink">
+                    {{ $konteksHari['judul'] }}
+                </p>
+                @if (filled($konteksHari['pesan'] ?? null))
+                    <p class="text-xs text-muted">{{ $konteksHari['pesan'] }}</p>
+                @endif
+                @if ($alasanBanner)
+                    <p class="text-xs text-[#334155]">
+                        <span class="font-medium text-ink">Status okupansi:</span> Tidak ada data pada slot ini. {{ $alasanBanner }}@if ($hintWaktuKembali) {{ $hintWaktuKembali }}@endif
+                    </p>
+                @endif
+            </div>
+        </div>
+    @elseif ($alasanBanner)
         <div
             role="status"
             class="flex items-start gap-3 rounded-r-xl border border-line border-l-4 border-l-primary bg-[#EEF2F8] px-4 py-3 text-sm text-ink"
@@ -212,7 +244,7 @@
                                                 <span class="tabular-nums">{{ $teksJadwal }}</span>
                                             </p>
                                         @else
-                                            <p class="text-muted/85">Tidak ada jadwal lagi hari ini</p>
+                                            <p class="text-muted/85">{{ $teksTanpaJadwal }}</p>
                                         @endif
 
                                         @if ($tampilkanKeteranganPerKartu && $item['keterangan'])
@@ -241,7 +273,7 @@
                                     $teksJadwal = $jadwal
                                         ? ($jadwal['berlangsung'] ? 'Sedang berlangsung, ' : 'Berikutnya, ')
                                             .$jadwal['mulai'].'-'.$jadwal['selesai'].', '.$jadwal['mata_kuliah']
-                                        : 'Tidak ada jadwal lagi hari ini';
+                                        : $teksTanpaJadwal;
                                     $tidakTersedia = ($item['status_master'] ?? 'tersedia') === 'tidak_tersedia';
                                 @endphp
                                 <li class="border-l-4 {{ $gaya['border'] }} px-3.5 py-2.5 sm:px-4 md:grid md:grid-cols-12 md:items-center md:gap-4">

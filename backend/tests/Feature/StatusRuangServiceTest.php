@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\CalendarException;
 use App\Models\Room;
 use App\Services\StatusRuangService;
 use Carbon\Carbon;
@@ -18,6 +19,16 @@ class StatusRuangServiceTest extends TestCase
     private const JUMAT = '2026-12-18';
 
     private const SABTU = '2026-12-19';
+
+    private const NATAL_JUMAT = '2026-12-25';
+
+    private const SABTU_SETELAH_NATAL = '2026-12-26';
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
 
     public function test_slot_dibulatkan_ke_awal_sepuluh_menit(): void
     {
@@ -183,6 +194,96 @@ class StatusRuangServiceTest extends TestCase
         $this->assertSame(2, $hasil['ringkasan']['total']);
         $this->assertSame(1, $hasil['ringkasan']['terisi']);
         $this->assertSame(1, $hasil['ringkasan']['kosong']);
+    }
+
+    public function test_hari_libur_nasional_mengosongkan_jadwal_dan_tetap_membaca_log_tanggal_tersebut(): void
+    {
+        Carbon::setTestNow($this->waktu(self::NATAL_JUMAT, '18:10:00'));
+        $room = $this->ruang('GU 101');
+        $this->jadwal($room, 'Jumat', '18:00:00', '20:00:00', ['mata_kuliah' => 'Kuliah Malam Uji']);
+        $this->okupansi($room, self::NATAL_JUMAT, '18:10:00', true);
+        CalendarException::create([
+            'tanggal_mulai' => self::NATAL_JUMAT,
+            'tanggal_selesai' => self::NATAL_JUMAT,
+            'tipe' => 'libur',
+            'keterangan' => 'Hari Raya Natal',
+        ]);
+
+        $hasil = $this->layanan()->daftar(Carbon::now('Asia/Jakarta'));
+        $baris = $this->baris($hasil, $room);
+
+        $this->assertSame('libur', $hasil['konteks_hari']['tipe']);
+        $this->assertSame('Hari Raya Natal', $hasil['konteks_hari']['keterangan']);
+        $this->assertSame('Hari libur akademik: Hari Raya Natal', $hasil['konteks_hari']['judul']);
+        $this->assertNull($baris['jadwal']);
+        $this->assertSame('terisi', $baris['status']);
+    }
+
+    public function test_akhir_pekan_tidak_menarik_fallback_log_hari_jumat(): void
+    {
+        Carbon::setTestNow($this->waktu(self::SABTU_SETELAH_NATAL, '10:00:00'));
+        $room = $this->ruang('GU 101');
+        $this->jadwal($room, 'Sabtu', '09:00:00', '11:00:00', ['mata_kuliah' => 'Kuliah Sabtu Palsu']);
+        $this->okupansi($room, self::NATAL_JUMAT, '22:50:00', true);
+
+        $hasil = $this->layanan()->daftar(Carbon::now('Asia/Jakarta'));
+        $baris = $this->baris($hasil, $room);
+
+        $this->assertSame('akhir_pekan', $hasil['konteks_hari']['tipe']);
+        $this->assertSame('Sabtu', $hasil['konteks_hari']['keterangan']);
+        $this->assertNull($baris['jadwal']);
+        $this->assertSame('tidak_ada_data', $baris['status']);
+    }
+
+    public function test_masa_ujian_dan_kegiatan_khusus_tetap_memuat_jadwal(): void
+    {
+        Carbon::setTestNow($this->waktu(self::SENIN, '10:00:00'));
+        $room = $this->ruang('GU 101');
+        $this->jadwal($room, 'Senin', '09:00:00', '11:00:00', ['mata_kuliah' => 'Mata Kuliah Ujian']);
+        $exception = CalendarException::create([
+            'tanggal_mulai' => self::SENIN,
+            'tanggal_selesai' => self::SENIN,
+            'tipe' => 'ujian',
+            'keterangan' => 'UAS Ganjil 2026',
+        ]);
+
+        $hasilUjian = $this->layanan()->daftar(Carbon::now('Asia/Jakarta'));
+        $this->assertSame('ujian', $hasilUjian['konteks_hari']['tipe']);
+        $this->assertSame('Masa ujian (UAS Ganjil 2026)', $hasilUjian['konteks_hari']['judul']);
+        $this->assertNotNull($this->baris($hasilUjian, $room)['jadwal']);
+
+        $exception->update(['tipe' => 'kegiatan_khusus', 'keterangan' => 'Dies Natalis']);
+        $hasilKegiatan = $this->layanan()->daftar(Carbon::now('Asia/Jakarta'));
+        $this->assertSame('kegiatan_khusus', $hasilKegiatan['konteks_hari']['tipe']);
+        $this->assertSame('Kegiatan khusus (Dies Natalis)', $hasilKegiatan['konteks_hari']['judul']);
+        $this->assertNotNull($this->baris($hasilKegiatan, $room)['jadwal']);
+    }
+
+    public function test_hari_kuliah_normal_memiliki_konteks_normal(): void
+    {
+        Carbon::setTestNow($this->waktu(self::SENIN, '10:00:00'));
+        $this->ruang('GU 101');
+
+        $hasil = $this->layanan()->daftar(Carbon::now('Asia/Jakarta'));
+
+        $this->assertSame('normal', $hasil['konteks_hari']['tipe']);
+        $this->assertNull($hasil['konteks_hari']['judul']);
+    }
+
+    public function test_prioritas_libur_mengalahkan_akhir_pekan(): void
+    {
+        Carbon::setTestNow($this->waktu(self::SABTU_SETELAH_NATAL, '10:00:00'));
+        CalendarException::create([
+            'tanggal_mulai' => self::SABTU_SETELAH_NATAL,
+            'tanggal_selesai' => self::SABTU_SETELAH_NATAL,
+            'tipe' => 'libur',
+            'keterangan' => 'Cuti Bersama',
+        ]);
+
+        $hasil = $this->layanan()->daftar(Carbon::now('Asia/Jakarta'));
+
+        $this->assertSame('libur', $hasil['konteks_hari']['tipe']);
+        $this->assertSame('Cuti Bersama', $hasil['konteks_hari']['keterangan']);
     }
 
     private function layanan(): StatusRuangService

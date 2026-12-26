@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AdminAccount;
+use App\Models\CalendarException;
 use App\Models\MahasiswaAccount;
 use App\Models\Room;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,6 +22,12 @@ class StatusRuangMahasiswaTest extends TestCase
 
         $this->withoutVite();
         $this->travelTo(Carbon::parse('2026-12-14 10:00:00', 'Asia/Jakarta'));
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
     }
 
     public function test_guest_is_redirected_to_mahasiswa_login_for_page_and_fragment(): void
@@ -125,6 +132,107 @@ class StatusRuangMahasiswaTest extends TestCase
             ->assertSee('Kosong')
             ->assertDontSee('<html', false)
             ->assertDontSee('Keluar');
+    }
+
+    public function test_holiday_page_shows_banner_without_routine_schedule_and_keeps_same_day_occupancy(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-25 18:10:00', 'Asia/Jakarta'));
+        $room = $this->ruang('GU 101');
+        DB::table('occupancy_logs')->insert([
+            'room_id' => $room->id,
+            'slot_mulai' => '2026-12-25 18:10:00',
+            'is_occupied' => true,
+            'source' => 'dummy',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('schedules')->insert([
+            'room_id' => $room->id,
+            'hari' => 'Jumat',
+            'jam_mulai' => '18:00:00',
+            'jam_selesai' => '20:00:00',
+            'mata_kuliah' => 'Mata Kuliah Libur',
+            'dosen' => 'Dosen Karangan',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        CalendarException::create([
+            'tanggal_mulai' => '2026-12-25',
+            'tanggal_selesai' => '2026-12-25',
+            'tipe' => 'libur',
+            'keterangan' => 'Hari Raya Natal',
+        ]);
+
+        $this->masuk()
+            ->get(route('mahasiswa.home'))
+            ->assertOk()
+            ->assertSee('Hari libur akademik: Hari Raya Natal')
+            ->assertSee('Tidak ada jadwal kuliah (hari libur)')
+            ->assertSee('Terisi')
+            ->assertDontSee('Sedang berlangsung')
+            ->assertDontSee('Berikutnya,')
+            ->assertDontSee('Mata Kuliah Libur');
+    }
+
+    public function test_weekend_page_shows_banner_without_schedule_and_ignores_friday_fallback_log(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-26 10:00:00', 'Asia/Jakarta'));
+        $room = $this->ruang('GU 101');
+        DB::table('occupancy_logs')->insert([
+            'room_id' => $room->id,
+            'slot_mulai' => '2026-12-25 22:50:00',
+            'is_occupied' => true,
+            'source' => 'dummy',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->masuk()
+            ->get(route('mahasiswa.home'))
+            ->assertOk()
+            ->assertSee('Akhir pekan (Sabtu): tidak ada jadwal kuliah rutin')
+            ->assertSee('Tidak ada jadwal kuliah (akhir pekan)')
+            ->assertSee('Tidak ada data')
+            ->assertDontSee('Sedang berlangsung')
+            ->assertDontSee('Berikutnya,');
+    }
+
+    public function test_exam_or_special_event_shows_banner_and_keeps_schedule_running(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-14 10:00:00', 'Asia/Jakarta'));
+        $room = $this->ruang('GU 101');
+        $this->okupansi($room, '10:00:00', false);
+        $this->jadwal($room, '13:00:00', '15:00:00', 'Mata Kuliah Uji Ujian', 'Dosen Karangan');
+        CalendarException::create([
+            'tanggal_mulai' => '2026-12-14',
+            'tanggal_selesai' => '2026-12-14',
+            'tipe' => 'ujian',
+            'keterangan' => 'UAS Ganjil 2026',
+        ]);
+
+        $this->masuk()
+            ->get(route('mahasiswa.home'))
+            ->assertOk()
+            ->assertSee('Masa ujian (UAS Ganjil 2026)')
+            ->assertSee('Jadwal dan kehadiran kelas dapat berbeda dari perkuliahan rutin.')
+            ->assertSee('Berikutnya, 13:00-15:00, Mata Kuliah Uji Ujian');
+    }
+
+    public function test_normal_weekday_has_no_holiday_or_weekend_banner(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-14 10:00:00', 'Asia/Jakarta'));
+        $room = $this->ruang('GU 101');
+        $this->okupansi($room, '10:00:00', false);
+        $this->jadwal($room, '13:00:00', '15:00:00', 'Mata Kuliah Normal', 'Dosen Karangan');
+
+        $this->masuk()
+            ->get(route('mahasiswa.home'))
+            ->assertOk()
+            ->assertDontSee('Hari libur akademik')
+            ->assertDontSee('Akhir pekan')
+            ->assertDontSee('Masa ujian')
+            ->assertDontSee('Kegiatan khusus')
+            ->assertSee('Berikutnya, 13:00-15:00, Mata Kuliah Normal');
     }
 
     private function masuk(): self

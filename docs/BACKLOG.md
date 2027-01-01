@@ -298,8 +298,8 @@ Kartu **Sprint 4 (Pengujian Terpadu, Stabilisasi Rilis, & Luaran Akhir)**:
 
 | Kode | Judul | Kebutuhan | Status (8 Des 2026) | Catatan |
 |---|---|---|---|---|
-| SS3-08 | Paket Docker Compose siap produksi, HTTPS/reverse proxy, dan skrip backup/restore | NFR-03, NFR-06 | **In Progress** | Disiapkan sebagai opsi deployment rilis |
-| SS3-09 | UAT terpadu, uji responsif, audit bahasa, dan audit keamanan kode | NFR-02, NFR-05, NFR-07 | **In Progress** | Pengujian end-to-end & verifikasi keamanan |
+| SS3-08 | Paket Docker Compose siap produksi, HTTPS/reverse proxy, dan skrip backup/restore | NFR-03, NFR-06 | **Done** | Disiapkan sebagai opsi deployment rilis |
+| SS3-09 | UAT terpadu, uji responsif, audit bahasa, dan audit keamanan kode | NFR-02, NFR-05, NFR-07 | **Done** | Pengujian end-to-end & verifikasi keamanan |
 | SS3-10 | Pembaruan dokumen & 9 luaran RPP (bagian Rangga) | RPP | **In Progress** | Sinkronisasi PRD v1.3, laporan akhir, HKI, SDGs, dll. |
 | SS3-11 | Manual Book, Poster, Video Demo, Slide Presentasi, dan BAST (bagian Muradika/Tim) | RPP | **In Progress** | Dokumentasi pengguna dan bahan serah terima proyek |
 
